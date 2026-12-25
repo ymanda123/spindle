@@ -46,11 +46,10 @@ main{padding:10px var(--r) calc(40px + env(safe-area-inset-bottom,0px)) var(--l)
 #stage{position:fixed;inset:0;z-index:20;background:#120609;display:flex;flex-direction:column;outline:0;animation:in .3s}
 @keyframes in{from{opacity:0}}
 #screen{position:relative;flex:1;min-height:0;overflow:hidden}
-#scene,#deck,#video{position:absolute;inset:0;width:100%;height:100%;transition:opacity .8s}
+#scene,#deck{position:absolute;inset:0;width:100%;height:100%;transition:opacity .8s}
 #scene{opacity:0}#stage.v-visuals #scene{opacity:1}
 #deck{display:grid;place-items:center;background:radial-gradient(ellipse at 35% 25%,#ffffff30,#0000 50%),radial-gradient(ellipse at 50% 45%,#0000 30%,#0009 110%),var(--g,#5a1622);opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s;padding:70px 0 210px}
 #stage.v-disc #deck{opacity:1;visibility:visible}
-#video{visibility:hidden}#stage.v-video #video{visibility:visible;background:#000}#video iframe{width:100%;height:100%;border:0;display:block}
 .plinth{position:relative;width:min(94vw,76vh,720px);aspect-ratio:1.25;border-radius:10px;background:var(--deck,#5a3520) center/100% 100%;box-shadow:0 2px 3px #0008,0 18px 22px #0000006b,0 40px 70px #00000073}
 .plinth svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bigdisc{position:absolute;left:7.4%;top:50%;width:65.2%;margin-top:-32.6%;cursor:pointer;filter:drop-shadow(2px 4px 3px #000a)}
@@ -70,9 +69,7 @@ main{padding:10px var(--r) calc(40px + env(safe-area-inset-bottom,0px)) var(--l)
 #top{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top,0px)) var(--r) 10px var(--l);transition:opacity .4s}
 #top .round{background:#1206099c}
 #bar{position:absolute;inset:auto 0 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:44px var(--r) calc(14px + env(safe-area-inset-bottom,0px)) var(--l);background:linear-gradient(#0a020400,#0a0204b8 40%,#0a0204d9);transition:opacity .4s}
-/* YouTube does not allow anything over its player, so with a video the controls sit around it */
-#stage.v-video #bar,#stage.v-video #top{position:static;background:#120609}#stage.v-video #top{order:-1;padding-bottom:4px}#stage.v-video #bar{padding-top:12px}#stage.v-video #top .round{background:none}
-#stage.idle:not(.v-video) :is(#bar,#top){opacity:0;pointer-events:none}#stage.idle{cursor:none}
+#stage.idle :is(#bar,#top){opacity:0;pointer-events:none}#stage.idle{cursor:none}
 #art{width:64px;height:64px;border-radius:4px;object-fit:contain}
 #meta b,#meta span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#meta b{font-size:20px;font-weight:600;line-height:1.2}#meta span{color:#f3d9d2}
 #meta{grid-column:2}#keys{grid-column:3;display:flex;align-items:center;gap:4px}.big{background:var(--ink);color:#2a070e;width:54px;height:54px}.big:hover{background:#fff}
@@ -92,10 +89,13 @@ dialog :focus-visible{outline-color:#5a1622}
 #toast.up{opacity:1;visibility:visible}
 @media(min-width:900px){#bar{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}#opts{grid-column:4;grid-row:1;justify-content:flex-end}#open{margin-left:0}#deck{padding-bottom:150px}}
 @media(max-width:560px){#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.pick{aspect-ratio:1.2}.pick .disc{left:20%}.card .t a{width:34px}.t{margin-top:8px}#keys #prev{display:none}#searchForm{order:3;flex-basis:100%;max-width:none}#opts .seg button{min-width:0;padding:0 11px}#connect{padding:0 14px;font-size:15px}header{gap:8px}header h1{font-size:28px}#settings{margin-right:-10px}#tabs button{padding:0 11px}.dvd .pick .disc{left:16%}#art{width:56px;height:56px}}
-@media(max-height:480px){#deck{padding:10px 20px}#stage.v-video #top{position:absolute;inset:auto auto 0 0;display:none}.plinth{width:min(86vw,84vh)}}
+@media(max-height:480px){#deck{padding:10px 20px}.plinth{width:min(86vw,84vh)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 #stage.comp :is(#prev,#toggle){display:none}#stage.comp #time{pointer-events:none}#stage.comp #seek::-webkit-slider-thumb{opacity:0}#stage.comp #seek::-moz-range-thumb{opacity:0}
 #go{grid-column:1/-1;grid-row:2}#stage.comp #time{grid-row:3}
 @media(min-width:900px){#go{grid-column:auto;grid-row:auto}#stage.comp #time{grid-row:auto}#stage.comp #bar{grid-template-columns:auto minmax(0,1fr) auto auto minmax(0,1fr)}#stage.comp #keys{grid-column:4}#stage.comp #go{grid-column:3;grid-row:1}#stage.comp #opts{grid-column:5}}
-#stage.yt :is(#views,#device){display:none}#stage.yt #open svg{display:none}#stage.yt #seek{pointer-events:auto}
-#stage.web #open svg,#stage.web [data-v=video]{display:none}
+#stage:is(.web,.sc) #open svg{display:none}
+/* SoundCloud's own player stays visible while it plays */
+#scw{position:fixed;z-index:21;left:0;right:0;bottom:0;height:calc(116px + env(safe-area-inset-bottom,0px));background:#0a0204;visibility:hidden;pointer-events:none}#scw.up{visibility:visible;pointer-events:auto}#scw iframe{display:block;width:100%;height:116px;border:0}
+#stage.sc{padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))}#stage.sc #bar{bottom:calc(116px + env(safe-area-inset-bottom,0px));padding-bottom:12px}#stage.sc #deck{padding-bottom:180px}
+#chips{gap:8px;margin-bottom:18px}#chips:empty{display:none}#chips button{flex:none;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#chips [aria-pressed=true]{background:var(--ink);color:#2a070e;border-color:var(--ink)}

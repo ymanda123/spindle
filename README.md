@@ -1,6 +1,6 @@
 # Spindle
 
-A record-player app for Spotify. Songs appear as vinyl or DVDs. Tap one and it drops on the deck, then its music video or a matching scene fills the screen.
+A record-player app for Spotify. Songs appear as vinyl or DVDs. Tap one and it drops on the deck, then a matching scene fills the screen.
 
 There is no build step and no server: it is plain HTML, CSS and JavaScript.
 
@@ -18,13 +18,13 @@ The Free songs tab searches Audius, an open service for independent artists, and
 
 To let someone else use it, add them under User Management in the dashboard (five people at most, besides you).
 
-## YouTube
-Paste any YouTube link in the search box and it plays in the app, with no account or Premium. To search by name, enable **YouTube Data API v3** in Google Cloud, create an API key, restrict it to your site's address, and paste it in Settings (100 searches a day). The same key finds music videos for Spotify songs.
+## SoundCloud
+Paste a link to a song, playlist or profile and it plays through SoundCloud's own embedded player, which stays on screen. Searching SoundCloud by name needs an Artist Pro plan and a secret key, which a page like this can't hold safely.
 
 ## Rules worth knowing
-- Spotify's Developer Policy bars timing recordings to visual media and combining Spotify with another service's content. The scenes here are ambient and not timed to the song, and a YouTube video replaces Spotify's sound instead of sitting under it, but the video feature still doesn't fit the policy's wording. Keep it a private, personal app.
+- Spotify's Developer Policy bars timing recordings to visual media. The scenes here are ambient and not timed to the song.
 - Spotify allows non-commercial use only at this tier.
-- Spotify covers are shown whole and unaltered, as its design rules ask. Disc labels are drawn from the cover's colours.
+- Covers are shown whole and unaltered. Disc labels are drawn from the cover's colours.
 
 ## Files
-`js/spotify.js` sign-in, library, playback · `js/youtube.js` finding and playing videos · `js/mood.js` choosing a scene · `js/visuals.js` the eight scenes · `js/demo.js` sample records · `js/main.js` the interface
+`js/spotify.js` sign-in, library, playback · `js/audius.js` free songs · `js/soundcloud.js` SoundCloud links · `js/mood.js` choosing a scene · `js/visuals.js` the eight scenes · `js/demo.js` sample records · `js/main.js` the interface

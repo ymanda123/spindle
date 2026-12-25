@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Spindle record player</title>
-<meta name="claude:search" content="A music player that shows songs as vinyl records or DVDs in their sleeves on a deep red wall. Tap a disc to drop it on a turntable or into a disc player, then watch full-screen moving scenes while the song plays. Includes sample records with generated music, searches Spotify through the viewer's own connection, and plays full songs and music videos when hosted. A record player or music visualizer app.">
+<meta name="claude:search" content="A music player that shows songs as vinyl records or DVDs in their sleeves on a deep red wall. Tap a disc to drop it on a turntable or into a disc player, then watch full-screen moving scenes while the song plays. Includes sample records with generated music, searches Spotify through the viewer's own connection, and plays full songs from Audius and SoundCloud when hosted. A record player or music visualizer app.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#5a1622"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,23 +28,23 @@
   <div id="tabs" class="scroll" role="group" aria-label="Collection"></div>
   <div id="medium" class="seg" role="group" aria-label="Disc type"><button data-m="vinyl">Vinyl</button><button data-m="dvd">DVD</button></div>
 </nav>
-<main><p id="note" role="status"></p><div id="grid"></div><button id="more" class="line" hidden>Load more</button></main>
+<main><p id="note" role="status"></p><div id="chips" class="scroll"></div><div id="grid"></div><button id="more" class="line" hidden>Load more</button></main>
 
 <section id="stage" hidden aria-label="Now playing" tabindex="-1">
   <div id="screen">
     <canvas id="scene" aria-hidden="true"></canvas>
     <div id="deck"><div class="plinth"><div id="base"></div><button id="bigdisc" class="disc" aria-label="Play or pause"><i class="rot"></i></button><i class="post"></i><div class="arm sh"></div><div class="arm"></div></div></div>
-    <div id="video"></div>
   </div>
   <div id="top"><button id="close" class="round" aria-label="Back to collection"><svg><use href="#shut"/></svg></button><button id="fs" class="round" aria-label="Full screen"><svg><use href="#full"/></svg></button></div>
   <div id="bar">
     <img id="art" alt=""><div id="meta"><b id="title"></b><span id="artist"></span></div>
     <a id="go" class="solid" target="_blank" rel="noopener" hidden><svg><use href="#sp"/></svg>Play on Spotify</a><div id="keys"><button id="prev" class="round" aria-label="Previous"><svg><use href="#prev"/></svg></button><button id="toggle" class="round big" aria-label="Pause"><svg><use href="#pause"/></svg></button><button id="next" class="round" aria-label="Next"><svg><use href="#next"/></svg></button></div>
     <div id="time"><span id="t0">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in song"><span id="t1">0:00</span></div>
-    <div id="opts"><div id="views" class="seg" role="group" aria-label="What to watch"><button data-v="video">Video</button><button data-v="visuals">Visuals</button><button data-v="disc">Disc</button></div>
+    <div id="opts"><div id="views" class="seg" role="group" aria-label="What to watch"><button data-v="visuals">Visuals</button><button data-v="disc">Disc</button></div>
       <button id="scenes" class="line"></button><button id="device" class="round" aria-label="Choose where to play"><svg><use href="#cast"/></svg></button><a id="open" target="_blank" rel="noopener"><svg><use href="#sp"/></svg><span>Open in Spotify</span></a></div>
   </div>
 </section>
+<div id="scw"></div>
 <dialog id="dlg" aria-labelledby="dlgT"><form method="dialog"><h2 id="dlgT"></h2><button class="round" aria-label="Close"><svg><use href="#shut"/></svg></button></form><div id="dlgB"></div></dialog>
 <div id="toast" role="status"></div>
 <script src="config.js"></script><script type="module" src="js/main.js"></script>
