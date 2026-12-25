@@ -28,7 +28,7 @@ main{padding:10px var(--r) calc(40px + env(safe-area-inset-bottom,0px)) var(--l)
 #more{display:block;margin:36px auto 0}
 .card{position:relative}
 .pick{display:block;width:100%;text-align:left;position:relative;aspect-ratio:1.34;border-radius:4px}
-.sleeve{position:absolute;inset:0 auto 0 0;height:100%;aspect-ratio:1;z-index:1;filter:drop-shadow(0 10px 9px #1f03087a)}
+.sleeve{border-radius:4px;background:var(--c3);position:absolute;inset:0 auto 0 0;height:100%;aspect-ratio:1;z-index:1;filter:drop-shadow(0 10px 9px #1f03087a)}
 .sleeve img{display:block;width:100%;height:100%;object-fit:contain;border-radius:4px;background:var(--c3)}
 .pick .disc{position:absolute;height:94%;top:3%;left:25%;transition:translate .45s cubic-bezier(.2,.9,.3,1.1),rotate .7s}
 .card:hover .pick .disc,.pick:focus-visible .disc{translate:7% 0;rotate:70deg}

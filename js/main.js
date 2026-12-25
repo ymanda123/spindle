@@ -8,6 +8,9 @@ import { createVisuals } from './visuals.js';
 import { paintDiscs, label, ARM, ARM_SHADOW, BASE } from './disc.js';
 
 const $ = id => document.getElementById(id), { store } = sp;
+// An older cached page may lack the newer parts; add them rather than fail.
+if (!$('scw')) document.body.append(Object.assign(document.createElement('div'), { id: 'scw' }));
+if (!$('chips')) $('grid').before(Object.assign(document.createElement('div'), { id: 'chips', className: 'scroll' }));
 const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const k in props) k in n ? n[k] = props[k] : n.setAttribute(k, props[k]); n.append(...kids); return n; };
 const icon = id => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.append(u); return s; };
 // A shared address (one origin for many people's pages) must never hold sign-ins or keys: other pages there could read them.

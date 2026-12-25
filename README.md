@@ -2,7 +2,7 @@
 
 A record-player app for Spotify. Songs appear as vinyl or DVDs. Tap one and it drops on the deck, then a matching scene fills the screen.
 
-There is no build step and no server: it is plain HTML, CSS and JavaScript.
+No server is needed: `index.html` holds the whole app. To change it, edit `page.html`, `style.css`, `config.js` or `js/`, then run `npm install --no-save esbuild && node build.mjs`.
 
 ## Put it online
 Upload this folder to any static host with https (Netlify, Cloudflare Pages, Vercel, GitHub Pages).
