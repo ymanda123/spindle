@@ -10,6 +10,8 @@ import { paintDiscs, label, ARM, ARM_SHADOW, BASE } from './disc.js';
 const $ = id => document.getElementById(id), { store } = sp;
 const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const k in props) k in n ? n[k] = props[k] : n.setAttribute(k, props[k]); n.append(...kids); return n; };
 const icon = id => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.append(u); return s; };
+// A shared address (one origin for many people's pages) must never hold sign-ins or keys: other pages there could read them.
+const shared = location.hostname.endsWith('githack.com');
 const framed = window.self !== window.top; // A preview frame can't reach Spotify or YouTube.
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -71,7 +73,7 @@ const showSongs = () => { $('search').value = ''; return load('songs', au.trendi
 function showYt() {
   loadNo++; S.tab = 'yt'; press($('tabs'), 't', 'yt'); hint();
   const mine = yt.shelf(); show(mine, null);
-  $('note').textContent = mine.length ? 'Songs you’ve played from YouTube. Search or paste a link above for more.' : yt.key() ? 'Search for any song above, and it plays right here.' : 'Paste a YouTube link above and it plays right here. To search YouTube by name, add a free key.';
+  $('note').textContent = mine.length ? 'Songs you’ve played from YouTube. Search or paste a link above for more.' : yt.key() ? 'Search for any song above, and it plays right here.' : 'Paste a YouTube link above and it plays right here.' + (shared ? '' : ' To search YouTube by name, add a free key.');
 }
 // YouTube is searched when Spotify isn't connected, or when its tab is open.
 const viaYt = () => !S.comp && S.tab === 'yt', viaSongs = () => !S.comp && !S.live && !viaYt();
@@ -99,11 +101,11 @@ $('medium').onclick = e => { const m = e.target.dataset.m; if (m) setMedium(m); 
 
 // ---------- connection ----------
 function sync() {
-  const live = sp.signedIn() && !framed;
+  const live = sp.signedIn() && !framed && !shared;
   if (S.engine && live === S.live) return;
   S.engine?.destroy(); S.live = live; closeStage();
   S.engine = live ? sp.createSpotifyEngine({ onState: onEngine, onProblem }) : au.createAudioEngine({ onState: onEngine, onProblem });
-  $('connect').hidden = live; $('searchForm').hidden = framed;  $('device').hidden = !live;
+  $('connect').hidden = live || shared; $('searchForm').hidden = framed;  $('device').hidden = !live;
   S.playlists = []; tabs();
   if (live) {
     load('liked', sp.sources.liked);
@@ -143,6 +145,7 @@ function onProblem(msg, kind) { toast(msg, 7000); if (kind === 'auth') sync(); i
 function dialog(title, ...body) { $('dlgT').textContent = title; $('dlgB').replaceChildren(...body); if (!$('dlg').open) $('dlg').showModal(); }
 const p = (...k) => el('p', {}, ...k), link = (href, t) => el('a', { href, target: '_blank', rel: 'noopener', textContent: t });
 function setup(at) {
+  if (shared) return dialog(at === 'yt' ? 'Paste a YouTube link' : 'Settings', p('Free songs can be searched by name. For YouTube, copy a song’s link from the YouTube app (Share, then Copy link) and paste it in the search box.'), p('Searching YouTube by name and signing in to Spotify are off at this address, because other people’s pages share it and could read your sign-in. They work once the app has its own address.'));
   if (framed) return dialog('Spotify', p(S.comp ? 'Spotify is reached through your Claude connection. Search works here, and songs play in your Spotify app while the disc and visuals run here.' : 'Your Claude account isn’t linked to Spotify in this view. In Claude, open Settings, then Connectors, and connect Spotify. Then open this again.'), p('Full songs playing inside the app, and music videos, need your own hosted copy.'));
   const uri = sp.redirectUri(), ok = location.protocol === 'https:' || location.hostname === '127.0.0.1';
   const id = el('input', { id: 'cid', className: 'field', value: sp.clientId(), autocomplete: 'off', spellcheck: false });
@@ -378,7 +381,7 @@ if ('mediaSession' in navigator) for (const [a, f] of [['nexttrack', () => step(
 $('base').innerHTML = BASE; const [armShadow, arm] = document.querySelectorAll('.arm'); armShadow.innerHTML = ARM_SHADOW; arm.innerHTML = ARM;
 setMedium(S.medium);
 setTimeout(paintDiscs, 60);
-if (!framed) await sp.finishSignIn().catch(e => toast(e.message, 8000));
+if (!framed && !shared) await sp.finishSignIn().catch(e => toast(e.message, 8000));
 sync();
 if (framed) goComp();
 window.spindle = { visuals, S };
