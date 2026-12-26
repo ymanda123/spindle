@@ -1,6 +1,6 @@
 # Spindle
 
-A record-player app for Spotify. Songs appear as vinyl or DVDs. Tap one and it drops on the deck, then it tips flat with a small 3D figure of the artist turning on it, until you pause.
+A record-player app for Spotify. Songs appear as vinyl or DVDs. Tap one and it drops on the deck, then it tips flat with a small 3D figure of the artist turning on it, until you pause. There are 63 artists so far; anyone else gets the song's cover standing on the disc. To choose a different figure for a song, tap the visuals button.
 
 No server is needed: `index.html` holds the whole app. To change it, edit `page.html`, `style.css`, `config.js` or `js/`, then run `npm install --no-save esbuild && node build.mjs`.
 
@@ -28,3 +28,9 @@ Paste a link to a song, playlist or profile and it plays through SoundCloud's ow
 
 ## Files
 `js/spotify.js` sign-in, library, playback · `js/audius.js` free songs · `js/soundcloud.js` SoundCloud links · `js/mood.js` choosing a scene · `js/visuals.js`, `js/scenes.js` and `js/ps2.js` the visuals (the last is the 3D game worlds) · `js/statue.js` the disc and the artist figures (add an artist in `FIGURES` and `FIG`) · `js/demo.js` sample records · `js/main.js` the interface
+
+## Artist figures
+
+`figures/` holds one file per artist, loaded only when needed. They are game-style figures, not exact likenesses. `js/figure.js` loads and draws them, `js/figures.js` lists them, and `tools/figures/` makes them: add an artist to `artists.py`, then run `python make.py <id>` and `python index.py` (needs `bpy`, `numpy`, `scipy`, `pillow`, and `AVATAR_ASSETS` pointing at the VRM Avatar Maker's `web/assets/`).
+
+Base body, garments and textures: [MakeHuman](http://www.makehumancommunity.org/) (CC0), as packaged by [VRM Avatar Maker](https://github.com/ffunch/vrm-avatar-maker) (MIT).

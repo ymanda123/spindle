@@ -3,7 +3,8 @@ import * as sc from './soundcloud.js';
 import * as link_ from './connector.js';
 import * as au from './audius.js';
 import * as demo from './demo.js';
-import { palette, mood, SCENES } from './mood.js';
+import { palette, cover, mood, SCENES } from './mood.js';
+import { FIGURES, figureFor, loadFigure } from './figure.js';
 import { createVisuals } from './visuals.js';
 import { paintDiscs, label, ARM, ARM_SHADOW, BASE } from './disc.js';
 
@@ -22,7 +23,7 @@ const press = (box, attr, v) => box.querySelectorAll('button').forEach(b => b.se
 
 const S = {
   engine: null, live: false, comp: false, follow: false, list: [], next: null, tab: 'demo', playlists: [],
-  queue: [], idx: -1, want: store.get('spindle.want') === 'disc' ? 'disc' : 'visuals', view: 'disc',
+  queue: [], idx: -1, want: store.get('spindle.view') === 'disc' ? 'disc' : 'visuals', view: 'disc',
   medium: store.get('spindle.medium') || 'vinyl', turn: 0, pal: null, scene: 'aurora',
 };
 const cur = () => S.queue[S.idx];
@@ -234,7 +235,9 @@ function onEngine(s) {
 }
 // ---------- stage ----------
 async function dress() {
-  const t = cur(), turn = S.turn;
+  const t = cur(), turn = S.turn, figure = store.get('spindle.figure')?.[t.uri];
+  const f = figure == null ? figureFor(t.artist, t.title) : FIGURES.find(q => q.id === figure); if (f && visuals.ok) loadFigure(f);
+  visuals.tell({ cover: null }); cover([t.art, ...(t.arts || [])]).then(c => { if (turn === S.turn) visuals.tell({ cover: c }); });
   $('title').textContent = t.title; $('artist').textContent = [t.artist, t.album].filter(Boolean).join(', ');
   t.art ? $('art').src = t.art : $('art').removeAttribute('src'); $('art').hidden = !t.art;
   $('stage').classList.toggle('comp', !!t.comp); $('go').hidden = !t.comp; if (t.comp) $('go').href = t.link; if (!t.comp) S.follow = false;
@@ -245,8 +248,8 @@ async function dress() {
   if (turn !== S.turn) return;
   $('bigdisc').style.setProperty('--label', `url(${label(420, t, pal.c).toDataURL('image/jpeg', .9)})`);
   S.pal = pal; tint($('deck'), pal); $('deck').style.setProperty('--g', `rgb(${pal.c[0].map(v => Math.round(v * .55))})`);
-  visuals.tell({ artist: t.artist, mood: mood(t, g, pal), label: label(256, t, pal.c), key: turn });
-  setScene((store.get('spindle.scenes') || {})[t.uri] || 'statue');
+  visuals.tell({ artist: t.artist, title: t.title, figure, mood: mood(t, g, pal), label: label(256, t, pal.c), key: turn });
+  setScene((store.get('spindle.scene') || {})[t.uri] || 'statue');
 }
 function setScene(s) { S.scene = s; $('scenes').textContent = SCENES[s]; if (S.view === 'visuals') visuals.show(s, S.pal?.c); }
 function setView(v) {
@@ -256,10 +259,17 @@ function setView(v) {
   v === 'visuals' ? visuals.show(S.scene, S.pal?.c) : visuals.stop();
   nudge();
 }
-$('views').onclick = e => { const v = e.target.dataset.v; if (!v || !cur()) return; S.want = v; store.set('spindle.want', v); setView(v); };
+$('views').onclick = e => { const v = e.target.dataset.v; if (!v || !cur()) return; S.want = v; store.set('spindle.view', v); setView(v); };
+const keep = (k, uri, v) => store.set(k, { ...store.get(k), [uri]: v });
 $('scenes').onclick = () => {
-  const t = cur(), box = el('div', { className: 'list' }, ...Object.entries(SCENES).map(([k, name]) => {
-    const b = el('button', { textContent: name, onclick: () => { store.set('spindle.scenes', { ...store.get('spindle.scenes'), [t.uri]: k }); if (cur() === t) setScene(k); $('dlg').close(); } });
+  const t = cur(), pick = store.get('spindle.figure')?.[t.uri], auto = figureFor(t.artist, t.title);
+  const look = k => { keep('spindle.scene', t.uri, k); if (cur() === t) setScene(k); $('dlg').close(); };
+  const who = el('select', { onchange: () => {
+    const v = who.value === 'auto' ? undefined : who.value; keep('spindle.figure', t.uri, v); if (cur() === t) visuals.tell({ figure: v }); look('statue');
+  } }, ...[['auto', `Automatic (${auto ? auto.name : 'album cover'})`], ['', 'Just the album cover'], ...FIGURES.map(f => [f.id, f.name]).sort((a, b) => a[1].localeCompare(b[1]))].map(([value, textContent]) => el('option', { value, textContent })));
+  who.value = pick ?? 'auto';
+  const box = el('div', { className: 'list' }, el('label', { className: 'who' }, el('span', { textContent: 'On the disc' }), who), ...Object.entries(SCENES).map(([k, name]) => {
+    const b = el('button', { textContent: name, onclick: () => look(k) });
     b.setAttribute('aria-pressed', k === S.scene); return b;
   }));
   dialog('Visuals for this song', box);
@@ -316,7 +326,7 @@ addEventListener('keydown', e => {
 if ('mediaSession' in navigator) for (const [a, f] of [['nexttrack', () => step(1)], ['previoustrack', () => step(-1)], ['play', () => toggle()], ['pause', () => toggle()]]) try { navigator.mediaSession.setActionHandler(a, f); } catch {}
 
 $('base').innerHTML = BASE; const [armShadow, arm] = document.querySelectorAll('.arm'); armShadow.innerHTML = ARM_SHADOW; arm.innerHTML = ARM;
-for (const k of ['youtubeKey', 'videos', 'ytlist']) store.set('spindle.' + k, null);
+for (const k of ['youtubeKey', 'videos', 'ytlist', 'want', 'scenes']) store.set('spindle.' + k, null);
 setMedium(S.medium);
 setTimeout(paintDiscs, 60);
 if (!framed && !shared) await sp.finishSignIn().catch(e => toast(e.message, 8000));

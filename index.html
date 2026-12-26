@@ -95,7 +95,7 @@ dialog::backdrop{background:#1a0409c4}dialog form[method]{display:flex;justify-c
 dialog h2{font:400 26px/1.1 Shrikhand,Georgia,serif;margin:0}dialog h3{font-size:18px;margin:24px 0 4px}dialog p,dialog ol{margin:8px 0}dialog ol{padding-left:22px}dialog li{margin:7px 0}
 dialog .field{background:#fff;border-color:#cf9d94;border-radius:10px;margin:4px 0 10px;padding:0 12px}dialog .solid{background:#5a1622;color:#fff}dialog label{font-weight:500}
 dialog code{overflow-wrap:anywhere;background:#f6d9cf;border-radius:5px;padding:2px 6px}dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-dialog .list{display:grid;gap:8px;margin-top:14px}dialog .list button{min-height:48px;text-align:left;padding:8px 16px;border-radius:10px;background:#f6d9cf;font-weight:500}dialog .list [aria-pressed=true]{background:var(--pop)}
+dialog .list{display:grid;gap:8px;margin-top:14px}dialog .list button{min-height:48px;text-align:left;padding:8px 16px;border-radius:10px;background:#f6d9cf;font-weight:500}dialog .list [aria-pressed=true]{background:var(--pop)}dialog .who{display:grid;gap:6px;font-weight:600;margin-bottom:6px}dialog .who select{font:inherit;font-weight:500;font-size:16px;width:100%;min-height:48px;padding:8px 12px;border-radius:10px;border:2px solid currentColor;background:#fff8f4;color:inherit}
 dialog :focus-visible{outline-color:#5a1622}
 #toast{position:fixed;z-index:60;left:50%;top:calc(70px + env(safe-area-inset-top,0px));translate:-50% 0;width:max-content;max-width:min(460px,calc(100vw - 32px));background:var(--pop);color:#2a070e;font-weight:500;padding:11px 18px;border-radius:12px;opacity:0;visibility:hidden;transition:.25s}
 #toast.up{opacity:1;visibility:visible}
@@ -544,7 +544,7 @@ function toTrack2(s, n, set) {
   };
 }
 function createSoundCloudEngine(host, { onState, onProblem: onProblem2 }, base) {
-  let w, frame, on = false, loaded = "", list = [], i = 0, last = { paused: true, pos: 0, dur: 0, at: Date.now() }, nudge2;
+  let w, frame, on = false, loaded2 = "", list = [], i = 0, last = { paused: true, pos: 0, dur: 0, at: Date.now() }, nudge2;
   const cur2 = () => list[i];
   const here = () => Math.min(last.dur || Infinity, last.pos + (last.paused ? 0 : Date.now() - last.at));
   const tell = (x) => {
@@ -592,7 +592,7 @@ function createSoundCloudEngine(host, { onState, onProblem: onProblem2 }, base) 
         if (on) onProblem2("SoundCloud won’t let that song play here. Try another one.", "song");
       });
     });
-    loaded = url2;
+    loaded2 = url2;
   }
   return {
     async open(url2) {
@@ -607,7 +607,7 @@ function createSoundCloudEngine(host, { onState, onProblem: onProblem2 }, base) 
         s = await ask("getSounds") || s;
       }
       if (!s?.length) {
-        loaded = "";
+        loaded2 = "";
         throw new Error(url2.startsWith("https://on.") ? "That short link didn’t open. Open the song at soundcloud.com in your browser and copy the address from there." : "Nothing playable was found at that link. It may be private.");
       }
       const tracks2 = s.map((x, n) => toTrack2(x, n, url2)), one = tracks2.length === 1;
@@ -628,7 +628,7 @@ function createSoundCloudEngine(host, { onState, onProblem: onProblem2 }, base) 
       list = l;
       i = k;
       last = { paused: true, pos: 0, dur: l[k].dur, at: Date.now() };
-      if (loaded !== l[k].set) await widget(l[k].set);
+      if (loaded2 !== l[k].set) await widget(l[k].set);
       if (l.length > 1) w.skip(l[k].n);
       else if (!p2) w.seekTo(0);
       w.play();
@@ -979,6 +979,26 @@ function rgbToHsl([r, g, b]) {
   return [h * 60, d / (1 - Math.abs(2 * l - 1)), l];
 }
 var cache = /* @__PURE__ */ new Map();
+var cover2 = ([src, ...rest]) => src ? new Promise((done) => {
+  const img = new Image();
+  if (!src.startsWith("data:")) img.crossOrigin = "anonymous";
+  img.onerror = () => done(cover2(rest));
+  img.onload = () => {
+    const cv = document.createElement("canvas"), k = 512 / Math.max(img.width, img.height), w = img.width * k, h = img.height * k;
+    cv.width = cv.height = 512;
+    const x = cv.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    x.fillRect(0, 0, 512, 512);
+    x.drawImage(img, (512 - w) / 2, (512 - h) / 2, w, h);
+    try {
+      x.getImageData(0, 0, 1, 1);
+      done(cv);
+    } catch {
+      done(null);
+    }
+  };
+  img.src = src;
+}) : Promise.resolve(null);
 var FALL = [[196, 74, 82], [240, 178, 120], [58, 28, 48]];
 function palette(src) {
   if (!src) return Promise.resolve({ c: FALL, hsl: rgbToHsl(FALL[0]) });
@@ -1186,6 +1206,7 @@ function toTrack4(t) {
     year: "",
     dur: (t.duration || 0) * 1e3,
     art: art.startsWith("https://") ? art : "",
+    arts: (art.startsWith("https://") && t.artwork.mirrors || []).filter((m) => /^https:\/\/[\w.-]+$/.test(m)).map((m) => m + new URL(art).pathname),
     mood: MOODS[t.mood],
     link: "https://audius.co" + (t.permalink || "")
   };
@@ -1275,6 +1296,210 @@ function createAudioEngine({ onState, onProblem: onProblem2 }) {
       a.removeAttribute("src");
       samples.destroy();
     }
+  };
+}
+
+// js/figures.js
+var FIGURES = [
+  { "id": "savage", "name": "21 Savage", "names": ["21 savage"], "v": "574e61", "rain": ["bill", "ember"], "beams": [[1, 0.13, 0.19], [0.94, 0.94, 0.94], [0.44, 0.06, 0.09]] },
+  { "id": "rocky", "name": "A$AP Rocky", "names": ["a$ap rocky", "asap rocky"], "v": "87f980", "rain": ["petal", "gem"], "beams": [[1, 0.69, 0.23], [0.82, 0.2, 0.16], [0.35, 0.54, 0.35]] },
+  { "id": "addison", "name": "Addison Rae", "names": ["addison rae"], "v": "1e61bc", "rain": ["bubble", "star"], "beams": [[0.35, 0.85, 1], [1, 0.54, 0.82], [1, 0.91, 0.63]] },
+  { "id": "ariana", "name": "Ariana Grande", "names": ["ariana grande"], "v": "1437ff", "rain": ["star", "bubble"], "beams": [[1, 0.69, 0.85], [0.75, 0.63, 1], [1, 0.89, 0.94]], "moon": 1 },
+  { "id": "badbunny", "name": "Bad Bunny", "names": ["bad bunny"], "v": "c353fb", "rain": ["petal", "confetti"], "beams": [[1, 0.6, 0.23], [0.23, 0.82, 0.63], [1, 0.29, 0.42]] },
+  { "id": "beyonce", "name": "Beyoncé", "names": ["beyonce", "beyoncé"], "v": "a02117", "rain": ["gem", "confetti"], "beams": [[0.88, 0.89, 0.96], [1, 0.82, 0.44], [0.42, 0.54, 1]], "ball": 1 },
+  { "id": "billie", "name": "Billie Eilish", "names": ["billie eilish"], "v": "1caa08", "rain": ["flake", "bubble"], "beams": [[0.23, 0.42, 1], [0.48, 0.82, 1], [0.1, 0.16, 0.42]] },
+  { "id": "bruno", "name": "Bruno Mars", "names": ["bruno mars"], "v": "a7b94f", "rain": ["confetti", "star"], "beams": [[1, 0.69, 0.23], [1, 0.29, 0.23], [1, 0.88, 0.54]], "ball": 1 },
+  { "id": "cardi", "name": "Cardi B", "names": ["cardi b"], "v": "697bdc", "rain": ["bill", "gem"], "beams": [[1, 0.69, 0.16], [1, 0.23, 0.29], [1, 0.89, 0.54]] },
+  { "id": "cench", "name": "Central Cee", "names": ["central cee"], "v": "40313c", "rain": ["gem", "flake"], "beams": [[0.54, 0.75, 1], [0.88, 0.91, 0.94], [0.23, 0.35, 0.54]] },
+  { "id": "chappell", "name": "Chappell Roan", "names": ["chappell roan"], "v": "b91e6c", "rain": ["star", "confetti"], "beams": [[1, 0.29, 0.69], [0.29, 0.82, 0.88], [1, 0.88, 0.29]] },
+  { "id": "charli", "name": "Charli xcx", "names": ["charli xcx"], "v": "772e5b", "rain": ["confetti", "star"], "beams": [[0.62, 1, 0.12], [0.75, 0.68, 1], [1, 1, 1]] },
+  { "id": "lonely", "name": "Destroy Lonely", "names": ["destroy lonely"], "v": "1d45e1", "rain": ["star", "gem"], "beams": [[0.88, 0.88, 0.96], [0.42, 0.35, 1], [0.63, 0.16, 0.29]] },
+  { "id": "djo", "name": "Djo", "names": ["djo"], "v": "a79e18", "rain": ["star", "bubble"], "beams": [[1, 0.6, 0.35], [0.54, 0.42, 1], [0.94, 0.88, 0.69]] },
+  { "id": "doechii", "name": "Doechii", "names": ["doechii"], "v": "699e92", "rain": ["petal", "star"], "beams": [[0.42, 0.69, 0.29], [0.96, 0.82, 0.29], [0.94, 0.94, 0.88]] },
+  { "id": "doja", "name": "Doja Cat", "names": ["doja cat"], "v": "2b11ee", "rain": ["ember", "petal"], "beams": [[1, 0.16, 0.29], [1, 0.54, 0.82], [0.63, 0.06, 0.19]] },
+  { "id": "drake", "name": "Drake", "names": ["drake"], "v": "a0284d", "rain": ["gem", "star"], "beams": [[0.95, 0.69, 0.29], [0.54, 0.36, 1], [0.91, 0.88, 0.82]] },
+  { "id": "dua", "name": "Dua Lipa", "names": ["dua lipa"], "v": "685060", "rain": ["star", "confetti"], "beams": [[1, 0.4, 0.75], [0.45, 0.5, 1], [1, 0.75, 0.4]], "moon": 1, "ball": 1 },
+  { "id": "sheeran", "name": "Ed Sheeran", "names": ["ed sheeran"], "v": "de689d", "rain": ["petal", "flake"], "beams": [[1, 0.63, 0.29], [0.29, 0.6, 1], [0.96, 0.88, 0.63]] },
+  { "id": "langley", "name": "Ella Langley", "names": ["ella langley"], "v": "14e8c1", "rain": ["petal", "ember"], "beams": [[1, 0.69, 0.35], [0.91, 0.48, 0.35], [0.54, 0.75, 0.88]] },
+  { "id": "eminem", "name": "Eminem", "names": ["eminem"], "v": "c507c0", "rain": ["ember", "star"], "beams": [[0.88, 0.89, 0.94], [0.35, 0.42, 0.63], [0.82, 0.19, 0.19]] },
+  { "id": "frank", "name": "Frank Ocean", "names": ["frank ocean"], "v": "900074", "rain": ["petal", "bubble"], "beams": [[1, 0.54, 0.23], [0.42, 0.88, 0.69], [0.96, 0.94, 0.82]] },
+  { "id": "future", "name": "Future", "names": ["future"], "v": "0d20de", "rain": ["bill", "bill", "gem"], "beams": [[0.62, 0.3, 1], [0.2, 0.9, 0.55], [1, 0.3, 0.6]] },
+  { "id": "gunna", "name": "Gunna", "names": ["gunna"], "v": "3dd949", "rain": ["gem", "petal"], "beams": [[0.48, 0.88, 0.63], [0.23, 0.48, 1], [0.94, 0.94, 0.88]] },
+  { "id": "harry", "name": "Harry Styles", "names": ["harry styles"], "v": "db1b63", "rain": ["petal", "bubble"], "beams": [[1, 0.54, 0.6], [1, 0.88, 0.42], [0.42, 0.75, 1]] },
+  { "id": "cole", "name": "J. Cole", "names": ["j. cole", "j cole"], "v": "fed505", "rain": ["petal", "flake"], "beams": [[0.54, 0.82, 1], [0.96, 0.85, 0.54], [0.42, 0.63, 0.42]] },
+  { "id": "harlow", "name": "Jack Harlow", "names": ["jack harlow"], "v": "113974", "rain": ["petal", "star"], "beams": [[0.96, 0.63, 0.29], [0.82, 0.32, 0.23], [0.96, 0.89, 0.75]] },
+  { "id": "juice", "name": "Juice WRLD", "names": ["juice wrld"], "v": "339dd1", "rain": ["star", "gem"], "beams": [[0.54, 0.29, 1], [1, 0.29, 0.35], [0.29, 0.75, 1]] },
+  { "id": "bieber", "name": "Justin Bieber", "names": ["justin bieber"], "v": "fa6a57", "rain": ["petal", "star"], "beams": [[1, 0.63, 0.75], [0.63, 0.82, 1], [0.96, 0.91, 0.82]] },
+  { "id": "ye", "name": "Kanye West", "names": ["kanye west", "ye"], "v": "844080", "rain": ["star", "petal"], "beams": [[1, 0.54, 0.42], [0.54, 0.42, 1], [0.96, 0.88, 0.78]] },
+  { "id": "karol", "name": "Karol G", "names": ["karol g"], "v": "26e288", "rain": ["petal", "confetti"], "beams": [[1, 0.42, 0.69], [0.29, 0.78, 1], [1, 0.82, 0.29]] },
+  { "id": "ken", "name": "Ken Carson", "names": ["ken carson"], "v": "20e288", "rain": ["ember", "gem"], "beams": [[1, 0.16, 0.23], [0.48, 0.23, 1], [0.82, 0.82, 0.88]] },
+  { "id": "kendrick", "name": "Kendrick Lamar", "names": ["kendrick lamar"], "v": "59c93b", "rain": ["star", "confetti"], "beams": [[0.23, 0.42, 1], [0.94, 0.94, 0.94], [0.82, 0.16, 0.16]] },
+  { "id": "gaga", "name": "Lady Gaga", "names": ["lady gaga"], "v": "9ffff3", "rain": ["petal", "ember"], "beams": [[0.82, 0.06, 0.16], [0.88, 0.88, 0.94], [0.35, 0.1, 0.54]] },
+  { "id": "lana", "name": "Lana Del Rey", "names": ["lana del rey"], "v": "aa4650", "rain": ["petal", "star"], "beams": [[0.54, 0.69, 1], [1, 0.54, 0.54], [0.96, 0.89, 0.82]] },
+  { "id": "laufey", "name": "Laufey", "names": ["laufey"], "v": "543b4c", "rain": ["petal", "flake"], "beams": [[0.63, 0.75, 1], [1, 0.85, 0.88], [0.94, 0.91, 0.82]], "moon": 1 },
+  { "id": "lilbaby", "name": "Lil Baby", "names": ["lil baby"], "v": "7906b0", "rain": ["bill", "gem"], "beams": [[0.23, 0.63, 1], [0.23, 0.88, 0.54], [0.94, 0.94, 0.94]] },
+  { "id": "durk", "name": "Lil Durk", "names": ["lil durk"], "v": "e23ecf", "rain": ["gem", "star"], "beams": [[0.23, 0.48, 1], [0.54, 0.82, 1], [0.94, 0.94, 0.94]] },
+  { "id": "uzi", "name": "Lil Uzi Vert", "names": ["lil uzi vert"], "v": "e7db8a", "rain": ["gem", "star"], "beams": [[1, 0.29, 0.82], [0.42, 0.24, 1], [0.29, 0.85, 1]] },
+  { "id": "wayne", "name": "Lil Wayne", "names": ["lil wayne"], "v": "204175", "rain": ["bill", "star"], "beams": [[1, 0.23, 0.23], [1, 0.88, 0.29], [0.54, 0.23, 1]] },
+  { "id": "megan", "name": "Megan Thee Stallion", "names": ["megan thee stallion"], "v": "7d93c0", "rain": ["bill", "ember"], "beams": [[1, 0.54, 0.16], [1, 0.23, 0.42], [1, 0.82, 0.29]] },
+  { "id": "metro", "name": "Metro Boomin", "names": ["metro boomin"], "v": "d0c262", "rain": ["ember", "star"], "beams": [[1, 0.19, 0.13], [1, 0.69, 0.25], [0.54, 0.06, 0.06]] },
+  { "id": "mj", "name": "Michael Jackson", "names": ["michael jackson"], "v": "97e742", "rain": ["star", "gem"], "beams": [[0.91, 0.93, 1], [1, 0.82, 0.29], [0.75, 0.16, 0.23]] },
+  { "id": "wallen", "name": "Morgan Wallen", "names": ["morgan wallen"], "v": "afc5d3", "rain": ["ember", "petal"], "beams": [[1, 0.63, 0.29], [0.85, 0.38, 0.23], [0.94, 0.85, 0.63]] },
+  { "id": "nicki", "name": "Nicki Minaj", "names": ["nicki minaj"], "v": "47c422", "rain": ["gem", "star"], "beams": [[1, 0.29, 0.66], [1, 0.69, 0.86], [0.54, 0.29, 1]] },
+  { "id": "dean", "name": "Olivia Dean", "names": ["olivia dean"], "v": "caf39e", "rain": ["petal", "bubble"], "beams": [[1, 0.54, 0.29], [1, 0.82, 0.54], [0.82, 0.29, 0.35]] },
+  { "id": "rodrigo", "name": "Olivia Rodrigo", "names": ["olivia rodrigo"], "v": "64d288", "rain": ["star", "petal"], "beams": [[0.54, 0.23, 1], [1, 0.29, 0.54], [0.75, 0.63, 1]] },
+  { "id": "peso", "name": "Peso Pluma", "names": ["peso pluma"], "v": "5c005b", "rain": ["gem", "bill"], "beams": [[1, 0.82, 0.29], [0.23, 0.88, 0.54], [0.94, 0.94, 0.94]] },
+  { "id": "pink", "name": "PinkPantheress", "names": ["pinkpantheress"], "v": "33f8dc", "rain": ["star", "bubble"], "beams": [[1, 0.54, 0.72], [0.54, 0.75, 1], [0.82, 0.29, 0.35]] },
+  { "id": "carti", "name": "Playboi Carti", "names": ["playboi carti"], "v": "3aac18", "rain": ["ember", "petal"], "beams": [[1, 0.1, 0.18], [0.54, 0, 0.06], [0.96, 0.94, 0.94]] },
+  { "id": "post", "name": "Post Malone", "names": ["post malone"], "v": "59f592", "rain": ["star", "ember"], "beams": [[0.54, 0.75, 1], [1, 0.54, 0.54], [0.96, 0.85, 0.54]] },
+  { "id": "rihanna", "name": "Rihanna", "names": ["rihanna"], "v": "2eb6c1", "rain": ["gem", "petal"], "beams": [[1, 0.23, 0.23], [1, 0.69, 0.29], [0.88, 0.25, 0.42]] },
+  { "id": "sabrina", "name": "Sabrina Carpenter", "names": ["sabrina carpenter"], "v": "5285f8", "rain": ["petal", "star"], "beams": [[1, 0.6, 0.75], [1, 0.88, 0.69], [0.66, 0.78, 1]] },
+  { "id": "snoop", "name": "Snoop Dogg", "names": ["snoop dogg"], "v": "7667ac", "rain": ["star", "bill"], "beams": [[0.23, 0.42, 1], [0.42, 0.88, 0.54], [0.96, 0.78, 0.29]] },
+  { "id": "sza", "name": "SZA", "names": ["sza"], "v": "9512bf", "rain": ["drop", "bubble"], "beams": [[0.29, 0.6, 1], [0.54, 0.94, 0.88], [0.94, 0.96, 1]] },
+  { "id": "tate", "name": "Tate McRae", "names": ["tate mcrae"], "v": "f3d1aa", "rain": ["ember", "star"], "beams": [[1, 0.29, 0.29], [1, 0.69, 0.63], [0.35, 0.42, 1]] },
+  { "id": "taylor", "name": "Taylor Swift", "names": ["taylor swift"], "v": "a77eb9", "rain": ["star", "confetti"], "beams": [[0.75, 0.54, 1], [1, 0.6, 0.78], [0.54, 0.78, 1]], "ball": 1 },
+  { "id": "weeknd", "name": "The Weeknd", "names": ["the weeknd"], "v": "1a5474", "rain": ["ember", "star"], "beams": [[1, 0.1, 0.16], [1, 0.48, 0.1], [0.29, 0.1, 1]] },
+  { "id": "travis", "name": "Travis Scott", "names": ["travis scott"], "v": "a544d8", "rain": ["ember", "bill"], "beams": [[1, 0.48, 0.16], [0.54, 0.24, 1], [1, 0.82, 0.54]] },
+  { "id": "tyler", "name": "Tyler, The Creator", "names": ["tyler, the creator", "tyler the creator"], "v": "a1abec", "rain": ["petal", "star"], "beams": [[0.48, 0.82, 0.54], [0.96, 0.69, 0.78], [0.96, 0.85, 0.42]] },
+  { "id": "yeat", "name": "Yeat", "names": ["yeat"], "v": "f9bd42", "rain": ["gem", "ember"], "beams": [[0.69, 1, 0.23], [0.42, 0.23, 1], [0.94, 0.94, 0.94]] },
+  { "id": "thug", "name": "Young Thug", "names": ["young thug"], "v": "eca80b", "rain": ["gem", "star"], "beams": [[0.29, 1, 0.54], [1, 0.29, 0.6], [1, 0.88, 0.29]] },
+  { "id": "youngboy", "name": "YoungBoy Never Broke Again", "names": ["youngboy never broke again", "nba youngboy"], "v": "bab270", "rain": ["bill", "star"], "beams": [[0.23, 0.88, 0.42], [0.94, 0.94, 0.94], [0.1, 0.42, 0.23]] }
+];
+
+// js/figure.js
+var esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var FIND = FIGURES.flatMap((f) => f.names.map((n) => [f, new RegExp(`(?:^|[,&/+]|\\b(?:feat|ft|with|x|and|vs)\\b\\.?)\\s*${esc(n)}\\s*(?:$|[,&/+)\\]]|\\s(?:feat|ft|with|x|and|vs)\\b)`, "i")]));
+var first = (s) => {
+  let best, at2 = 1e9;
+  for (const [f, re] of FIND) {
+    const m = re.exec(s);
+    if (m && m.index < at2) {
+      best = f;
+      at2 = m.index;
+    }
+  }
+  return best;
+};
+var figureFor = (artist, title) => first(artist || "") || (/ [-–—] /.test(title || "") ? first(title.split(/ [-–—] /)[0]) : void 0);
+var loaded = /* @__PURE__ */ new Map();
+function loadFigure(f) {
+  if (!loaded.has(f.id)) {
+    const e = { id: f.id, data: null, failed: false };
+    e.wait = fetch(`figures/${f.id}.bin?v=${f.v}`).then((r) => {
+      if (!r.ok) throw new Error(r.status);
+      return r.arrayBuffer();
+    }).then(async (buf) => {
+      const [, n, m, big] = new Uint32Array(buf, 0, 4);
+      let at2 = 16;
+      const take = (T, k) => {
+        const a = new T(buf, at2, k);
+        at2 += a.byteLength + 3 & ~3;
+        return a;
+      };
+      const d = { n, m, big, p: take(Int16Array, n * 3), nor: take(Int8Array, n * 4), uv: take(Uint16Array, n * 2), ao: take(Uint8Array, n), idx: take(big ? Uint32Array : Uint16Array, m) };
+      const im = new Image();
+      im.src = URL.createObjectURL(new Blob([new Uint8Array(buf, at2)], { type: "image/webp" }));
+      await new Promise((ok, no) => {
+        im.onload = ok;
+        im.onerror = no;
+      });
+      const c = document.createElement("canvas");
+      c.width = c.height = 1024;
+      const x = c.getContext("2d");
+      x.imageSmoothingQuality = "high";
+      x.drawImage(im, 0, 0, 1024, 1024);
+      URL.revokeObjectURL(im.src);
+      d.sheet = c;
+      e.data = d;
+      return e;
+    }).catch(() => {
+      e.failed = true;
+      setTimeout(() => loaded.delete(f.id), 2e4);
+      return e;
+    });
+    loaded.set(f.id, e);
+    if (loaded.size > 4) loaded.delete(loaded.keys().next().value);
+  }
+  return loaded.get(f.id);
+}
+var VS = `attribute vec3 p;attribute vec4 n;attribute vec2 w;attribute float a;uniform mat4 M,V;uniform vec3 E;varying vec3 vN,vE;varying vec2 vU;varying vec2 vA;
+void main(){vec4 q=M*vec4(p*1e-4,1.);vN=normalize(mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n.xyz);vE=normalize(E-q.xyz);vU=w;vA=vec2(a,n.w);gl_Position=V*q;}`;
+var FS = `precision mediump float;uniform sampler2D X;uniform vec3 L,A,B,G;varying vec3 vN,vE;varying vec2 vU;varying vec2 vA;
+void main(){vec4 t=texture2D(X,vU,-.6);if(t.a<.42)discard;vec3 e=normalize(vE),n=normalize(vN);float d=dot(n,e);if(d<0.){n-=2.*d*e;d=-d;}
+vec3 c=mix(vec3(dot(t.rgb,vec3(.3,.6,.1))),t.rgb,.9);c*=c;float k=clamp(dot(n,L)*.75+.25,0.,1.),o=vA.x;k*=k*.5+.5;vec3 li=vec3(1.12,1.06,1.)*k*mix(.55,1.,o)+(mix(G*.35+.08,vec3(.24,.24,.3),n.y*.5+.5))*o;
+float r=1.-d;r*=r;float ra=max(0.,dot(n,normalize(vec3(-.8,.25,-.55)))),rb=max(0.,dot(n,normalize(vec3(.85,.3,-.45))));vec3 rim=(A*ra+B*rb)*(.35+1.5*r)*o;
+vec3 h=normalize(L+e);float s=max(0.,dot(n,h)),g=vA.y;float sp=pow(s,mix(14.,70.,g))*g*(.35+g*1.3);
+c=c*(li+rim*.55)+(vec3(sp)*k+rim*r*g*.45)*mix(vec3(1.),t.rgb*1.6,step(.8,g)*.6)*o;c=c/(1.+max(0.,max(c.r,max(c.g,c.b))-.7)*.7);gl_FragColor=vec4(sqrt(max(c,0.))*.97,.45);}`;
+function figureRenderer(gl) {
+  let pr;
+  const kept = /* @__PURE__ */ new Map();
+  gl.getExtension("OES_element_index_uint");
+  const build = () => {
+    const p2 = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+      const h = gl.createShader(t);
+      gl.shaderSource(h, s);
+      gl.compileShader(h);
+      if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error("figure", gl.getShaderInfoLog(h));
+      gl.attachShader(p2, h);
+    }
+    ["p", "n", "w", "a"].forEach((a, i) => gl.bindAttribLocation(p2, i, a));
+    gl.linkProgram(p2);
+    const u = {};
+    for (const k of ["M", "V", "E", "X", "L", "A", "B", "G"]) u[k] = gl.getUniformLocation(p2, k);
+    return { p: p2, u };
+  };
+  const upload = (d) => {
+    const b = [d.p, d.nor, d.uv, d.ao].map((a) => {
+      const q = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, q);
+      gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
+      return q;
+    }), i = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, d.idx, gl.STATIC_DRAW);
+    const t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, d.sheet);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return { b, i, t };
+  };
+  return function(d, M, V, { eye, light, a, b, floor }) {
+    pr ||= build();
+    let g = kept.get(d);
+    if (!g) {
+      kept.forEach((o) => {
+        o.b.forEach((q) => gl.deleteBuffer(q));
+        gl.deleteBuffer(o.i);
+        gl.deleteTexture(o.t);
+      });
+      kept.clear();
+      kept.set(d, g = upload(d));
+    }
+    const u = pr.u;
+    gl.useProgram(pr.p);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, g.t);
+    gl.uniform1i(u.X, 0);
+    gl.uniformMatrix4fv(u.M, false, M);
+    gl.uniformMatrix4fv(u.V, false, V);
+    gl.uniform3f(u.E, ...eye);
+    gl.uniform3f(u.L, ...light);
+    gl.uniform3f(u.A, ...a);
+    gl.uniform3f(u.B, ...b);
+    gl.uniform3f(u.G, ...floor);
+    [[3, gl.SHORT, false], [4, gl.BYTE, true], [2, gl.UNSIGNED_SHORT, true], [1, gl.UNSIGNED_BYTE, true]].forEach(([n, t, z], i) => {
+      gl.enableVertexAttribArray(i);
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.b[i]);
+      gl.vertexAttribPointer(i, n, t, z, 0, 0);
+    });
+    gl.disableVertexAttribArray(4);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i);
+    gl.drawElements(gl.TRIANGLES, d.m, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
   };
 }
 
@@ -1368,12 +1593,7 @@ var clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 var bell = (v, w) => Math.exp(-(v / w) * (v / w));
 var ease = (k) => (k = clamp(k), k * k * (3 - 2 * k));
 var back = (k) => (k = clamp(k) - 1, 1 + 2.4 * k * k * k + 1.4 * k * k);
-var FIGURES = [
-  { id: "future", match: /^future$/i, rain: ["bill", "bill", "gem"], beams: [[0.62, 0.3, 1], [0.2, 0.9, 0.55], [1, 0.3, 0.6]], haze: [0.11, 0.05, 0.2] },
-  { id: "dua", match: /^dua lipa$/i, rain: ["star", "confetti"], beams: [[1, 0.4, 0.75], [0.45, 0.5, 1], [1, 0.75, 0.4]], haze: [0.17, 0.04, 0.16], moon: [1, 0.55, 0.8], ball: true },
-  { id: "charli", match: /^charli\s*xcx$/i, rain: ["confetti", "star"], beams: [[0.62, 1, 0.12], [0.75, 0.68, 1], [1, 1, 1]], haze: [0.1, 0.13, 0.1] }
-];
-var figureFor = (artist) => FIGURES.find((f) => (artist || "").split(/,|&|\bfeat\.?\b|\bft\.?\b/i).some((a) => f.match.test(a.trim())));
+var MOON = [1, 0.55, 0.8];
 var THEMES = {
   drive: ["star", "gem"],
   disco: ["confetti"],
@@ -1389,216 +1609,7 @@ var THEMES = {
 };
 function statueKit({ model: model2, paint: paint3, noise: noise2, rng: rng2, norm: norm2, sub: sub2, cross: cross2 }) {
   const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
-  function sweep(m, pts, rs, col, seg = 10, sub_ = 4, flat2 = 1) {
-    const P = [], R = [], n = pts.length - 1;
-    for (let i = 0; i < n; i++) for (let k = 0; k < sub_; k++) {
-      const t = k / sub_, a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)];
-      P.push(b.map((_, q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t)));
-      R.push(lerp(rs[i], rs[i + 1], t));
-    }
-    P.push(pts[n]);
-    R.push(rs[n]);
-    const N = P.length - 1, d0 = norm2(sub2(P[1], P[0])), d1 = norm2(sub2(P[N], P[N - 1]));
-    P.unshift(add(P[0], d0, -R[0] * 0.55));
-    R.unshift(R[0] * 0.3);
-    P.push(add(P[N + 1], d1, R[N + 1] * 0.55));
-    R.push(R[N + 1] * 0.3);
-    let pq = norm2(cross2(d0, Math.abs(d0[1]) > 0.8 ? [0, 0, 1] : [0, 1, 0]));
-    const g = P.map((p2, i) => {
-      const d = norm2(sub2(P[Math.min(P.length - 1, i + 1)], P[Math.max(0, i - 1)])), h = pq[0] * d[0] + pq[1] * d[1] + pq[2] * d[2], q = pq = norm2(add(pq, d, -h)), k = cross2(d, q);
-      return Array.from({ length: seg + 1 }, (_, j) => {
-        const a = j / seg * 6.28318, c = Math.cos(a) * R[i], s = Math.sin(a) * R[i] * flat2;
-        return p2.map((v, x) => v + q[x] * c + k[x] * s);
-      });
-    });
-    return m.grid(g, typeof col === "function" ? (p2, nn, i) => col(clamp((i - 1) / (P.length - 3)), p2) : col, (p2, i) => P[i], 2, pts.length, true);
-  }
-  function tube(m, rings, col, seg = 20) {
-    return m.grid(rings.map(([x, y, z, a, b]) => Array.from({ length: seg + 1 }, (_, j) => {
-      const t = j / seg * 6.28318;
-      return [x + a * Math.cos(t), y, z + b * Math.sin(t)];
-    })), col, (p2, i) => [rings[i][0], rings[i][1], rings[i][2]], 3, 3, true);
-  }
-  function hand(m, w, dir, nor, col, curl = 0.5, r = 1) {
-    dir = norm2(dir);
-    const side = norm2(cross2(dir, nor));
-    nor = cross2(side, dir);
-    const at2 = (d, s, n) => add(add(add(w, dir, d * r), side, s * r), nor, n * r);
-    sweep(m, [at2(-0.01, 0, 0), at2(0.03, 0, 0), at2(0.058, 0, 0)], [0.026 * r, 0.034 * r, 0.031 * r], col, 8, 2, 0.62);
-    for (let i = 0; i < 4; i++) {
-      const s = (i - 1.5) * 0.0165, l = [0.9, 1.06, 1, 0.8][i];
-      sweep(m, [at2(0.06, s, 0), at2(0.06 + 0.03 * l * (1 - curl * 0.3), s, 0.022 * curl), at2(0.06 + 0.05 * l * (1 - curl), s, 0.05 * curl)], [98e-4 * r, 92e-4 * r, 78e-4 * r], col, 6, 2);
-    }
-    sweep(m, [at2(0.012, 0.026, 4e-3), at2(0.036, 0.044, 0.014), at2(0.056, 0.04, 0.03)], [0.0115 * r, 0.0105 * r, 9e-3 * r], col, 6, 2);
-  }
-  const curve = (ks, y) => {
-    for (let i = 1; i < ks.length; i++) if (y <= ks[i][0]) {
-      const t = clamp((y - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0]));
-      return ks[i - 1].map((v, q) => lerp(v, ks[i][q], (t * t * (3 - 2 * t) + t) / 2));
-    }
-    return ks[ks.length - 1];
-  };
-  const SKULL = [[-0.138, 0.012, 0.07, -0.03], [-0.13, 0.034, 0.09, -0.01], [-0.108, 0.06, 0.1, 0.03], [-0.08, 0.076, 0.1, 0.055], [-0.04, 0.089, 0.099, 0.088], [0, 0.096, 0.096, 0.108], [0.04, 0.099, 0.1, 0.118], [0.08, 0.091, 0.089, 0.108], [0.112, 0.066, 0.058, 0.076], [0.13, 0.036, 0.026, 0.04], [0.138, 8e-3, 2e-3, 8e-3]];
-  const shell = (a, y, k = 0, jaw = 1) => {
-    const [, w, f, b] = curve(SKULL, y), c = Math.cos(a), s = Math.sin(a), n = y < -0.02 ? lerp(1, jaw, clamp((-0.02 - y) / 0.06)) : 1;
-    return [(w * n + k) * Math.sign(c) * Math.abs(c) ** 0.94, y, (s > 0 ? f + k : b + k) * Math.sign(s) * Math.abs(s) ** 0.9];
-  };
-  function head(m, o, col = [1, 1, 1]) {
-    const R = 40, C = 44, A = Array.from({ length: C + 1 }, (_, j) => {
-      const s = j / C * 2 - 1;
-      return 1.5708 + 3.14159 * (s * 0.42 + s * s * s * 0.58);
-    });
-    const g = Array.from({ length: R + 1 }, (_, i) => {
-      const y = -0.138 * Math.cos(i / R * 3.14159);
-      return A.map((a) => {
-        const p2 = shell(a, y, 0, o.jaw || 1), x = p2[0], q = Math.abs(x);
-        if (Math.sin(a) > 0) {
-          const k = o.soft || 1, nr = y > -0.047 ? ease((0.02 - y) / 0.067) : ease((y + 0.062) / 0.015);
-          p2[2] += k * ((o.nose || 0.027) * bell(x, 0.0125 + 4e-3 * nr) * nr + (o.wing || 7e-3) * bell(q - 0.0135, 8e-3) * bell(y + 0.05, 9e-3) - 0.011 * bell(q - 0.036, 0.018) * bell(y - 1e-3, 0.013) + 6e-3 * bell(q - 0.034, 0.024) * bell(y - 0.025, 9e-3) + 95e-4 * bell(x, 0.023) * (bell(y + 0.0735, 58e-4) + 1.12 * bell(y + 0.0865, 68e-4)) - 3e-3 * bell(x, 0.03) * bell(y + 0.1, 6e-3) + 55e-4 * bell(q - 0.053, 0.018) * bell(y + 0.03, 0.018) + 8e-3 * bell(x, 0.021) * bell(y + 0.121, 0.012));
-        }
-        return p2;
-      });
-    });
-    const v0 = m.v.length;
-    m.grid(g, col, (p2) => [0, p2[1] * 0.7, 0], 1, 1, true);
-    for (let i = v0; i < m.v.length; i += 13) {
-      let a = Math.atan2(m.v[i + 2], m.v[i]) - 1.5708;
-      if (a < -3.14159) a += 6.28318;
-      m.v[i + 10] = 0.5 + a / 6.28318;
-      m.v[i + 11] = (m.v[i + 1] + 0.14) / 0.28;
-    }
-    for (const s of [-1, 1]) sweep(m, [[s * 0.092, 0.018, -8e-3], [s * 0.106, 0.012, -0.014], [s * 0.103, -0.012, -0.01], [s * 0.092, -0.028, -2e-3]], [7e-3, 0.012, 0.01, 6e-3], o.ear || col, 6, 3);
-    for (let i = m.v.length - 13; i >= v0; i -= 13) if (Math.abs(m.v[i]) > 0.0905 && m.v[i + 1] < 0.03 && m.v[i + 1] > -0.045 && o.ear) {
-      m.v[i + 10] = 0.5;
-      m.v[i + 11] = 0.8;
-    }
-  }
-  function cap(m, col, o) {
-    const C = 40, R = 12;
-    m.grid(Array.from({ length: R + 1 }, (_, i) => Array.from({ length: C + 1 }, (_2, j) => {
-      const a = j / C * 6.28318, s = Math.sin(a), y0 = s > 0 ? lerp(o.side, o.front, s ** (o.sharp || 2.2)) : lerp(o.side, o.back, (-s) ** 0.45), y = lerp(y0, 0.1375, 1 - (1 - i / R) ** 1.25), k = (o.thick || 0.012) * Math.min(1, i / 1.5 + 0.25) * (1 + (o.rough || 0.25) * (noise2(j * 1.3, i * 0.35) - 0.5) * 2);
-      const p2 = shell(a, y, k);
-      if (y > 0.1) p2[1] += k * (y - 0.1) / 0.038;
-      return p2;
-    })), col, () => [0, 0.02, 0], 10, 1, true);
-  }
-  function face(o) {
-    return () => paint3(1024, 512, (x) => {
-      const X = (v) => 512 + Math.asin(clamp(v / 0.1, -1, 1)) * 163, Y = (v) => (0.14 - v) / 0.28 * 512, rgb = (c, k = 1, a = 1) => `rgba(${c.map((v) => Math.min(255, v * 255 * k) | 0)},${a})`, S3 = o.skin;
-      x.fillStyle = rgb(S3);
-      x.fillRect(0, 0, 1024, 512);
-      const blob = (cx, cy, rx, ry, c) => {
-        x.save();
-        x.translate(X(cx), Y(cy));
-        x.scale(rx * 1700, ry * 1829);
-        const g = x.createRadialGradient(0, 0, 0, 0, 0, 1);
-        g.addColorStop(0, c);
-        g.addColorStop(1, c.replace(/[\d.]+\)$/, "0)"));
-        x.fillStyle = g;
-        x.fillRect(-1, -1, 2, 2);
-        x.restore();
-      };
-      blob(0, 0.06, 0.07, 0.035, rgb(S3, 1.16, 0.5));
-      blob(0, -0.03, 0.012, 0.04, rgb(S3, 1.22, 0.55));
-      blob(0, -0.12, 0.05, 0.018, rgb(S3, 0.72, 0.5));
-      for (const s of [-1, 1]) {
-        blob(s * 0.088, -0.05, 0.03, 0.07, rgb(S3, 0.62, 0.55));
-        blob(s * 0.037, 6e-3, 0.024, 0.015, rgb(o.shadow || S3, 0.7, o.shadow ? 0.6 : 0.45));
-        blob(s * 0.05, -0.032, 0.026, 0.02, o.blush || rgb(S3, 1.12, 0.4));
-        blob(s * 0.011, -0.054, 9e-3, 6e-3, rgb(S3, 0.38, 0.8));
-        blob(s * 0.017, -0.03, 8e-3, 0.03, rgb(S3, 0.72, 0.4));
-      }
-      if (o.beard) {
-        for (let i = 0; i < 2600; i++) {
-          const u = (Math.random() - 0.5) * 0.19, v = -0.135 + Math.random() * 0.085, q2 = Math.abs(u), ch = v < -0.102 + bell(q2, 0.03) * -4e-3 + q2 * q2 * 7, mu = Math.abs(v + 0.0635 + q2 * 0.16) < 48e-4 && q2 < 0.031;
-          if (ch || mu) {
-            x.fillStyle = `rgba(24,14,10,${mu ? 0.75 : 0.42})`;
-            x.fillRect(X(u), Y(v), 3, 3);
-          }
-        }
-      }
-      for (const s of [-1, 1]) {
-        const e = (u, v) => [X(s * u), Y(v)], line2 = (...p2) => {
-          x.beginPath();
-          x.moveTo(...e(...p2[0]));
-          x.bezierCurveTo(...e(...p2[1]), ...e(...p2[2]), ...e(...p2[3]));
-        };
-        const t = o.tilt || 0;
-        x.fillStyle = "#f3ece6";
-        line2([0.0195, -1e-3], [0.026, 95e-4], [0.043, 0.0105], [0.054, 2e-3 + t]);
-        x.bezierCurveTo(...e(0.046, -65e-4), ...e(0.03, -85e-4), ...e(0.0195, -1e-3));
-        x.fill();
-        x.save();
-        x.clip();
-        x.fillStyle = rgb(o.eye || [0.25, 0.14, 0.08]);
-        x.beginPath();
-        x.ellipse(...e(0.0365, 15e-4), 13.5, 14.5, 0, 0, 7);
-        x.fill();
-        x.fillStyle = "#070505";
-        x.beginPath();
-        x.ellipse(...e(0.0365, 15e-4), 6.5, 7, 0, 0, 7);
-        x.fill();
-        x.fillStyle = "rgba(0,0,0,.28)";
-        x.fillRect(X(s * 0.037) - 40, Y(0.012), 80, 9);
-        x.restore();
-        x.fillStyle = "#fff";
-        x.beginPath();
-        x.arc(X(s * 0.0365) - 5, Y(52e-4), 2.8, 0, 7);
-        x.fill();
-        x.strokeStyle = "#120b0a";
-        x.lineCap = "round";
-        x.lineWidth = o.liner || 3;
-        line2([0.019, -15e-4], [0.026, 98e-4], [0.043, 0.0108], [0.0555, 3e-3 + t * 1.6]);
-        x.stroke();
-        if (o.liner > 4) {
-          x.lineWidth = 3;
-          line2([0.05, 6e-3 + t], [0.054, 5e-3 + t], [0.058, 7e-3 + t * 2], [0.061, 0.01 + t * 2]);
-          x.stroke();
-        }
-        x.lineWidth = 1.4;
-        line2([0.024, -6e-3], [0.032, -9e-3], [0.044, -75e-4], [0.053, 1e-3 + t]);
-        x.stroke();
-        x.fillStyle = rgb(o.brow || [0.08, 0.05, 0.04], 1, 0.92);
-        const b = o.arch || 0;
-        x.beginPath();
-        x.moveTo(...e(0.0155, 0.0235));
-        x.bezierCurveTo(...e(0.028, 0.029 + b), ...e(0.042, 0.033 + b), ...e(0.0615, 0.023 + b));
-        x.bezierCurveTo(...e(0.044, 0.027 + b), ...e(0.03, 0.0225 + b * 0.6), ...e(0.0165, 0.018));
-        x.fill();
-      }
-      const L = o.lip, q = (u, v) => [X(u), Y(v)];
-      x.fillStyle = rgb(L, 0.82);
-      x.beginPath();
-      x.moveTo(...q(-0.0265, -0.0775));
-      x.bezierCurveTo(...q(-0.014, -0.0705), ...q(-6e-3, -0.0665), ...q(0, -0.0695));
-      x.bezierCurveTo(...q(6e-3, -0.0665), ...q(0.014, -0.0705), ...q(0.0265, -0.0775));
-      x.fill();
-      x.fillStyle = rgb(L);
-      x.beginPath();
-      x.moveTo(...q(-0.0265, -0.0775));
-      x.bezierCurveTo(...q(-0.012, -0.097), ...q(0.012, -0.097), ...q(0.0265, -0.0775));
-      x.fill();
-      blob(0, -0.0865, 0.012, 35e-4, rgb(L, 1.5, 0.55));
-      x.strokeStyle = "rgba(40,12,12,.85)";
-      x.lineWidth = 2.4;
-      x.beginPath();
-      x.moveTo(...q(-0.0275, -0.077));
-      x.bezierCurveTo(...q(-0.01, -0.0795), ...q(0.01, -0.0795), ...q(0.0275, -0.077));
-      x.stroke();
-    });
-  }
-  const FUT = [0.5, 0.34, 0.235], DUA = [0.88, 0.67, 0.55], CHA = [0.85, 0.66, 0.54];
   const TEX2 = {
-    faceFuture: face({ skin: FUT, lip: [0.52, 0.3, 0.25], beard: true, eye: [0.2, 0.11, 0.07], blush: "rgba(170,110,70,.25)" }),
-    faceDua: face({ skin: DUA, lip: [0.72, 0.32, 0.33], eye: [0.24, 0.16, 0.1], liner: 6.5, tilt: 22e-4, arch: 35e-4, brow: [0.17, 0.1, 0.07], shadow: [0.45, 0.26, 0.22], blush: "rgba(214,120,110,.38)" }),
-    faceCharli: face({ skin: CHA, lip: [0.7, 0.34, 0.33], eye: [0.22, 0.13, 0.08], liner: 5, tilt: 1e-3, arch: 1e-3, brow: [0.09, 0.06, 0.05], shadow: [0.5, 0.34, 0.28], blush: "rgba(206,120,104,.34)" }),
-    hair: () => paint3(256, 64, (x) => {
-      for (let i = 0; i < 256; i++) {
-        const v = 120 + 135 * (noise2(i * 0.6, 3) * 0.6 + noise2(i * 0.17, 9) * 0.4);
-        x.fillStyle = `rgb(${v},${v},${v})`;
-        x.fillRect(i, 0, 1, 64);
-      }
-    }),
     cloth: () => paint3(128, 128, (x) => {
       const im = x.createImageData(128, 128);
       for (let i = 0; i < 16384; i++) {
@@ -1651,119 +1662,6 @@ function statueKit({ model: model2, paint: paint3, noise: noise2, rng: rng2, nor
       }
     })
   };
-  const NECK = [0, 0.845, 0.03], neck = (m, c) => sweep(m, [[0, 0.6, -0.01], [0, 0.69, 0], [0, 0.765, 0.018]], [0.056, 0.05, 0.048], c, 12, 2);
-  const shoe = (m, a, b, c, sole) => {
-    sweep(m, [a, add(a, sub2(b, a), 0.5), b], [0.042, 0.046, 0.034], c, 8, 3, 0.8);
-    sweep(m, [add(a, [0, -0.026, 0]), add(b, [0, -0.02, 0])], [0.044, 0.038], sole, 8, 2, 0.35);
-  };
-  const torso = (m, col, w = 1, waist = 1, chest = 0) => {
-    const k = [[0, 0, 0, 0.1, 0.08], [0, 0.035, 0, 0.168 * w, 0.13], [0, 0.12, 0, 0.172 * w, 0.135], [0, 0.2, 0, 0.16 * w * waist, 0.122], [0, 0.3, 4e-3, 0.142 * w * waist, 0.105], [0, 0.4, 0.01 + chest * 0.5, 0.158 * w, 0.115 + chest * 0.5], [0, 0.47, 0.012 + chest * 0.5, 0.178 * w, 0.12 + chest * 0.5], [0, 0.54, 4e-3, 0.19 * w, 0.105], [0, 0.583, -4e-3, 0.16 * w, 0.088], [0, 0.62, -6e-3, 0.085, 0.066], [0, 0.637, -4e-3, 0.058, 0.054]], o = [];
-    for (let i = 0; i < k.length - 1; i++) for (let j = 0; j < 5; j++) {
-      const t = j / 5, A = k[Math.max(0, i - 1)], B = k[i], C = k[i + 1], D = k[Math.min(k.length - 1, i + 2)];
-      o.push(B.map((_, q) => 0.5 * (2 * B[q] + (C[q] - A[q]) * t + (2 * A[q] - 5 * B[q] + 4 * C[q] - D[q]) * t * t + (3 * B[q] - A[q] - 3 * C[q] + D[q]) * t * t * t)));
-    }
-    return tube(m, [...o, k[k.length - 1]], col, 32);
-  };
-  const legs = (m, col, shoeC, sole, r = 1) => {
-    sweep(m, [[-0.09, 0.1, 0.03], [-0.15, 0.3, 0.2], [-0.165, 0.43, 0.33], [-0.155, 0.24, 0.4], [-0.15, 0.06, 0.42]], [0.092 * r, 0.084 * r, 0.07 * r, 0.056 * r, 0.05 * r], col, 12, 4);
-    shoe(m, [-0.15, 0.04, 0.4], [-0.17, 0.032, 0.56], shoeC, sole);
-    sweep(m, [[0.09, 0.09, 0.03], [0.24, 0.1, 0.2], [0.31, 0.1, 0.32], [0.17, 0.085, 0.42], [0.02, 0.07, 0.45]], [0.092 * r, 0.086 * r, 0.07 * r, 0.056 * r, 0.049 * r], col, 12, 4);
-    shoe(m, [0, 0.062, 0.455], [-0.09, 0.045, 0.56], shoeC, sole);
-  };
-  const FIG = {
-    future() {
-      const J = [0.15, 0.175, 0.175], W = [0.92, 0.93, 0.9], P = [0.5, 0.4, 0.92], b = model2(), h = model2(), hd = model2(), s = model2(), gl = model2(), r = rng2(31);
-      torso(b, (p2) => p2[2] > 0.05 && Math.abs(p2[0]) < 0.024 && p2[1] > 0.06 ? W : p2[1] < 0.1 ? P : p2[1] > 0.6 ? [0.1, 0.12, 0.12] : J, 1.12);
-      const slv = (t) => t > 0.22 && t < 0.27 || t > 0.3 && t < 0.35 ? W : t > 0.955 ? P : t > 0.82 && t < 0.87 || t > 0.9 && t < 0.94 ? W : J;
-      for (const q of [-1, 1]) {
-        sweep(b, [[q * 0.155, 0.545, -4e-3], [q * 0.24, 0.515, 0], [q * 0.29, 0.42, 0.03], [q * 0.3, 0.33, 0.1], [q * 0.19, 0.42, 0.21], [q * 0.085, 0.5, 0.262]], [0.066, 0.072, 0.067, 0.059, 0.05, 0.042], slv, 14, 8);
-        hand(b, [q * 0.075, 0.508, 0.268], [-q * 0.55, 0.75, 0.1], [-q * 0.5, 0, -1], FUT, 0.8, 1.15);
-        for (const y of [0.18, 0.3, 0.42]) s.box(q * 0.045, y, 0.118 + (y > 0.35 ? 0.012 : 0) - (y < 0.35 && y > 0.25 ? 0.012 : 0), 0.026, 0.016, 0.02, [0.85, 0.87, 0.9]);
-      }
-      legs(b, [0.16, 0.18, 0.26], [0.93, 0.93, 0.95], P, 1.05);
-      neck(b, FUT);
-      head(hd, { ear: FUT, jaw: 1.06, nose: 0.025, wing: 0.011 });
-      s.ball(0.012, 5, [0.35, 1, 0.9, 0.2], -0.035, 0.585, 0.315).ball(0.011, 5, [0.8, 0.9, 1, 0.2], 0.03, 0.57, 0.32);
-      const f = model2();
-      for (let i = 0; i < 11; i++) {
-        const a = (i - 5) * 0.2, c = Math.cos(a), n = Math.sin(a), z = 0.275 + i * 22e-4, o = [0, 0.52], p2 = (u, v) => [o[0] + u * c + v * n, o[1] + v * c - u * n, z + v * 0.16];
-        f.tri(p2(-0.036, 0.03), p2(-0.036, 0.2), p2(0.036, 0.2), [1, 1, 1, 0.15], [0, 0.5, 0], [[0, 0], [1, 0], [1, 1]]).tri(p2(-0.036, 0.03), p2(0.036, 0.2), p2(0.036, 0.03), [1, 1, 1, 0.15], [0, 0.5, 0], [[0, 0], [1, 1], [0, 1]]);
-      }
-      cap(h, [0.055, 0.045, 0.045], { front: 0.083, side: 0.02, back: -0.09, thick: 0.014, rough: 0.5 });
-      for (let i = 0; i < 92; i++) {
-        const front = i > 74, a = front ? 1.5708 + (r() - 0.5) * 1.5 : 1.5708 + (0.62 + r() * 5.04), y = front ? 0.1 + r() * 0.03 : 0.02 + r() * 0.11, p2 = shell(a, y, 0.012), o = [Math.cos(a), 0, Math.sin(a)], l = front ? 0.05 + r() * 0.03 : 0.13 + r() * 0.11, e = front ? [p2[0] * 1.5 + (r() - 0.5) * 0.08, p2[1] + 0.035, p2[2] - 0.05] : add(add(p2, o, 0.03 + r() * 0.022), [0, -l, 0]);
-        const mid = add(add(p2, o, front ? 0.01 : 0.034 + r() * 0.016), [0, front ? 0.035 : 0.022 - l * 0.3, front ? -0.015 : 0]);
-        if (!front && e[2] > 0.045) e[0] *= 1.12;
-        const v = 0.5 + r() * 0.7;
-        sweep(h, [p2, mid, e], [95e-4, 92e-4, 7e-3], [0.07 * v, 0.055 * v, 0.052 * v], 5, 3);
-      }
-      const g = model2();
-      for (const q of [-1, 1]) {
-        g.box(q * 0.037, -0.0185, 0.114, 0.054, 0.037, 6e-3, [0.24, 0.18, 0.62, 0.12]);
-        for (const [x, y, w, hh] of [[0.037, 0.017, 0.064, 8e-3], [0.037, -0.024, 0.06, 65e-4], [75e-4, -0.022, 65e-4, 0.043], [0.0665, -0.022, 65e-4, 0.043]]) gl.box(q * x, NECK[1] + y, NECK[2] + 0.115, w, hh, 9e-3, [0.02, 0.02, 0.025]);
-        sweep(gl, [[q * 0.069, NECK[1] + 0.013, NECK[2] + 0.113], [q * 0.101, NECK[1] + 0.014, NECK[2] + 0.06], [q * 0.106, NECK[1] + 0.012, NECK[2] - 5e-3]], [42e-4, 42e-4, 36e-4], [0.02, 0.02, 0.025], 5, 3);
-      }
-      gl.box(0, NECK[1] + 8e-3, NECK[2] + 0.118, 0.016, 8e-3, 8e-3, [0.02, 0.02, 0.025]);
-      return { body: b, head: hd, tex: "faceFuture", hair: h, shiny: s, worn: gl, lens: g, extra: f, extraTex: "bill" };
-    },
-    dua() {
-      const K = [0.94, 0.5, 0.7], W = [0.95, 0.94, 0.95], b = model2(), h = model2(), hd = model2(), s = model2(), r = rng2(17), H = (v) => [0.95 * v, 0.83 * v, 0.5 * v];
-      torso(b, (p2) => p2[1] < 0.13 ? [0.2, 0.27, 0.45] : p2[1] > 0.575 ? [1, 0.82, 0.9] : p2[1] < 0.165 ? [1, 0.8, 0.89] : K, 0.94, 0.88, 0.022);
-      const slv = (t) => t > 0.52 ? W : t > 0.47 ? [1, 0.82, 0.9] : K;
-      sweep(b, [[-0.135, 0.548, 0], [-0.2, 0.515, 6e-3], [-0.25, 0.42, 0.045], [-0.25, 0.33, 0.14], [-0.18, 0.45, 0.23], [-0.14, 0.56, 0.255]], [0.054, 0.057, 0.051, 0.045, 0.038, 0.033], slv, 12, 7);
-      hand(b, [-0.138, 0.565, 0.256], [0.1, 1, 0.05], [0.4, 0, -1], W, 1, 1.05);
-      sweep(b, [[0.135, 0.548, 0], [0.205, 0.515, 0], [0.275, 0.41, 0.02], [0.33, 0.29, 0.1], [0.32, 0.24, 0.22], [0.29, 0.205, 0.3]], [0.054, 0.057, 0.051, 0.045, 0.037, 0.033], slv, 12, 6);
-      hand(b, [0.288, 0.2, 0.305], [-0.25, -0.3, 1], [0, -1, -0.3], W, 0.35, 1.05);
-      legs(b, [0.23, 0.32, 0.54], [0.95, 0.93, 0.96], [0.95, 0.5, 0.72], 0.93);
-      neck(b, DUA);
-      head(hd, { ear: DUA, jaw: 0.92, nose: 0.0235 });
-      cap(h, H(0.95), { front: 0.09, side: 4e-3, back: -0.075, thick: 0.0125, rough: 0.18, sharp: 1.5 });
-      sweep(h, [[0, 0.13, -0.045], [0, 0.165, -0.055], [0, 0.19, -0.06]], [0.034, 0.026, 0.03], (t) => t > 0.3 && t < 0.7 ? [0.98, 0.6, 0.78] : H(0.9), 10, 3);
-      for (let i = 0; i < 30; i++) {
-        const a = r() * 6.283, q = 0.4 + r() * 0.6, v = 0.72 + r() * 0.45, l = 0.06 + r() * 0.12;
-        sweep(h, [[Math.cos(a) * 0.012, 0.18, -0.06 + Math.sin(a) * 0.012], [Math.cos(a) * 0.045 * q, 0.235 + r() * 0.02, -0.065 + Math.sin(a) * 0.045 * q], [Math.cos(a) * 0.085 * q, 0.215 - l * 0.3, -0.075 + Math.sin(a) * 0.075 * q - 0.015], [Math.cos(a) * 0.1 * q, 0.19 - l, -0.085 + Math.sin(a) * 0.08 * q - 0.02]], [0.012, 0.015, 0.012, 3e-3], H(v), 6, 3, 0.6);
-      }
-      for (const q of [-1, 1]) for (let i = 0; i < 4; i++) sweep(h, [[q * (8e-3 + i * 6e-3), 0.121 - i * 3e-3, 0.068 + i * 2e-3], [q * (0.05 + i * 6e-3), 0.087, 0.1 - i * 4e-3], [q * (0.088 + i * 4e-3), 0.01, 0.082 - i * 6e-3], [q * (0.099 + i * 3e-3), -0.08, 0.07 - i * 6e-3], [q * (0.088 + i * 7e-3), -0.17 - i * 0.012, 0.078]], [6e-3, 85e-4, 8e-3, 65e-4, 2e-3], H(1.12 - i * 0.1), 5, 4, 0.7);
-      return { body: b, head: hd, tex: "faceDua", hair: h, shiny: s };
-    },
-    charli() {
-      const W = [0.94, 0.94, 0.95], G = [0.52, 0.53, 0.58], b = model2(), h = model2(), hd = model2(), s = model2(), r = rng2(53);
-      torso(b, (p2) => p2[1] < 0.17 ? G : p2[1] < 0.2 ? W : p2[1] > 0.55 && Math.abs(p2[0]) < 0.075 ? CHA : p2[1] > 0.6 ? CHA : W, 0.92, 0.86, 0.02);
-      sweep(b, [[0.12, 0.54, 0], [0.19, 0.56, 0], [0.28, 0.62, -0.01], [0.34, 0.73, -0.02], [0.25, 0.85, -0.06], [0.15, 0.9, -0.09]], [0.05, 0.05, 0.043, 0.037, 0.032, 0.027], CHA, 12, 6);
-      hand(b, [0.15, 0.9, -0.09], [-1, 0.1, 0.1], [0, 0, 1], CHA, 0.4, 1);
-      sweep(b, [[-0.12, 0.548, 0], [-0.185, 0.515, 6e-3], [-0.232, 0.42, 0.05], [-0.24, 0.36, 0.15], [-0.17, 0.47, 0.25], [-0.12, 0.55, 0.29]], [0.048, 0.05, 0.044, 0.038, 0.032, 0.027], (t) => t > 0.93 ? [0.05, 0.05, 0.06] : CHA, 12, 6);
-      hand(b, [-0.12, 0.555, 0.292], [0.45, 0.8, 0.1], [0.6, 0, -1], [0.05, 0.05, 0.06], 0.8, 1);
-      s.box(-0.045, 0.59, 0.33, 0.135, 0.068, 0.016, [0.045, 0.045, 0.055]).box(-0.045, 0.601, 0.3385, 0.076, 0.046, 2e-3, [1, 0.45, 0.12, 0.9]);
-      s.box(8e-3, 0.624, 0.3385, 0.012, 0.012, 3e-3, [0.8, 0.8, 0.85]).box(-0.098, 0.62, 0.3385, 0.016, 0.016, 3e-3, [0.7, 0.7, 0.75]);
-      legs(b, G, [0.95, 0.95, 0.97], [0.55, 0.9, 0.1], 0.94);
-      neck(b, CHA);
-      head(hd, { ear: CHA, jaw: 0.95, nose: 0.026 });
-      cap(h, [0.07, 0.05, 0.045], { front: 0.084, side: 2e-3, back: -0.07, thick: 0.018, rough: 0.7, sharp: 1.6 });
-      for (let i = 0; i < 120; i++) {
-        const a = r() * 6.283, e = r() ** 0.6, v = 0.6 + r() * 0.9, p2 = [Math.cos(a) * 0.085 * e, 0.13 + r() * 0.05, -0.02 + Math.sin(a) * 0.085 * e], o = [Math.cos(a), 0.5 + r() * 0.8, Math.sin(a)], l = 0.035 + r() * 0.035, w = r() * 6.28;
-        sweep(h, [p2, add(add(p2, o, l * 0.5), [Math.cos(w) * 0.022, 0, Math.sin(w) * 0.022]), add(add(p2, o, l), [Math.cos(w + 2) * 0.026, -4e-3, Math.sin(w + 2) * 0.026]), add(add(p2, o, l * 0.95), [Math.cos(w + 4) * 0.034, -0.022, Math.sin(w + 4) * 0.034])], [0.012, 0.0125, 0.011, 4e-3], [0.085 * v, 0.058 * v, 0.05 * v], 5, 3);
-      }
-      for (const q of [-1, 1]) for (let i = 0; i < 5; i++) sweep(h, [[q * (0.075 + i * 4e-3), 0.07, 0.05 - i * 0.02], [q * (0.104 + r() * 0.01), 0.02, 0.045 - i * 0.02], [q * (0.094 + r() * 0.012), -0.04, 0.05 - i * 0.02], [q * (0.108 + r() * 0.015), -0.09 - r() * 0.05, 0.045 - i * 0.02]], [7e-3, 8e-3, 7e-3, 3e-3], [0.08, 0.056, 0.05], 5, 4);
-      return { body: b, head: hd, tex: "faceCharli", hair: h, shiny: s };
-    },
-    plain() {
-      const A = [0.96, 0.96, 1, 0.04, 1], D = [0.13, 0.13, 0.16], b = model2(), hd = model2(), s = model2();
-      torso(b, A, 1);
-      legs(b, A, [0.95, 0.95, 1, 0.04, 2], D);
-      sweep(b, [[-0.14, 0.548, 0], [-0.215, 0.515, 0.01], [-0.27, 0.44, 0.07], [-0.25, 0.42, 0.19], [-0.19, 0.455, 0.31]], [0.058, 0.062, 0.054, 0.044, 0.034], A, 12, 6);
-      hand(b, [-0.185, 0.458, 0.315], [0.3, -0.2, 1], [0, -1, -0.2], A, 0.7);
-      sweep(b, [[0.14, 0.548, 0], [0.22, 0.515, -0.01], [0.3, 0.41, -0.045], [0.34, 0.25, -0.02], [0.33, 0.12, 0.06]], [0.058, 0.062, 0.054, 0.044, 0.034], A, 12, 6);
-      hand(b, [0.33, 0.1, 0.065], [0.1, -0.5, 1], [0, -1, -0.4], A, 0.15);
-      neck(b, A);
-      head(hd, { soft: 0.8 }, A);
-      const B = [0.95, 0.95, 1, 0.1, 2], n = NECK;
-      for (const q of [-1, 1]) {
-        s.grid([[0, 0.046], [0.018, 0.046], [0.028, 0.034], [0.03, 4e-3]].map(([x, rr]) => Array.from({ length: 19 }, (_, j) => [q * (0.094 + x), n[1] + Math.cos(j / 18 * 6.28318) * rr, n[2] + Math.sin(j / 18 * 6.28318) * rr])), B, () => [q * 0.08, n[1], n[2]], 1, 1, true);
-      }
-      sweep(s, [-1, -0.8, -0.45, 0, 0.45, 0.8, 1].map((q) => [q * 0.112, n[1] + 0.02 + 0.15 * Math.sqrt(1 - q * q * 0.98), n[2] - 5e-3]), Array(7).fill(0.0105), D, 8, 3, 1.5);
-      return { body: b, head: hd, tex: "white", shiny: s, statue: true };
-    }
-  };
   const flat = (m, r0, r1, seg, col, tex) => {
     for (let j = 0; j < seg; j++) {
       const a = j / seg * 6.28318, b = (j + 1) / seg * 6.28318, p2 = (r, t) => [Math.cos(t) * r, 0, Math.sin(t) * r], uv = (q) => tex ? [0.5 + q[0] / r1 / 2, 0.5 - q[2] / r1 / 2] : [0, 0], [A, B, C, D] = [p2(r0, a), p2(r1, a), p2(r1, b), p2(r0, b)];
@@ -1789,7 +1687,10 @@ function statueKit({ model: model2, paint: paint3, noise: noise2, rng: rng2, nor
         if (d < -1.5708) d += 3.14159;
         return d;
       };
+      const Q = 0.82, plate = model2().quad([-Q, 0.03, 0.026], [Q, 0.03, 0.026], [Q, 0.03 + 2 * Q, 0.026], [-Q, 0.03 + 2 * Q, 0.026], [1, 1, 1, 1], [0, 1, -9]);
       return {
+        front: plate,
+        sleeve: model2().box(0, 0.01, 0, 2 * Q + 0.05, 2 * Q + 0.05, 0.045, [0.09, 0.09, 0.1]),
         vinyl: edge([0.05, 0.05, 0.06], model2().lathe(rows2, 72, [0.15, 0.15, 0.17], 0, 0, 0, 1, 1)),
         label: flat(model2(), 0.02, 0.63, 48, () => [1, 1, 1, 0.15], true),
         pin: model2().lathe([[0.03, 0], [0.03, 0.05], [0.012, 0.07]], 10, [0.8, 0.8, 0.85]),
@@ -1850,13 +1751,13 @@ function statueKit({ model: model2, paint: paint3, noise: noise2, rng: rng2, nor
     }
     return m;
   };
-  return { TEX: TEX2, FIG, BUILD: BUILD2, NECK, shadow };
+  return { TEX: TEX2, BUILD: BUILD2, shadow };
 }
-function createStatue(kit, { put, glow, begin, sky, at: at2, chain: chain2, RX: RX2, RY: RY2, RZ: RZ2, hash: hash2, mixc, sc }) {
-  const made = {}, G = (n) => made[n] ||= (kit.BUILD[n] || kit.FIG[n])();
-  let key, born = 0, spin = 0, speed = 0, last = 0, faced = null;
+function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chain2, RX: RX2, RY: RY2, RZ: RZ2, hash: hash2, mixc, sc }) {
+  const made = {}, G = (n) => made[n] ||= kit.BUILD[n]();
+  let seen2 = 0, key, born = 0, spin = 0, speed = 0, last = 0, faced = null;
   return function(t, cx, info = {}) {
-    const f = figureFor(info.artist), id = f?.id || "plain", A = cx.A, B = cx.B, disc = G("disc"), bits = G("bits"), fig = G(id), dvd2 = info.medium === "dvd";
+    const f = info.figure ? FIGURES.find((q) => q.id === info.figure) : info.figure === "" ? null : figureFor(info.artist, info.title), body = f && loadFigure(f), A = cx.A, B = cx.B, disc = G("disc"), bits = G("bits"), dvd2 = info.medium === "dvd";
     const dt = clamp(t - last, 0, 0.1);
     last = t;
     if (key !== info.key) {
@@ -1869,7 +1770,7 @@ function createStatue(kit, { put, glow, begin, sky, at: at2, chain: chain2, RX: 
       born = t - info.age;
       if (faced == null) faced = 0;
     }
-    const age = t - born, tip = ease((age - 0.35) / 1.5), up = back((age - 1.55) / 0.75), going = info.playing !== false;
+    const age = t - born, tip = ease((age - 0.35) / 1.5), ready = f && !body.failed ? !!body.data : !!info.cover, going = info.playing !== false;
     speed += ((going ? age < 1.9 ? 3.4 : 0.85 : 0) - speed) * (1 - Math.exp(-dt * (going ? 2.4 : 3.2)));
     spin += speed * dt;
     if (faced == null && age > 1.55) faced = spin + speed * 0.5 + 0.15;
@@ -1877,18 +1778,21 @@ function createStatue(kit, { put, glow, begin, sky, at: at2, chain: chain2, RX: 
       spin = info.spin;
       faced = 0;
     }
-    const beams = f?.beams || [mixc(A, [1, 1, 1], 0.12), mixc(B, [1, 1, 1], 0.12), mixc(A, B, 0.5)], haze = f ? mixc(f.haze, sc(A, 0.25), 0.25) : sc(mixc(A, B, 0.25), 0.16);
+    if (!ready) seen2 = t;
+    else if (info.age != null || !seen2) seen2 = t - 9;
+    const up = back(Math.min(age - 1.55, t - seen2) / 0.75);
+    const beams = f?.beams || [mixc(A, [1, 1, 1], 0.12), mixc(B, [1, 1, 1], 0.12), mixc(A, B, 0.5)], haze = f ? sc(mixc(beams[0], beams[1], 0.4), 0.15) : sc(mixc(A, B, 0.25), 0.16);
     sky(haze, sc(haze, 0.16), sc(haze, 0.22), 0.5, t * 1e-3);
     const wide = cx.asp > 1, eye = info.zoom ? [0, 1.75, 4.2] : [0.5 * Math.sin(t * 0.13), lerp(1.6, 4.1, tip), lerp(9.6, wide ? 8.9 : 8.3, tip)];
-    begin({ eye, to: info.zoom ? [0, 1.05, 0] : [0, lerp(0.75, wide ? 0.7 : 0.5, tip), 0], roll: 0, tan: info.zoom ? 0.2 : wide ? 0.225 : 0.2, fog: sc(haze, 0.7), near: 12, far: 40, light: [0.35, 0.75, 0.85], lc: [0.92, 0.88, 0.84], amb: mixc([0.44, 0.44, 0.5], sc(beams[0], 0.5), 0.22) });
+    begin({ eye, to: info.zoom ? [0, 1.05, 0] : [0, lerp(0.75, wide ? 1.05 : 0.9, tip), 0], roll: 0, clip: info.zoom ? [1.5, 40] : [4, 40], tan: info.zoom ? 0.16 : wide ? 0.2 : 0.185, fog: sc(haze, 0.7), near: 12, far: 40, light: [0.35, 0.75, 0.85], lc: [0.92, 0.88, 0.84], amb: mixc([0.44, 0.44, 0.5], sc(beams[0], 0.5), 0.22) });
     const back_ = [];
     for (let i = 0; i < 16; i++) {
       const c = beams[i % 3];
       back_.push([(hash2(i) - 0.5) * 15 + Math.sin(t * 0.17 + i) * 0.8, hash2(i + 40) * 9 - 2.6 + Math.cos(t * 0.13 + i * 2) * 0.5, -7 - hash2(i + 80) * 5, 1 + hash2(i + 20) * 1.7, c, 0.13 + 0.08 * Math.sin(t * 0.6 + i * 1.7)]);
     }
     if (f?.moon) {
-      put(bits.moon, chain2(at2(-2.7, 4.3, -9, 2.2), RY2(t * 0.04)), { tex: "cloth", tint: f.moon });
-      back_.push([-2.7, 4.3, -8.8, 4.6, f.moon, 0.3]);
+      put(bits.moon, chain2(at2(-2.7, 4.3, -9, 2.2), RY2(t * 0.04)), { tex: "cloth", tint: MOON });
+      back_.push([-2.7, 4.3, -8.8, 4.6, MOON, 0.3]);
     }
     glow(back_);
     for (let i = 0; i < 6; i++) put(bits.beam, chain2(at2((i - 2.5) * 1.5, 6.4, -4.6 - i % 2), RZ2(0.42 * Math.sin(t * 0.32 + i * 1.3) + (i - 2.5) * -0.07), RX2(0.12 * Math.sin(t * 0.27 + i))), { alpha: 0.85, add: 1, tint: beams[i % 3] });
@@ -1935,38 +1839,35 @@ function createStatue(kit, { put, glow, begin, sky, at: at2, chain: chain2, RX: 
     }
     put(dvd2 ? disc.shineD : disc.shineV, chain2(D, at2(0, lerp(0.045, 9e-3, tip), 0)), { alpha: dvd2 ? 0.8 : 0.7, add: 1 });
     if (up > 0.01) {
-      const s = 1.62 * up, F = chain2(S3, RY2(faced || 0), at2(0, 8e-3, -0.1, s)), H = chain2(F, at2(...kit.NECK), RY2(0.09 * Math.sin(t * 0.7)), RX2(0.045 * Math.sin(t * 1.1) + 0.02), at2(0, 0, 0, 1.14)), un = chain2(H, at2(-kit.NECK[0], -kit.NECK[1], -kit.NECK[2]));
-      const sh = fig.statue ? 0.16 : 0.035, tint2 = fig.statue ? sc(mixc(A, [1, 1, 1], 0.15), 0.85) : void 0;
-      put(fig.body, F, { tex: fig.statue ? "white" : "cloth", shine: sh, ...tint2 && { tint: tint2 } });
-      put(fig.head, H, { tex: fig.tex, shine: sh, ...tint2 && { tint: tint2 } });
-      if (fig.hair) put(fig.hair, H, { tex: "hair", shine: 0.06 });
-      put(made.shadow ||= kit.shadow(), chain2(S3, RY2(faced || 0), at2(0, 0.01, 0, s)), { alpha: 0.5 });
-      if (fig.lens) {
-        put(fig.lens, H, { shine: 0.5 });
-        put(fig.worn, un, { shine: 0.05 });
+      const s = 2.45 * up, F = chain2(S3, RY2(faced || 0), at2(0, 6e-3, 0, s));
+      put(made.shadow ||= kit.shadow(), chain2(S3, RY2(faced || 0), at2(0, 0.012, 0, s)), { alpha: 0.55 });
+      if (f && body.data) person(body.data, F, { eye, light: [0.38, 0.62, 0.69], a: beams[0], b: beams[1], floor: sc(beams[2], 0.5) });
+      else {
+        const C = chain2(S3, RY2(faced || 0), at2(0, 0.012, 0, up));
+        put(disc.sleeve, C, { shine: 0.12 });
+        if (info.cover) put(disc.front, C, { tex: info.cover, flat: true });
+        if (info.cover) put(disc.front, chain2(C, RY2(Math.PI)), { tex: info.cover, flat: true });
       }
-      if (fig.shiny.v.length) put(fig.shiny, fig.statue ? un : F, { shine: 0.3 });
-      if (fig.extra) put(fig.extra, F, { tex: fig.extraTex });
     }
     glow(sprites);
   };
 }
 
 // js/ps2.js
-var VS = `attribute vec3 p;attribute vec3 n;attribute vec4 c;attribute vec2 w;attribute float s;
+var VS2 = `attribute vec3 p;attribute vec3 n;attribute vec4 c;attribute vec2 w;attribute float s;
 uniform mat4 M,V;uniform vec3 A,B,E,L,LC,AM;uniform vec2 K,UO;uniform vec2 FG;varying vec3 vC;varying vec2 vU;varying vec3 vR;varying vec2 vF;
 void main(){vec4 q=M*vec4(p,1.);vec3 m=normalize(mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n);float d=max(0.,q.z);q.xy+=K*d*d;vec3 e=q.xyz-E;
 float l=max(0.,dot(m,L));vec3 t=s<.5?vec3(1.):s<1.5?A:B;vC=c.rgb*t*mix(AM*(.75+.25*m.y)+LC*l,vec3(1.),c.a);vU=w+UO;vec3 r=reflect(normalize(e),m);vR=vec3(r.x*.35+q.z*.02,r.y*.5+.5,pow(1.-abs(dot(normalize(e),m)),2.));
 vF=vec2(clamp((length(e)-FG.x)/(FG.y-FG.x),0.,1.),c.a);gl_Position=V*q;}`;
-var FS = `precision mediump float;uniform sampler2D X,Y;uniform vec3 FC;uniform vec3 G;varying vec3 vC;varying vec2 vU;varying vec3 vR;varying vec2 vF;
-void main(){vec4 x=texture2D(X,vU);vec3 c=vC*x.rgb;c+=texture2D(Y,vR.xy).rgb*G.x*(.35+.9*vR.z);c=mix(c,FC,vF.x*vF.x*(1.-.35*vF.y));gl_FragColor=vec4(c,x.a*G.y);}`;
+var FS2 = `precision mediump float;uniform sampler2D X,Y;uniform vec3 FC;uniform vec3 G;varying vec3 vC;varying vec2 vU;varying vec3 vR;varying vec2 vF;
+void main(){vec4 x=texture2D(X,vU);vec3 c=vC*x.rgb;c+=texture2D(Y,vR.xy).rgb*G.x*(.35+.9*vR.z);c=mix(c,FC,vF.x*vF.x*(1.-.35*vF.y));gl_FragColor=vec4(c,x.a*G.y*(1.-G.z));}`;
 var GV = `attribute vec2 p;uniform mat4 V;uniform vec4 Q;uniform vec2 K,Z;varying vec2 u;void main(){vec3 q=Q.xyz;float d=max(0.,q.z);q.xy+=K*d*d;vec4 o=V*vec4(q,1.);o.xy+=p*Q.w*Z;u=p;gl_Position=o;}`;
 var GF = `precision mediump float;uniform vec3 C;uniform float H;varying vec2 u;void main(){float r=length(u);float g=max(0.,1.-r);float f=max(0.,1.-abs(u.y)*14.)*max(0.,1.-abs(u.x));gl_FragColor=vec4(C*(g*g*g*1.2+smoothstep(.16,.05,r)+f*H),1.);}`;
 var QV = "attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}";
 var SKY = `precision mediump float;uniform sampler2D X;uniform vec3 a,b,d;uniform vec4 O;varying vec2 u;void main(){float y=u.y-O.y;vec3 c=y>0.?mix(a,b,pow(min(1.,y/(1.-O.y)),.6)):mix(a,d,min(1.,-y*4.));vec4 s=texture2D(X,vec2(u.x*O.z+O.x,u.y*O.w));c+=s.rgb*smoothstep(0.,.35,y);gl_FragColor=vec4(c,1.);}`;
-var BLUR = `precision mediump float;uniform sampler2D X;uniform vec2 D;uniform float H;varying vec2 u;void main(){vec3 c=vec3(0.);for(int i=-4;i<5;i++){float k=float(i);c+=max(vec3(0.),texture2D(X,u+D*k).rgb-H)*(.2-.036*abs(k));}gl_FragColor=vec4(c*1.12,1.);}`;
-var POST = `precision mediump float;uniform sampler2D X,Y;uniform vec2 R;varying vec2 u;void main(){vec3 c=texture2D(X,u).rgb+texture2D(Y,u).rgb*.95;c=c/(1.+max(0.,max(c.r,max(c.g,c.b))-1.)*.6);c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.12);
-vec2 g=floor(u*R);float o=mod(g.x+2.*mod(g.y,2.)*(1.-2.*mod(g.x,2.))+4.,4.)/4.-.375;c+=o/40.;c=floor(c*48.+.5)/48.;c*=.965+.035*cos(g.y*3.14159);vec2 v=u-.5;c*=1.-.55*dot(v,v);gl_FragColor=vec4(c,1.);}`;
+var BLUR = `precision mediump float;uniform sampler2D X;uniform vec2 D;uniform float H;varying vec2 u;void main(){vec3 c=vec3(0.);for(int i=-4;i<5;i++){float k=float(i);vec4 x=texture2D(X,u+D*k);c+=max(vec3(0.),x.rgb-H)*x.a*(.2-.036*abs(k));}gl_FragColor=vec4(c*1.12,1.);}`;
+var POST = `precision mediump float;uniform sampler2D X,Y;uniform vec2 R;varying vec2 u;void main(){vec4 x=texture2D(X,u);vec3 c=x.rgb+texture2D(Y,u).rgb*.95*x.a;c=c/(1.+max(0.,max(c.r,max(c.g,c.b))-1.)*.6);c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.+.12*x.a);
+vec2 g=floor(u*R);float o=mod(g.x+2.*mod(g.y,2.)*(1.-2.*mod(g.x,2.))+4.,4.)/4.-.375;c=mix(c,floor((c+o/40.)*48.+.5)/48.,x.a);c*=1.-.07*x.a*mod(g.y,2.);vec2 v=u-.5;c*=1.-.55*dot(v,v);gl_FragColor=vec4(c,1.);}`;
 var sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 var dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -1992,8 +1893,8 @@ var RX = (a) => rot(0, a);
 var RY = (a) => rot(1, a);
 var RZ = (a) => rot(2, a);
 var chain = (...m) => m.reduce(mul);
-function camera(eye, to, roll, tan, asp) {
-  const f = norm(sub(to, eye)), r = norm(cross(f, [Math.sin(roll), Math.cos(roll), 0])), u = cross(r, f), n = 0.2, z = 600;
+function camera(eye, to, roll, tan, asp, [n, z] = [0.2, 600]) {
+  const f = norm(sub(to, eye)), r = norm(cross(f, [Math.sin(roll), Math.cos(roll), 0])), u = cross(r, f);
   const v = new Float32Array([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, eye), -dot(u, eye), dot(f, eye), 1]);
   const ty = asp < 1 ? tan / asp : tan, tx = ty * asp;
   return mul(new Float32Array([1 / tx, 0, 0, 0, 0, 1 / ty, 0, 0, 0, 0, (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]), v);
@@ -2395,8 +2296,11 @@ function createPS2(gl) {
     if (own ? drawn.has(n) : tex[n]) return own ? drawn.get(n) : tex[n];
     const c = own ? n : TEX[n](), t = gl.createTexture();
     if (own) {
-      drawn.forEach((o) => gl.deleteTexture(o));
-      drawn.clear();
+      if (drawn.size > 3) {
+        const [k, o] = drawn.entries().next().value;
+        gl.deleteTexture(o);
+        drawn.delete(k);
+      }
       drawn.set(n, t);
     } else tex[n] = t;
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -2458,14 +2362,14 @@ function createPS2(gl) {
       q += n * 4;
     });
     gl.uniformMatrix4fv(u.M, false, M);
-    gl.uniform3f(u.G, o.shine || 0, o.alpha ?? 1, 0);
+    gl.uniform3f(u.G, o.shine || 0, o.alpha ?? 1, o.flat ? 1 : 0);
     gl.uniform2f(u.UO, ...o.uo || [0, 0]);
     gl.uniform3f(u.A, ...o.tint || cx.A);
     bind(0, T(o.tex || "white"));
     const tr = o.alpha < 1;
     if (tr) {
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, o.add ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, o.add ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
       gl.depthMask(false);
     }
     gl.drawArrays(gl.TRIANGLES, 0, b.n);
@@ -2474,8 +2378,8 @@ function createPS2(gl) {
       gl.depthMask(true);
     }
   }
-  function begin({ eye, to, roll = 0, tan = 0.5, bend = [0, 0], fog, near, far, light, lc, amb }) {
-    V = camera(eye, to, roll, tan, cx.asp);
+  function begin({ eye, to, roll = 0, tan = 0.5, bend = [0, 0], clip, fog, near, far, light, lc, amb }) {
+    V = camera(eye, to, roll, tan, cx.asp, clip);
     K = bend;
     const u = use(pr.main);
     gl.uniformMatrix4fv(u.V, false, V);
@@ -2513,7 +2417,7 @@ function createPS2(gl) {
     gl.uniform2f(u.K, ...K);
     gl.uniform2f(u.Z, cx.asp < 1 ? 1 : 1 / cx.asp, cx.asp < 1 ? cx.asp : 1);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
     gl.depthMask(false);
     for (const [x, y, z, s, c, k = 1, h = 0] of list) {
       gl.uniform4f(u.Q, x, y, z, s * 1.6);
@@ -2694,19 +2598,19 @@ function createPS2(gl) {
       glow(gl_);
     }
   };
-  const statue = createStatue(KIT, { put, glow, begin, sky, at, chain, RX, RY, RZ, hash: hash2, mixc, sc });
+  const person = figureRenderer(gl), statue = createStatue(KIT, { put, glow, begin, sky, person: (d, M, o) => person(d, M, V, o), at, chain, RX, RY, RZ, hash: hash2, mixc, sc });
   W.statue = (t, info) => statue(t, cx, info);
   return {
     warm(name) {
       NEEDS[name].forEach(G);
     },
     draw(name, t, cols, w, h, info) {
-      pr.main ||= compile(VS, FS);
+      pr.main ||= compile(VS2, FS2);
       pr.glow ||= compile(GV, GF);
       pr.sky ||= compile(QV, SKY);
       pr.blur ||= compile(QV, BLUR);
       pr.post ||= compile(QV, POST);
-      const k = Math.min(1, (name === "statue" ? 720 : 520) / Math.min(w, h)), iw = Math.max(2, w * k | 0), ih = Math.max(2, h * k | 0);
+      const k = Math.min(1, (name === "statue" ? 1e3 : 520) / Math.min(w, h)), iw = Math.max(2, w * k | 0), ih = Math.max(2, h * k | 0);
       if (!fb || fb[0].w !== iw || fb[0].h !== ih) {
         fb?.forEach((f) => {
           gl.deleteTexture(f.t);
@@ -3182,7 +3086,7 @@ var S2 = {
   playlists: [],
   queue: [],
   idx: -1,
-  want: store2.get("spindle.want") === "disc" ? "disc" : "visuals",
+  want: store2.get("spindle.view") === "disc" ? "disc" : "visuals",
   view: "disc",
   medium: store2.get("spindle.medium") || "vinyl",
   turn: 0,
@@ -3561,7 +3465,13 @@ function onEngine(s) {
   paint2();
 }
 async function dress() {
-  const t = cur(), turn = S2.turn;
+  const t = cur(), turn = S2.turn, figure = store2.get("spindle.figure")?.[t.uri];
+  const f = figure == null ? figureFor(t.artist, t.title) : FIGURES.find((q) => q.id === figure);
+  if (f && visuals.ok) loadFigure(f);
+  visuals.tell({ cover: null });
+  cover2([t.art, ...t.arts || []]).then((c) => {
+    if (turn === S2.turn) visuals.tell({ cover: c });
+  });
   $("title").textContent = t.title;
   $("artist").textContent = [t.artist, t.album].filter(Boolean).join(", ");
   t.art ? $("art").src = t.art : $("art").removeAttribute("src");
@@ -3583,8 +3493,8 @@ async function dress() {
   S2.pal = pal;
   tint($("deck"), pal);
   $("deck").style.setProperty("--g", `rgb(${pal.c[0].map((v) => Math.round(v * 0.55))})`);
-  visuals.tell({ artist: t.artist, mood: mood(t, g, pal), label: label(256, t, pal.c), key: turn });
-  setScene((store2.get("spindle.scenes") || {})[t.uri] || "statue");
+  visuals.tell({ artist: t.artist, title: t.title, figure, mood: mood(t, g, pal), label: label(256, t, pal.c), key: turn });
+  setScene((store2.get("spindle.scene") || {})[t.uri] || "statue");
 }
 function setScene(s) {
   S2.scene = s;
@@ -3604,16 +3514,26 @@ $("views").onclick = (e) => {
   const v = e.target.dataset.v;
   if (!v || !cur()) return;
   S2.want = v;
-  store2.set("spindle.want", v);
+  store2.set("spindle.view", v);
   setView(v);
 };
+var keep = (k, uri, v) => store2.set(k, { ...store2.get(k), [uri]: v });
 $("scenes").onclick = () => {
-  const t = cur(), box = el("div", { className: "list" }, ...Object.entries(SCENES).map(([k, name]) => {
-    const b = el("button", { textContent: name, onclick: () => {
-      store2.set("spindle.scenes", { ...store2.get("spindle.scenes"), [t.uri]: k });
-      if (cur() === t) setScene(k);
-      $("dlg").close();
-    } });
+  const t = cur(), pick = store2.get("spindle.figure")?.[t.uri], auto = figureFor(t.artist, t.title);
+  const look = (k) => {
+    keep("spindle.scene", t.uri, k);
+    if (cur() === t) setScene(k);
+    $("dlg").close();
+  };
+  const who = el("select", { onchange: () => {
+    const v = who.value === "auto" ? void 0 : who.value;
+    keep("spindle.figure", t.uri, v);
+    if (cur() === t) visuals.tell({ figure: v });
+    look("statue");
+  } }, ...[["auto", `Automatic (${auto ? auto.name : "album cover"})`], ["", "Just the album cover"], ...FIGURES.map((f) => [f.id, f.name]).sort((a, b) => a[1].localeCompare(b[1]))].map(([value, textContent]) => el("option", { value, textContent })));
+  who.value = pick ?? "auto";
+  const box = el("div", { className: "list" }, el("label", { className: "who" }, el("span", { textContent: "On the disc" }), who), ...Object.entries(SCENES).map(([k, name]) => {
+    const b = el("button", { textContent: name, onclick: () => look(k) });
     b.setAttribute("aria-pressed", k === S2.scene);
     return b;
   }));
@@ -3739,7 +3659,7 @@ $("base").innerHTML = BASE;
 var [armShadow, arm] = document.querySelectorAll(".arm");
 armShadow.innerHTML = ARM_SHADOW;
 arm.innerHTML = ARM;
-for (const k of ["youtubeKey", "videos", "ytlist"]) store2.set("spindle." + k, null);
+for (const k of ["youtubeKey", "videos", "ytlist", "want", "scenes"]) store2.set("spindle." + k, null);
 setMedium(S2.medium);
 setTimeout(paintDiscs, 60);
 if (!framed && !shared) await finishSignIn().catch((e) => toast(e.message, 8e3));

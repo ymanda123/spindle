@@ -83,7 +83,7 @@ dialog::backdrop{background:#1a0409c4}dialog form[method]{display:flex;justify-c
 dialog h2{font:400 26px/1.1 Shrikhand,Georgia,serif;margin:0}dialog h3{font-size:18px;margin:24px 0 4px}dialog p,dialog ol{margin:8px 0}dialog ol{padding-left:22px}dialog li{margin:7px 0}
 dialog .field{background:#fff;border-color:#cf9d94;border-radius:10px;margin:4px 0 10px;padding:0 12px}dialog .solid{background:#5a1622;color:#fff}dialog label{font-weight:500}
 dialog code{overflow-wrap:anywhere;background:#f6d9cf;border-radius:5px;padding:2px 6px}dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-dialog .list{display:grid;gap:8px;margin-top:14px}dialog .list button{min-height:48px;text-align:left;padding:8px 16px;border-radius:10px;background:#f6d9cf;font-weight:500}dialog .list [aria-pressed=true]{background:var(--pop)}
+dialog .list{display:grid;gap:8px;margin-top:14px}dialog .list button{min-height:48px;text-align:left;padding:8px 16px;border-radius:10px;background:#f6d9cf;font-weight:500}dialog .list [aria-pressed=true]{background:var(--pop)}dialog .who{display:grid;gap:6px;font-weight:600;margin-bottom:6px}dialog .who select{font:inherit;font-weight:500;font-size:16px;width:100%;min-height:48px;padding:8px 12px;border-radius:10px;border:2px solid currentColor;background:#fff8f4;color:inherit}
 dialog :focus-visible{outline-color:#5a1622}
 #toast{position:fixed;z-index:60;left:50%;top:calc(70px + env(safe-area-inset-top,0px));translate:-50% 0;width:max-content;max-width:min(460px,calc(100vw - 32px));background:var(--pop);color:#2a070e;font-weight:500;padding:11px 18px;border-radius:12px;opacity:0;visibility:hidden;transition:.25s}
 #toast.up{opacity:1;visibility:visible}

@@ -15,7 +15,7 @@ function toTrack(t) {
   const art = t.artwork?.['480x480'] || t.artwork?.['150x150'] || '';
   return {
     web: true, mix: isMix(t), uri: 'audius:' + t.id, id: t.id, title: t.title, artist: t.user?.name || '', album: '', year: '', dur: (t.duration || 0) * 1000,
-    art: art.startsWith('https://') ? art : '', mood: MOODS[t.mood], link: 'https://audius.co' + (t.permalink || ''),
+    art: art.startsWith('https://') ? art : '', arts: (art.startsWith('https://') && t.artwork.mirrors || []).filter(m => /^https:\/\/[\w.-]+$/.test(m)).map(m => m + new URL(art).pathname), mood: MOODS[t.mood], link: 'https://audius.co' + (t.permalink || ''),
   };
 }
 async function get(path) {

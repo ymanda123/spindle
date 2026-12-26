@@ -60,6 +60,17 @@ export function rgbToHsl([r, g, b]) {
   return [h * 60, d / (1 - Math.abs(2 * l - 1)), l];
 }
 const cache = new Map();
+/** The whole cover, as a square picture the 3D scene can use: the first address that loads, or null. */
+export const cover = ([src, ...rest]) => src ? new Promise(done => {
+  const img = new Image(); if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+  img.onerror = () => done(cover(rest));
+  img.onload = () => {
+    const cv = document.createElement('canvas'), k = 512 / Math.max(img.width, img.height), w = img.width * k, h = img.height * k; cv.width = cv.height = 512;
+    const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillRect(0, 0, 512, 512); x.drawImage(img, (512 - w) / 2, (512 - h) / 2, w, h);
+    try { x.getImageData(0, 0, 1, 1); done(cv); } catch { done(null); }
+  };
+  img.src = src;
+}) : Promise.resolve(null);
 const FALL = [[196, 74, 82], [240, 178, 120], [58, 28, 48]];
 export function palette(src) {
   if (!src) return Promise.resolve({ c: FALL, hsl: rgbToHsl(FALL[0]) });
