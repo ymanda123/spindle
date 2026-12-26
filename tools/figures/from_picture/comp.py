@@ -21,13 +21,15 @@ both=lambda im,ma:cv2.createCLAHE(3,(8,8)).apply(cv2.cvtColor(np.where(ma[...,No
 A,B=both(renf,hm),both(pic,al>.5); dis=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); dis.setFinestScale(2); dis.setVariationalRefinementAlpha(40); fl=dis.calc(A,B,None); fl=np.clip(fl,-26,26); sm=9; fl=np.dstack([cv2.GaussianBlur(cv2.medianBlur(fl[...,k].astype(np.float32),5),(0,0),sm) for k in(0,1)]); o('flow px',np.abs(fl)[hm].mean(0).round(1),np.percentile(np.abs(fl)[hm],95).round(1))
 if LIT: np.save(f'out/{n}_flow.npy',fl); sys.exit()
 fl=np.load(f'out/{n}_flow.npy')
-u2=u+sample(fl.astype(np.float32),u); pc=sample(pic,u2); ins=sample(inside,u2)
+u2=u+sample(fl.astype(np.float32),u); import os; HI=np.asarray(Image.open(f'{n}_up.png')).astype(np.uint8) if os.path.exists(f'{n}_up.png') else None; pc=sample(pic,u2) if HI is None else sample(HI,u2*4+1.5).astype(np.float32); o('sharp' if HI is not None else 'plain'); ins=sample(inside,u2)
 E=O[0]; dep=np.full(S*S,9.); dep[h]=np.linalg.norm(P-E,axis=1); dep=dep.reshape(S,S); own=np.linalg.norm(X-E,axis=1)
 lo=cv2.GaussianBlur(nd.minimum_filter(dep,19).astype(np.float32),(0,0),3); front=np.clip(1-(own-sample(lo,u)-.06)/.05,0,1); head=np.clip((X[:,1]-(X[:,1].max()-.32*np.ptp(X[:,1])))/.05,0,1); a0,a1=.12+0*head-.02*head,.30-.17*head
+if n.startswith('lana'): fy0=(X[:,1].max()-X[:,1])/np.ptp(X[:,1]); a0=a0+.16*np.clip((.15-fy0)/.03,0,1)
 far=dep.copy(); far[far>8]=0; hi=cv2.GaussianBlur(nd.maximum_filter(far,7).astype(np.float32),(0,0),2); back=np.clip(1-(sample(hi,u)-own-.07)/.06,0,1)
 fy=(X[:,1].max()-X[:,1])/np.ptp(X[:,1]); hz=X[(fy>.16)&(fy<.215),2].max(); face=np.clip((fy-.12)/.02,0,1)*np.clip((.31-fy)/.02,0,1)*np.clip((X[:,2]-(hz-.34))/.06,0,1)*(X[:,2]<hz+.02)
 soft=np.clip(1-(own-sample(lo,u)-.13)/.05,0,1); mk=np.zeros(S*S,np.uint8); yy=(X[:,1].max()-P[:,1])/np.ptp(X[:,1]); mk[h]=((P[:,2]>hz+.03)&(yy>.21)&(yy<.36)) if n=='mj' else 0; mk=cv2.GaussianBlur(cv2.dilate(mk.reshape(S,S)*255,np.ones((25,25))),(0,0),3).astype(np.float32)/255; soft=soft*(1-sample(mk,u)); front=front*(1-face)+soft*face; a0=a0*(1-face)+.05*face; a1=a1*(1-face)+.08*face
 wp=front*back*np.where(vis,np.clip((cs-a0)/a1,0,1)*np.clip((ins-1.5)/6,0,1),0).astype(np.float32)
+if n!='mj': lb=lab(pc); wp[(lb[:,2]<-.5)&(ins<30)]=0  # the violet stage light along the outline
 if n=='mj': red=lab(pc)[:,1]>12; wp[(X[:,2]>hz+.03)&(fy>.2)&(fy<.36)&red]=0  # the jacket behind the microphone does not belong on it
 # soften the join on the sheet, always towards the inside
 WI=np.zeros((TS,TS),np.float32); WM=WI.copy(); WI[y,x]=wp; WM[y,x]=1; bl=cv2.GaussianBlur(WI,(0,0),14)/np.maximum(cv2.GaussianBlur(WM,(0,0),14),1e-3); wp=wp*np.clip(bl[y,x]*(1.8+1.7*face)-.6,0,1); del WI,WM
@@ -43,11 +45,31 @@ ok=has&(wp>.8);  Lc=lab(col); Lp=lab(pc); j=np.nonzero(ok)[0][::23]; e=cKDTree(L
 # close to good picture color, spread that color instead of the painted guess
 def spread(gi,b,a,w,lim):
     F=lambda i:np.hstack([X[i],.05*NN[i]]); dd,ii=cKDTree(F(gi)).query(F(b),k=8,workers=4,distance_upper_bound=lim); fin=np.isfinite(dd); w8=np.where(fin,1/(dd+2e-3)**2,0); sw=w8.sum(1); near=np.clip(1-(dd[:,0]-a)/w,0,1); near[~fin[:,0]]=0; fc=(pc[gi[np.where(fin,ii,0)]]*w8[...,None]).sum(1)/np.maximum(sw,1e-9)[:,None]; col[b]=col[b]*(1-near[:,None])+fc*near[:,None]; has[b]|=near>.5
-fc=face>.5; spread(np.nonzero((wp>.7)&~fc)[0][::5],np.nonzero((wp<.7)&~fc)[0],.022,.03,.07); lp=lab(pc); gray=(np.hypot(lp[:,1],lp[:,2])<13)&(lp[:,0]>30) if n=='mj' else np.zeros(len(X),bool); wp[gray&fc&(fy>.2)]=0; spread(np.nonzero((wp>.7)&fc)[0][::2],np.nonzero((wp<.7)&fc)[0],.05,.05,.12)
+fc=(face>.5) if n=='mj' else np.zeros(len(X),bool); spread(np.nonzero((wp>.7)&~fc)[0][::5],np.nonzero((wp<.7)&~fc)[0],.022,.03,.07); lp=lab(pc); gray=(np.hypot(lp[:,1],lp[:,2])<13)&(lp[:,0]>30) if n=='mj' else np.zeros(len(X),bool); wp[gray&fc&(fy>.2)]=0
+if fc.any(): spread(np.nonzero((wp>.7)&fc)[0][::2],np.nonzero((wp<.7)&fc)[0],.05,.05,.12)
 if n=='mj':  # jacket red painted on the inside of the thigh
     b=np.nonzero((wp<.6)&(fy>.5))[0]; gi=np.nonzero((wp>.7)&(fy>.45))[0][::5]; dd,ii=cKDTree(np.hstack([X[gi],.12*NN[gi]])).query(np.hstack([X[b],.12*NN[b]]),k=8,workers=4); fc=np.median(pc[gi[ii]],1); lf,lc=lab(fc.astype(np.float32)),lab(col[b]); t=np.clip(1-(dd[:,0]-.22)/.06,0,1)*((lf[:,0]<28)&(np.abs(lf[:,1])<10)&(lc[:,1]>8)); col[b]=col[b]*(1-t[:,None])+fc*t[:,None]
-if n=='lana':  # stray grey marks on the white dress
+if n.startswith('lana'):  # stray grey marks on the white dress
     b=np.nonzero((wp<.6)&(fy>.35)&(X[:,2]>-.35))[0]; gi=np.nonzero(wp>.7)[0][::5]; dd,ii=cKDTree(X[gi]).query(X[b],k=8,workers=4); fc=np.median(pc[gi[ii]],1); lf,lc=lab(fc.astype(np.float32)),lab(col[b]); t=np.clip(1-(dd[:,0]-.06)/.05,0,1)*((lf[:,0]>70)&(np.hypot(lf[:,1],lf[:,2])<14)&(lc[:,0]<lf[:,0]-8)); col[b]=col[b]*(1-t[:,None])+fc*t[:,None]
+if n.startswith('lana'):  # dark or grey marks on the skin of the jaw, cheek, neck and wrist, where bright skin is right beside
+    sel=(fy>.10)&(fy<.60)&(X[:,2]>-.25); lp=lab(pc); skin=(lp[:,0]>48)&(lp[:,1]>4)&(lp[:,2]>7)&(lp[:,2]<34)
+    b=np.nonzero(sel&(wp<.75))[0]; gi=np.nonzero(sel&(wp>.75))[0][::3]; F=lambda i:np.hstack([X[i],.035*NN[i]]); dd,ii=cKDTree(F(gi)).query(F(b),k=12,workers=4); sk=skin[gi[ii]]; share=sk.mean(1); w8=sk/(dd+2e-3); fc=(pc[gi[ii]]*w8[...,None]).sum(1)/np.maximum(w8.sum(1),1e-6)[:,None]
+    lc=lab(col[b]); lf=lab(fc.astype(np.float32)); off=np.clip((np.abs(lc[:,0]-lf[:,0])-3)/6,0,1); t=np.clip((share-.55)/.3,0,1)*np.clip(1-(dd[:,0]-.05)/.03,0,1)*off; col[b]=col[b]*(1-t[:,None])+fc*t[:,None]; wp[b]*=1-t; o('skin',round(float(t.mean()),3))
+if n.startswith('lana'):  # grey left on the far cheek and under the chin, and the blurred orange patch by the flowers
+    lp=lab(pc); lc=lab(col); b=np.nonzero((fy>.12)&(fy<.36)&(wp<.9)&(X[:,2]>-.25))[0]; gs=np.nonzero((fy>.12)&(fy<.40)&(wp>.75)&(lp[:,0]>45)&(lp[:,1]>4)&(lp[:,2]>7)&(lp[:,2]<30)&(X[:,2]>-.25))[0][::3]
+    mixd=lab((pc*wp[:,None]+col*(1-wp[:,None])).astype(np.float32)); F=lambda i:np.hstack([X[i],.02*NN[i]]); dd,ii=cKDTree(F(gs)).query(F(b),k=16,workers=4); w8=1/(dd+4e-3); fc=(pc[gs[ii]]*w8[...,None]).sum(1)/w8.sum(1)[:,None]; ch=np.hypot(mixd[b][:,1],mixd[b][:,2]); t=np.clip(1-(dd[:,0]-.05)/.03,0,1)*np.clip((19-ch)/4,0,1)*np.clip((66-mixd[b][:,0])/6,0,1)*np.clip((mixd[b][:,0]-14)/6,0,1); col[b]=col[b]*(1-t[:,None])+fc*t[:,None]; wp[b]*=1-t
+    hx=X[(fy<.1)][:,0].mean(); b=(fy>.03)&(fy<.17)&(X[:,0]>hx+.03)&(mixd[:,0]>38)&(np.hypot(mixd[:,1],mixd[:,2])>17)&(wp<.97); LL=lab(col); LL[b]=[30,17,15]; col=(np.clip(cv2.cvtColor(LL[None].astype(np.float32),cv2.COLOR_LAB2RGB)[0],0,1)*255).astype(np.float32); wp[b]=0; o('grey',round(float(t.mean()),3),'orange',int(b.sum()))
+if n.startswith('lana'):  # violet and dark blotches on the arms and legs
+    mx=lab((pc*wp[:,None]+col*(1-wp[:,None])).astype(np.float32)); limb=(fy>.30)&(X[:,2]>-.35); ab=np.hypot(mx[:,1],mx[:,2]); sk=limb&(mx[:,0]>52)&(mx[:,0]<80)&(mx[:,1]>7)&(mx[:,2]>13)&(mx[:,2]<34); bad=limb&~sk&(mx[:,2]<14)&(mx[:,0]>22)&(mx[:,0]<74)&(mx[:,1]>1.5)
+    F=lambda i:np.hstack([X[i],.05*NN[i]]).astype(np.float32); white=limb&(mx[:,0]>70)&(ab<13); T1=cKDTree(F(np.nonzero(sk)[0][::40])); T2=cKDTree(F(np.nonzero(white)[0][::40])); gs=np.nonzero(sk)[0][::15]; T3=cKDTree(F(gs)); base=pc*wp[:,None]+col*(1-wp[:,None]); cnt=0
+    for b in np.array_split(np.nonzero(bad)[0],24):  # whichever of skin and dress is nearer all round decides
+        ds,_=T1.query(F(b),k=12,workers=4); dw,_=T2.query(F(b),k=12,workers=4); dd,ii=T3.query(F(b),k=12,workers=4); t=np.clip((dw.mean(1)/np.maximum(ds.mean(1),1e-4)-1)/.35,0,1)*np.clip(1-(dd[:,0]-.09)/.04,0,1); fc=base[gs[ii]].mean(1); col[b]=base[b]*(1-t[:,None])+fc*t[:,None]; wp[b]=0; cnt+=t.sum()
+    o('blotches',int(bad.sum()),int(cnt))
+if n.startswith('lana'):  # strands for the hair the picture does not show
+    L=lab(col); hair=np.clip((np.hypot(L[:,1],L[:,2])-13)/6,0,1)*np.clip((42-L[:,0])/8,0,1)*np.clip((.46-fy)/.03,0,1); hx=X[(fy<.1)][:,[0,2]].mean(0); an=np.arctan2(X[:,0]-hx[0],X[:,2]-hx[1]); rg=np.random.default_rng(5); yy=fy*30
+    def strands(freq,wob,seed):
+        g=np.random.default_rng(seed).normal(size=(freq,14)); g=nd.gaussian_filter(g,(.7,.8),mode=('wrap','nearest')); g/=g.std(); s=(an+wob*np.sin(yy*.9+an*3))/(2*np.pi)*freq; return nd.map_coordinates(np.vstack([g,g[:2]]),[np.mod(s,freq),np.clip(fy/.46*13,0,13)],order=1)
+    st=strands(420,.05,1)*.55+strands(150,.07,2)*.7+strands(40,.09,3)*.8; sheen=np.exp(-((fy-.09)/.035)**2)*5+np.exp(-((fy-.27)/.05)**2)*4; L[:,0]=np.clip(L[:,0]+hair*(st*4.2+sheen*(1+.35*st)+3),2,100); L[:,1:]*=(1+hair*.10*np.clip(st,-1,2))[:,None]; col=(np.clip(cv2.cvtColor(L[None].astype(np.float32),cv2.COLOR_LAB2RGB)[0],0,1)*255).astype(np.float32); o('hair')
 out=pc*wp[:,None]+col*(1-wp[:,None]); good=has|(wp>.5)
 b=np.nonzero(~good)[0]; gi=np.nonzero(good)[0][::5]; _,i=cKDTree(np.hstack([X[gi],.06*NN[gi]])).query(np.hstack([X[b],.06*NN[b]]),k=6,workers=4); out[b]=out[gi[i]].mean(1); o('filled',len(b)/len(X))
 T=np.zeros((TS,TS,3),np.uint8); T[y,x]=np.clip(out,0,255); full=np.zeros((TS,TS),bool); full[y,x]=1; ix=nd.distance_transform_edt(~full,return_distances=False,return_indices=True); T=T[ix[0],ix[1]]; Image.fromarray(T).save(f'out/{n}_sheet.png'); o('sheet')

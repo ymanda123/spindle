@@ -1335,7 +1335,7 @@ var FIGURES = [
   { "id": "ken", "name": "Ken Carson", "names": ["ken carson"], "v": "13acff", "rain": ["ember", "gem"], "beams": [[1, 0.16, 0.23], [0.48, 0.23, 1], [0.82, 0.82, 0.88]] },
   { "id": "kendrick", "name": "Kendrick Lamar", "names": ["kendrick lamar"], "v": "204070", "rain": ["star", "confetti"], "beams": [[0.23, 0.42, 1], [0.94, 0.94, 0.94], [0.82, 0.16, 0.16]] },
   { "id": "gaga", "name": "Lady Gaga", "names": ["lady gaga"], "v": "99c9e7", "rain": ["petal", "ember"], "beams": [[0.82, 0.06, 0.16], [0.88, 0.88, 0.94], [0.35, 0.1, 0.54]] },
-  { "id": "lana", "name": "Lana Del Rey", "names": ["lana del rey"], "v": "ba9a77", "rain": ["petal", "star"], "beams": [[0.54, 0.69, 1], [1, 0.54, 0.54], [0.96, 0.89, 0.82]] },
+  { "id": "lana", "name": "Lana Del Rey", "names": ["lana del rey"], "v": "4a1618", "rain": ["petal", "star"], "beams": [[0.54, 0.69, 1], [1, 0.54, 0.54], [0.96, 0.89, 0.82]] },
   { "id": "laufey", "name": "Laufey", "names": ["laufey"], "v": "7f4a0e", "rain": ["petal", "flake"], "beams": [[0.63, 0.75, 1], [1, 0.85, 0.88], [0.94, 0.91, 0.82]], "moon": 1 },
   { "id": "lilbaby", "name": "Lil Baby", "names": ["lil baby"], "v": "746851", "rain": ["bill", "gem"], "beams": [[0.23, 0.63, 1], [0.23, 0.88, 0.54], [0.94, 0.94, 0.94]] },
   { "id": "durk", "name": "Lil Durk", "names": ["lil durk"], "v": "3646ad", "rain": ["gem", "star"], "beams": [[0.23, 0.48, 1], [0.54, 0.82, 1], [0.94, 0.94, 0.94]] },
@@ -1343,7 +1343,7 @@ var FIGURES = [
   { "id": "wayne", "name": "Lil Wayne", "names": ["lil wayne"], "v": "add8d2", "rain": ["bill", "star"], "beams": [[1, 0.23, 0.23], [1, 0.88, 0.29], [0.54, 0.23, 1]] },
   { "id": "megan", "name": "Megan Thee Stallion", "names": ["megan thee stallion"], "v": "2dbc5b", "rain": ["bill", "ember"], "beams": [[1, 0.54, 0.16], [1, 0.23, 0.42], [1, 0.82, 0.29]] },
   { "id": "metro", "name": "Metro Boomin", "names": ["metro boomin"], "v": "0d7e9b", "rain": ["ember", "star"], "beams": [[1, 0.19, 0.13], [1, 0.69, 0.25], [0.54, 0.06, 0.06]] },
-  { "id": "mj", "name": "Michael Jackson", "names": ["michael jackson"], "v": "3287a0", "rain": ["star", "gem"], "beams": [[1, 0.82, 0.29], [0.75, 0.16, 0.23], [0.91, 0.93, 1]] },
+  { "id": "mj", "name": "Michael Jackson", "names": ["michael jackson"], "v": "f67a61", "rain": ["star", "gem"], "beams": [[1, 0.82, 0.29], [0.75, 0.16, 0.23], [0.91, 0.93, 1]] },
   { "id": "wallen", "name": "Morgan Wallen", "names": ["morgan wallen"], "v": "c06128", "rain": ["ember", "petal"], "beams": [[1, 0.63, 0.29], [0.85, 0.38, 0.23], [0.94, 0.85, 0.63]] },
   { "id": "nicki", "name": "Nicki Minaj", "names": ["nicki minaj"], "v": "00530e", "rain": ["gem", "star"], "beams": [[1, 0.29, 0.66], [1, 0.69, 0.86], [0.54, 0.29, 1]] },
   { "id": "dean", "name": "Olivia Dean", "names": ["olivia dean"], "v": "0c7890", "rain": ["petal", "bubble"], "beams": [[1, 0.54, 0.29], [1, 0.82, 0.54], [0.82, 0.29, 0.35]] },
@@ -1397,6 +1397,7 @@ function loadFigure(f) {
         return a;
       };
       const d = { n, m, big, p: take(Int16Array, n * 3), nor: take(Int8Array, n * 4), uv: take(Uint16Array, n * 2), ao: take(Uint8Array, n), idx: take(big ? Uint32Array : Uint16Array, m) };
+      d.photo = d.nor[3] < -60;
       const im = new Image();
       im.src = URL.createObjectURL(new Blob([new Uint8Array(buf, at2)], { type: "image/webp" }));
       await new Promise((ok, no) => {
@@ -1404,7 +1405,7 @@ function loadFigure(f) {
         im.onerror = no;
       });
       const c = document.createElement("canvas");
-      c.width = c.height = im.width > 1024 ? 2048 : 1024;
+      c.width = c.height = im.width > 2048 && typeof WebGL2RenderingContext !== "undefined" ? im.width : im.width > 1024 ? 2048 : 1024;
       const x = c.getContext("2d");
       x.imageSmoothingQuality = "high";
       x.drawImage(im, 0, 0, c.width, c.height);
@@ -1442,12 +1443,12 @@ precision highp float;
 `];
 var VS = `IN vec3 p;IN vec4 n;IN vec2 w;IN float a;uniform mat4 M,V;VOUT vec3 P,N;VOUT vec2 U;VOUT vec2 A;
 void main(){vec4 q=M*vec4(p*1e-4,1.);P=q.xyz;N=mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n.xyz;U=w;A=vec2(a,n.w);gl_Position=V*q;}`;
-var SHADE = `uniform sampler2D Z;uniform mat4 S;float lit(vec3 q,float soft){
+var SHADE = `uniform float Q;uniform sampler2D Z;uniform mat4 S;float lit(vec3 q,float soft){
 #ifdef FLAT
 return 1.;
 #else
 vec3 c=(S*vec4(q,1.)).xyz*.5+.5;if(any(lessThan(c.xy,vec2(.01)))||any(greaterThan(c.xy,vec2(.99))))return 1.;float s=0.,g=fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)*6.283;
-for(int i=0;i<16;i++){float k=float(i),r=sqrt((k+.5)/16.)*soft,a=k*2.4+g;s+=step(c.z,texture(Z,c.xy+vec2(cos(a),sin(a))*r).r);}return s/16.;
+for(int i=0;i<16;i++){float k=float(i),r=sqrt((k+.5)/Q)*soft,a=k*2.4+g;s+=step(c.z,texture(Z,c.xy+vec2(cos(a),sin(a))*r).r);if(k+1.5>Q)break;}return s/Q;
 #endif
 }`;
 var FS = `uniform sampler2D X;uniform vec3 E,L,CA,CB,G,HC;uniform vec4 B;uniform float H,F,T,R;VIN vec3 P,N;VIN vec2 U;VIN vec2 A;
@@ -1502,7 +1503,7 @@ function figureRenderer(gl, scene) {
     ["p", "n", "w", "a"].forEach((a, i) => gl.bindAttribLocation(p2, i, a));
     gl.linkProgram(p2);
     const u = {};
-    for (const k of "MVEXLGHFTRSZBY".split("").concat("CA", "CB", "HC")) u[k] = gl.getUniformLocation(p2, k);
+    for (const k of "MVEXLGHFTRSZBYQ".split("").concat("CA", "CB", "HC")) u[k] = gl.getUniformLocation(p2, k);
     return { p: p2, u };
   };
   const upload = (d) => {
@@ -1556,7 +1557,7 @@ function figureRenderer(gl, scene) {
       kept.clear();
       kept.set(d, g = upload(d));
     }
-    const u = pr.u, SV = lightView(o.light, o.y), mesh = () => {
+    const taps = [16, 9, 6, 4][o.step || 0], u = pr.u, SV = lightView(o.light, o.y), mesh = () => {
       [[3, gl.SHORT, false], [4, gl.BYTE, true], [2, gl.UNSIGNED_SHORT, true], [1, gl.UNSIGNED_BYTE, true]].forEach(([n, t, z], i) => {
         gl.enableVertexAttribArray(i);
         gl.bindBuffer(gl.ARRAY_BUFFER, g.b[i]);
@@ -1592,6 +1593,7 @@ function figureRenderer(gl, scene) {
       gl.uniform1f(u.F, o.fade);
       gl.uniform1f(u.T, o.t);
       gl.uniform1f(u.R, R > 0 ? R : 0);
+      gl.uniform1f(u.Q, taps);
       mesh();
     };
     if (two && o.solid > 0) {
@@ -1615,10 +1617,13 @@ function figureRenderer(gl, scene) {
     const I = new Float32Array(M);
     for (const i of [1, 5, 9]) I[i] *= -1;
     I[13] = 2 * o.y - M[13];
-    set(I, V, 1 + o.y);
-    hide(go);
+    if (!(o.step > 1)) {
+      set(I, V, 1 + o.y);
+      hide(go);
+      blend();
+      go();
+    }
     blend();
-    go();
     if (two && o.solid > 0) {
       gr ||= build(...GROUND);
       quad ||= (() => {
@@ -1638,6 +1643,7 @@ function figureRenderer(gl, scene) {
       gl.uniform1i(gr.u.Z, 1);
       gl.uniform1f(gr.u.Y, o.y + 0.012);
       gl.uniform1f(gr.u.H, o.solid);
+      gl.uniform1f(gr.u.Q, taps);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enable(gl.DEPTH_TEST);
     }
@@ -1939,7 +1945,8 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
       if (faced == null) faced = 0;
     }
     const age = t - born, tip = ease((age - 0.35) / 1.5), ready = f && !body.failed ? !!body.data : !!info.cover, going = info.playing !== false;
-    speed += ((going ? age < 1.9 ? 3.4 : 0.85 : 0) - speed) * (1 - Math.exp(-dt * (going ? 2.4 : 3.2)));
+    const turn = body?.data?.photo && faced != null ? 0.62 - 0.38 * Math.cos(spin - faced) : 0.85;
+    speed += ((going ? age < 1.9 ? 3.4 : turn : 0) - speed) * (1 - Math.exp(-dt * (going ? 2.4 : 3.2)));
     spin += speed * dt;
     if (faced == null && age > 1.55) faced = spin + speed * 0.5 + 0.15;
     if (info.spin != null) {
@@ -1964,8 +1971,9 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
     const up = back(shown), H = ease(solid);
     const beams = f?.beams || [sc(A, 0.8), sc(B, 0.8), sc(mixc(A, B, 0.5), 0.8)], haze = f ? sc(mixc(beams[0], beams[1], 0.4), 0.15) : sc(mixc(A, B, 0.25), 0.16);
     sky(haze, sc(haze, 0.16), sc(haze, 0.22), 0.5, t * 1e-3);
-    const wide = cx.asp > 1, eye = info.zoom ? [0, 1.75, 4.2] : [0.5 * Math.sin(t * 0.13), lerp(1.6, 4.1, tip), lerp(9.6, wide ? 8.9 : 8.3, tip)];
-    begin({ eye, to: info.zoom ? [0, 1.05, 0] : [0, lerp(0.75, wide ? 1.05 : 0.9, tip), 0], roll: 0, clip: info.zoom ? [1.5, 40] : [4, 40], tan: info.zoom ? 0.16 : wide ? 0.2 : 0.185, fog: sc(haze, 0.7), near: 12, far: 40, light: [0.35, 0.75, 0.85], lc: [0.92, 0.88, 0.84], amb: mixc([0.44, 0.44, 0.5], sc(beams[0], 0.5), 0.22) });
+    const wide = cx.asp > 1, near = info.zoom ?? (f && body.data?.photo ? H : 0), mix3 = (a, b) => a.map((v, i) => lerp(v, b[i], near));
+    const eye = mix3([0.5 * Math.sin(t * 0.13), lerp(1.6, 4.1, tip), lerp(9.6, wide ? 8.9 : 8.3, tip)], [0.12 * Math.sin(t * 0.13), 1.95, 6.2]);
+    begin({ eye, to: mix3([0, lerp(0.75, wide ? 1.05 : 0.9, tip), 0], [0, wide ? 1 : 1.05, 0]), roll: 0, clip: [lerp(4, 3, near), 40], tan: lerp(wide ? 0.2 : 0.185, wide ? 0.215 : 0.125, near), fog: sc(haze, 0.7), near: 12, far: 40, light: [0.35, 0.75, 0.85], lc: [0.92, 0.88, 0.84], amb: mixc([0.44, 0.44, 0.5], sc(beams[0], 0.5), 0.22) });
     const back_ = [];
     for (let i = 0; i < 16; i++) {
       const c = beams[i % 3];
@@ -2025,7 +2033,7 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
       if (f && body.data) {
         const F = chain2(at2(0, y, 0), RY2(faced - spin), at2(0, 0, 0, 2.45)), holo = mixc([0.22, 0.8, 1], beams[0], 0.22);
         if (H < 1) glow([[0, y + 0.1, 0, 2.1, holo, 0.5 * (1 - H) * shown], [0, y + 1, 0, 2.6, holo, 0.16 * (1 - H) * shown]]);
-        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, t, under });
+        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, t, step: info.step, under });
         if (H < 1) put(bits.beam, chain2(at2(0, y, 0, 1.35, 0.2, 1.35), RX2(Math.PI)), { alpha: 0.6 * (1 - H) * shown, add: 1, tint: holo });
       } else {
         const C = chain2(S3, RY2(faced || 0), at2(0, 0.012, 0, up));
@@ -2510,7 +2518,7 @@ function createPS2(gl) {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
-  function target(w, h, depth) {
+  function target(w, h, depth, most = 4) {
     const t = gl.createTexture(), f = gl.createFramebuffer();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -2519,7 +2527,7 @@ function createPS2(gl) {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
     let d;
     if (depth && gl.blitFramebuffer) {
-      const n = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)), m = gl.createFramebuffer(), c = gl.createRenderbuffer();
+      const n = Math.min(most, gl.getParameter(gl.MAX_SAMPLES)), m = gl.createFramebuffer(), c = gl.createRenderbuffer();
       d = gl.createRenderbuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, m);
       gl.bindRenderbuffer(gl.RENDERBUFFER, c);
@@ -2528,7 +2536,7 @@ function createPS2(gl) {
       gl.bindRenderbuffer(gl.RENDERBUFFER, d);
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
-      return { t, f, d, c, m, w, h };
+      return { t, f, d, c, m, w, h, most };
     }
     if (depth) {
       d = gl.createRenderbuffer();
@@ -2811,7 +2819,8 @@ function createPS2(gl) {
       pr.blur ||= compile(QV, BLUR);
       pr.post ||= compile(QV, POST);
       const k = Math.min(1, (name === "statue" ? 1300 : 900) / Math.min(w, h)), iw = Math.max(2, w * k | 0), ih = Math.max(2, h * k | 0);
-      if (!fb || fb[0].w !== iw || fb[0].h !== ih) {
+      const most = info?.step > 1 ? 2 : 4;
+      if (!fb || fb[0].w !== iw || fb[0].h !== ih || (fb[0].most || most) !== most) {
         fb?.forEach((f) => {
           gl.deleteTexture(f.t);
           gl.deleteFramebuffer(f.f);
@@ -2819,7 +2828,7 @@ function createPS2(gl) {
           f.c && gl.deleteRenderbuffer(f.c);
           f.m && gl.deleteFramebuffer(f.m);
         });
-        fb = [target(iw, ih, 1), target(iw >> 2 || 1, ih >> 2 || 1), target(iw >> 2 || 1, ih >> 2 || 1)];
+        fb = [target(iw, ih, 1, most), target(iw >> 2 || 1, ih >> 2 || 1), target(iw >> 2 || 1, ih >> 2 || 1)];
       }
       const br = (c) => {
         const m = Math.max(...c, 0.15);
@@ -2917,7 +2926,9 @@ for(int i=0;i<14;i++){float k=float(i);vec2 p=vec2(mod(h1(k)*3.+T*.02*(1.+h1(k*3
 function createVisuals(canvas) {
   const how = { antialias: false, alpha: false }, gl = canvas.getContext("webgl2", how) || canvas.getContext("webgl", how);
   const progs = {}, still2 = matchMedia("(prefers-reduced-motion: reduce)");
-  let cur2, cols = [[1, 0.4, 0.3], [1, 0.8, 0.4], [0.2, 0.1, 0.3]], raf = 0, t = 30, prev = 0, scale = 1, slow = 0;
+  let cur2, cols = [[1, 0.4, 0.3], [1, 0.8, 0.4], [0.2, 0.1, 0.3]], raf = 0, t = 30, prev = 0;
+  const STEPS = [{ dpr: 2.5, scale: 1 }, { dpr: 2, scale: 0.8 }, { dpr: 1.75, scale: 0.65 }, { dpr: 1.5, scale: 0.5 }];
+  let step3 = 0, sum = 0, count = 0, calm = 0, wait = 6e3, settle = 0;
   if (!gl) return { ok: false, show() {
   }, tell() {
   }, stop() {
@@ -2946,12 +2957,12 @@ function createVisuals(canvas) {
     return progs[name] = { p: p2, u: Object.fromEntries(["R", "T", "A", "B", "C"].map((k) => [k, gl.getUniformLocation(p2, k)])) };
   }
   function draw() {
-    const k = Math.min(devicePixelRatio || 1, PS2.includes(cur2) ? 2.5 : 1.5) * scale, w = Math.max(2, canvas.clientWidth * k | 0), hh = Math.max(2, canvas.clientHeight * k | 0);
+    const k = Math.min(devicePixelRatio || 1, PS2.includes(cur2) ? STEPS[step3].dpr : 1.5) * (PS2.includes(cur2) ? 1 : STEPS[step3].scale), w = Math.max(2, canvas.clientWidth * k | 0), hh = Math.max(2, canvas.clientHeight * k | 0);
     if (canvas.width !== w || canvas.height !== hh) {
       canvas.width = w;
       canvas.height = hh;
     }
-    if (PS2.includes(cur2)) return (world ||= createPS2(gl)).draw(cur2, t, cols, w, hh, still2.matches ? { age: 9, spin: 0, ...info } : info);
+    if (PS2.includes(cur2)) return (world ||= createPS2(gl)).draw(cur2, t, cols, w, hh, still2.matches ? { age: 9, spin: 0, step: step3, ...info } : { step: step3, ...info });
     const { p: p2, u } = prog(cur2);
     for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
     gl.disable(gl.DEPTH_TEST);
@@ -2965,17 +2976,35 @@ function createVisuals(canvas) {
     ["A", "B", "C"].forEach((c, i) => gl.uniform3fv(u[c], cols[i]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
+  function pace(now, dt) {
+    if (now < settle || dt > 500) {
+      sum = count = calm = 0;
+      return;
+    }
+    sum += dt;
+    if (++count < 45) return;
+    const mean = sum / count;
+    sum = count = 0;
+    if (mean > 36 && step3 < STEPS.length - 1) {
+      step3++;
+      calm = 0;
+      wait = Math.min(wait * 2, 12e4);
+      settle = now + 800;
+    } else if (mean < 21 && step3) {
+      calm += mean * 45;
+      if (calm > wait) {
+        step3--;
+        calm = 0;
+        settle = now + 800;
+      }
+    } else calm = 0;
+  }
   function loop(now) {
     raf = requestAnimationFrame(loop);
     const dt = now - prev;
     prev = now;
     if (dt < 500) t += dt / 1e3;
-    if (dt > 34 && dt < 500) {
-      if (++slow > 40 && scale > 0.4) {
-        scale *= 0.75;
-        slow = 0;
-      }
-    } else if (slow) slow -= 0.5;
+    pace(now, dt);
     draw();
   }
   canvas.addEventListener("webglcontextlost", (e) => {
@@ -3001,11 +3030,13 @@ function createVisuals(canvas) {
       if (still2.matches) draw();
       else {
         prev = performance.now();
+        settle = prev + 4e3;
         raf = requestAnimationFrame(loop);
       }
     },
     // What the figure on the disc needs to know: artist, medium, label, mood, playing, key.
     tell(o) {
+      if (o.key != null && o.key !== info.key) settle = performance.now() + 4e3;
       info = { ...info, ...o };
     },
     stop() {

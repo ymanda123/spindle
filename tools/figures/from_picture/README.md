@@ -8,6 +8,7 @@ Michael Jackson and Lana Del Rey are made this way instead of with `make.py`. It
    - `shape.py 8 256 <id>_in.png:1234`, then `dec.py 384 <id>_1234`: the shape
    - `fit.py <id>`: the camera the picture was taken from
    - `paint.py <id>`, then copy `out/<id>_v*.png` to `out/lit/`; `delight.py <id>`; `paint.py <id>` again: the sides and back
+   - `up.py <id>` and `up.py out/<id>_v0.png` to `_v3.png`: sharper versions of the picture and views, with [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) weights at `w/esr/x4.pth` (needs `spandrel`)
    - `bake.py <id> lit`, `comp.py <id> lit`, `bake.py <id>`, `comp.py <id>`: the picture on the front, the painted views elsewhere, one sheet
    - `ship.py <id> ../../figures/<id>.bin`, then `index.py` one folder up
 4. `comp.py` has a few fixes that only apply to `mj` and `lana`.

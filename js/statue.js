@@ -61,7 +61,9 @@ export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX
     const dt = clamp(t - last, 0, .1); last = t;
     if (key !== info.key) { key = info.key; born = t; spin = 0; faced = null; } if (info.age != null) { born = t - info.age; if (faced == null) faced = 0; }
     const age = t - born, tip = ease((age - .35) / 1.5), ready = f && !body.failed ? !!body.data : !!info.cover, going = info.playing !== false;
-    speed += ((going ? age < 1.9 ? 3.4 : .85 : 0) - speed) * (1 - Math.exp(-dt * (going ? 2.4 : 3.2))); spin += speed * dt; if (faced == null && age > 1.55) faced = spin + speed * .5 + .15; if (info.spin != null) { spin = info.spin; faced = 0; }
+    // Up close the turn lingers on the face and passes quicker behind.
+    const turn = body?.data?.photo && faced != null ? .62 - .38 * Math.cos(spin - faced) : .85;
+    speed += ((going ? age < 1.9 ? 3.4 : turn : 0) - speed) * (1 - Math.exp(-dt * (going ? 2.4 : 3.2))); spin += speed * dt; if (faced == null && age > 1.55) faced = spin + speed * .5 + .15; if (info.spin != null) { spin = info.spin; faced = 0; }
     if (!ready) seen = t; else if (info.age != null || !seen) seen = t - 9;
     // It arrives as a hologram, turns solid from the feet up, and turns back when the song is about to end.
     if (info.left !== left) { left = info.left; told = t; } const rest = left == null ? 99 : left - (going ? t - told : 0), since = Math.min(age - 1.55, t - seen), ending = leaving != null || rest < 3.6;
@@ -71,8 +73,10 @@ export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX
     const beams = f?.beams || [sc(A, .8), sc(B, .8), sc(mixc(A, B, .5), .8)], haze = f ? sc(mixc(beams[0], beams[1], .4), .15) : sc(mixc(A, B, .25), .16);
     sky(haze, sc(haze, .16), sc(haze, .22), .5, t * .001);
     // A longer lens than the game worlds, so the figure keeps its proportions on a tall phone.
-    const wide = cx.asp > 1, eye = info.zoom ? [0, 1.75, 4.2] : [.5 * Math.sin(t * .13), lerp(1.6, 4.1, tip), lerp(9.6, wide ? 8.9 : 8.3, tip)];
-    begin({ eye, to: info.zoom ? [0, 1.05, 0] : [0, lerp(.75, wide ? 1.05 : .9, tip), 0], roll: 0, clip: info.zoom ? [1.5, 40] : [4, 40], tan: info.zoom ? .16 : wide ? .20 : .185, fog: sc(haze, .7), near: 12, far: 40, light: [.35, .75, .85], lc: [.92, .88, .84], amb: mixc([.44, .44, .5], sc(beams[0], .5), .22) });
+    // Once a figure made from a picture is solid the camera glides in close, so the face and hair fill the screen.
+    const wide = cx.asp > 1, near = info.zoom ?? (f && body.data?.photo ? H : 0), mix3 = (a, b) => a.map((v, i) => lerp(v, b[i], near));
+    const eye = mix3([.5 * Math.sin(t * .13), lerp(1.6, 4.1, tip), lerp(9.6, wide ? 8.9 : 8.3, tip)], [.12 * Math.sin(t * .13), 1.95, 6.2]);
+    begin({ eye, to: mix3([0, lerp(.75, wide ? 1.05 : .9, tip), 0], [0, wide ? 1.0 : 1.05, 0]), roll: 0, clip: [lerp(4, 3, near), 40], tan: lerp(wide ? .20 : .185, wide ? .215 : .125, near), fog: sc(haze, .7), near: 12, far: 40, light: [.35, .75, .85], lc: [.92, .88, .84], amb: mixc([.44, .44, .5], sc(beams[0], .5), .22) });
     // Room: soft party lights, turning beams, and a moon or mirrorball where it fits.
     const back_ = []; for (let i = 0; i < 16; i++) { const c = beams[i % 3]; back_.push([(hash(i) - .5) * 15 + Math.sin(t * .17 + i) * .8, hash(i + 40) * 9 - 2.6 + Math.cos(t * .13 + i * 2) * .5, -7 - hash(i + 80) * 5, 1 + hash(i + 20) * 1.7, c, .13 + .08 * Math.sin(t * .6 + i * 1.7)]); }
     if (f?.moon) { put(bits.moon, chain(at(-2.7, 4.3, -9, 2.2), RY(t * .04)), { tex: 'cloth', tint: MOON }); back_.push([-2.7, 4.3, -8.8, 4.6, MOON, .3]); } glow(back_);
@@ -98,7 +102,7 @@ export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX
       if (f && body.data) {
         const F = chain(at(0, y, 0), RY(faced - spin), at(0, 0, 0, 2.45)), holo = mixc([.22, .80, 1], beams[0], .22);
         if (H < 1) glow([[0, y + .1, 0, 2.1, holo, .5 * (1 - H) * shown], [0, y + 1, 0, 2.6, holo, .16 * (1 - H) * shown]]);
-        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, t, under });
+        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, t, step: info.step, under });
         if (H < 1) put(bits.beam, chain(at(0, y, 0, 1.35, .2, 1.35), RX(Math.PI)), { alpha: .6 * (1 - H) * shown, add: 1, tint: holo });
       } else {
         const C = chain(S, RY(faced || 0), at(0, .012, 0, up));

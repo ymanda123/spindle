@@ -57,7 +57,10 @@ for(int i=0;i<14;i++){float k=float(i);vec2 p=vec2(mod(h1(k)*3.+T*.02*(1.+h1(k*3
 export function createVisuals(canvas) {
   const how = { antialias: false, alpha: false }, gl = canvas.getContext('webgl2', how) || canvas.getContext('webgl', how);
   const progs = {}, still = matchMedia('(prefers-reduced-motion: reduce)');
-  let cur, cols = [[1, .4, .3], [1, .8, .4], [.2, .1, .3]], raf = 0, t = 30, prev = 0, scale = 1, slow = 0;
+  let cur, cols = [[1, .4, .3], [1, .8, .4], [.2, .1, .3]], raf = 0, t = 30, prev = 0;
+  // How much a slow phone gives up, step by step. The disc scene stays sharp and gives up shadows and mirroring first.
+  const STEPS = [{ dpr: 2.5, scale: 1 }, { dpr: 2, scale: .8 }, { dpr: 1.75, scale: .65 }, { dpr: 1.5, scale: .5 }];
+  let step = 0, sum = 0, count = 0, calm = 0, wait = 6000, settle = 0;
   if (!gl) return { ok: false, show() {}, tell() {}, stop() {}, frame() {} };
   let tri, world, info = {};
   const setup = () => { world = null; tri = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tri); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); };
@@ -74,9 +77,9 @@ export function createVisuals(canvas) {
     return progs[name] = { p, u: Object.fromEntries(['R', 'T', 'A', 'B', 'C'].map(k => [k, gl.getUniformLocation(p, k)])) };
   }
   function draw() {
-    const k = Math.min(devicePixelRatio || 1, PS2.includes(cur) ? 2.5 : 1.5) * scale, w = Math.max(2, canvas.clientWidth * k | 0), hh = Math.max(2, canvas.clientHeight * k | 0);
+    const k = Math.min(devicePixelRatio || 1, PS2.includes(cur) ? STEPS[step].dpr : 1.5) * (PS2.includes(cur) ? 1 : STEPS[step].scale), w = Math.max(2, canvas.clientWidth * k | 0), hh = Math.max(2, canvas.clientHeight * k | 0);
     if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; }
-    if (PS2.includes(cur)) return (world ||= createPS2(gl)).draw(cur, t, cols, w, hh, still.matches ? { age: 9, spin: 0, ...info } : info);
+    if (PS2.includes(cur)) return (world ||= createPS2(gl)).draw(cur, t, cols, w, hh, still.matches ? { age: 9, spin: 0, step, ...info } : { step, ...info });
     const { p, u } = prog(cur);
     for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
     gl.disable(gl.DEPTH_TEST); gl.bindBuffer(gl.ARRAY_BUFFER, tri); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -85,12 +88,19 @@ export function createVisuals(canvas) {
     ['A', 'B', 'C'].forEach((c, i) => gl.uniform3fv(u[c], cols[i]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
+  // Judge the speed over a second or so, never while a song is still loading, and step back up when there is room.
+  function pace(now, dt) {
+    if (now < settle || dt > 500) { sum = count = calm = 0; return; }
+    sum += dt; if (++count < 45) return;
+    const mean = sum / count; sum = count = 0;
+    if (mean > 36 && step < STEPS.length - 1) { step++; calm = 0; wait = Math.min(wait * 2, 120000); settle = now + 800; }
+    else if (mean < 21 && step) { calm += mean * 45; if (calm > wait) { step--; calm = 0; settle = now + 800; } } else calm = 0;
+  }
   function loop(now) {
     raf = requestAnimationFrame(loop);
     const dt = now - prev; prev = now;
     if (dt < 500) t += dt / 1000;
-    // Drop resolution on phones that can't keep up.
-    if (dt > 34 && dt < 500) { if (++slow > 40 && scale > .4) { scale *= .75; slow = 0; } } else if (slow) slow -= .5;
+    pace(now, dt);
     draw();
   }
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; });
@@ -106,10 +116,10 @@ export function createVisuals(canvas) {
       cur = S[name] || PS2.includes(name) ? name : 'aurora';
       if (rgb) cols = rgb.map(c => c.map(v => v / 255));
       cancelAnimationFrame(raf); raf = 0;
-      if (still.matches) draw(); else { prev = performance.now(); raf = requestAnimationFrame(loop); }
+      if (still.matches) draw(); else { prev = performance.now(); settle = prev + 4000; raf = requestAnimationFrame(loop); }
     },
     // What the figure on the disc needs to know: artist, medium, label, mood, playing, key.
-    tell(o) { info = { ...info, ...o }; },
+    tell(o) { if (o.key != null && o.key !== info.key) settle = performance.now() + 4000; info = { ...info, ...o }; },
     stop() { cancelAnimationFrame(raf); raf = 0; },
     frame(name, rgb, time) { this.stop(); cur = name; cols = rgb.map(c => c.map(v => v / 255)); t = time; draw(); },
   };
