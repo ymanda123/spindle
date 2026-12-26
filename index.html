@@ -1397,7 +1397,6 @@ function loadFigure(f) {
         return a;
       };
       const d = { n, m, big, p: take(Int16Array, n * 3), nor: take(Int8Array, n * 4), uv: take(Uint16Array, n * 2), ao: take(Uint8Array, n), idx: take(big ? Uint32Array : Uint16Array, m) };
-      d.photo = d.nor[3] < -60;
       const im = new Image();
       im.src = URL.createObjectURL(new Blob([new Uint8Array(buf, at2)], { type: "image/webp" }));
       await new Promise((ok, no) => {
@@ -1458,7 +1457,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i)
 float ggx(vec3 n,vec3 v,vec3 l,float r){vec3 h=normalize(v+l);float a=r*r,nh=max(dot(n,h),0.),nl=max(dot(n,l),0.),nv=max(dot(n,v),.05),d=nh*nh*(a*a-1.)+1.,k=(r+1.)*(r+1.)/8.;return min(a*a/(3.1416*d*d)*nl/(4.*(nl*(1.-k)+k)*(nv*(1.-k)+k)),8.);}
 vec3 room(vec3 d,float r){float w=.08+r*.9;vec3 c=mix(G*.10,vec3(.05,.05,.065),smoothstep(-.4,.5,d.y));c+=vec3(1.,.95,.88)*1.5*smoothstep(.80-w,.80+w*.35,dot(d,L))/(1.+r*3.);
 c+=CA*.9*smoothstep(.72-w,.74+w*.4,dot(d,normalize(vec3(-.85,.3,-.4))))/(1.+r*2.);return c+CB*.9*smoothstep(.72-w,.74+w*.4,dot(d,normalize(vec3(.88,.32,-.35))))/(1.+r*2.);}
-void main(){vec4 t=TEX(X,U);if(t.a<(H<1.?.42:.12))discard;vec3 v=normalize(E-P),n=normalize(N);if(dot(n,v)<0.)n-=2.*dot(n,v)*v;
+void main(){vec4 t=TEX(X,U,-.7);if(t.a<(H<1.?.42:.12))discard;vec3 v=normalize(E-P),n=normalize(N);if(dot(n,v)<0.)n-=2.*dot(n,v)*v;
 if(R>0.){float k=(E.y-R+1.)/(E.y-P.y);vec3 q=E+(P-E)*k;if(length(q.xz)>1.84)discard;}
 float m=abs(A.y),ph=step(A.y,-.45),sk=step(A.y,-.05)*(1.-ph),me=step(.93,m),ey=step(.87,m)*step(m,.92);float lum=dot(t.rgb,vec3(.3,.6,.1));
 float hh=lum*mix(.010,.0025,sk);vec3 dx=dFdx(P),dy=dFdy(P);vec3 c1=cross(dy,n),c2=cross(n,dx);float dt=dot(dx,c1);
@@ -1588,7 +1587,7 @@ function figureRenderer(gl, scene) {
       gl.uniform3f(u.CB, ...o.b);
       gl.uniform3f(u.G, ...o.floor);
       gl.uniform3f(u.HC, ...o.holo);
-      gl.uniform4f(u.B, o.y, 2.3, 0, 0);
+      gl.uniform4f(u.B, o.y, o.tall, 0, 0);
       gl.uniform1f(u.H, o.solid);
       gl.uniform1f(u.F, o.fade);
       gl.uniform1f(u.T, o.t);
@@ -1750,6 +1749,7 @@ for(int i=0;i<22;i++){float k=float(i);vec2 p=vec2(mod(h1(k*3.3)*1.4+T*.012*(1.+
 };
 
 // js/statue.js
+var SIZE = 1.6;
 var lerp = (a, b, k) => a + (b - a) * k;
 var clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 var bell = (v, w) => Math.exp(-(v / w) * (v / w));
@@ -1945,8 +1945,7 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
       if (faced == null) faced = 0;
     }
     const age = t - born, tip = ease((age - 0.35) / 1.5), ready = f && !body.failed ? !!body.data : !!info.cover, going = info.playing !== false;
-    const turn = body?.data?.photo && faced != null ? 0.62 - 0.38 * Math.cos(spin - faced) : 0.85;
-    speed += ((going ? age < 1.9 ? 3.4 : turn : 0) - speed) * (1 - Math.exp(-dt * (going ? 2.4 : 3.2)));
+    speed += ((going ? age < 1.9 ? 3.4 : 0.85 : 0) - speed) * (1 - Math.exp(-dt * (going ? 2.4 : 3.2)));
     spin += speed * dt;
     if (faced == null && age > 1.55) faced = spin + speed * 0.5 + 0.15;
     if (info.spin != null) {
@@ -1971,9 +1970,8 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
     const up = back(shown), H = ease(solid);
     const beams = f?.beams || [sc(A, 0.8), sc(B, 0.8), sc(mixc(A, B, 0.5), 0.8)], haze = f ? sc(mixc(beams[0], beams[1], 0.4), 0.15) : sc(mixc(A, B, 0.25), 0.16);
     sky(haze, sc(haze, 0.16), sc(haze, 0.22), 0.5, t * 1e-3);
-    const wide = cx.asp > 1, near = info.zoom ?? (f && body.data?.photo ? H : 0), mix3 = (a, b) => a.map((v, i) => lerp(v, b[i], near));
-    const eye = mix3([0.5 * Math.sin(t * 0.13), lerp(1.6, 4.1, tip), lerp(9.6, wide ? 8.9 : 8.3, tip)], [0.12 * Math.sin(t * 0.13), 1.95, 6.2]);
-    begin({ eye, to: mix3([0, lerp(0.75, wide ? 1.05 : 0.9, tip), 0], [0, wide ? 1 : 1.05, 0]), roll: 0, clip: [lerp(4, 3, near), 40], tan: lerp(wide ? 0.2 : 0.185, wide ? 0.215 : 0.125, near), fog: sc(haze, 0.7), near: 12, far: 40, light: [0.35, 0.75, 0.85], lc: [0.92, 0.88, 0.84], amb: mixc([0.44, 0.44, 0.5], sc(beams[0], 0.5), 0.22) });
+    const wide = cx.asp > 1, eye = [0.3 * Math.sin(t * 0.13), lerp(1.6, 4.3, tip), lerp(9.6, 8.9, tip)];
+    begin({ eye, to: [0, lerp(0.75, wide ? 0.5 : 0.45, tip), 0], roll: 0, clip: [4, 40], tan: lerp(0.2, wide ? 0.18 : 0.215, tip), fog: sc(haze, 0.7), near: 12, far: 40, light: [0.35, 0.75, 0.85], lc: [0.92, 0.88, 0.84], amb: mixc([0.44, 0.44, 0.5], sc(beams[0], 0.5), 0.22) });
     const back_ = [];
     for (let i = 0; i < 16; i++) {
       const c = beams[i % 3];
@@ -2027,14 +2025,15 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
       put(disc.pin, S3, { shine: 0.6 });
     }
     put(dvd2 ? disc.shineD : disc.shineV, chain2(D, at2(0, lerp(0.045, 9e-3, tip), 0)), { alpha: dvd2 ? 0.8 : 0.7, add: 1 });
+    put(dvd2 ? disc.shineD : disc.shineV, chain2(S3, at2(0, lerp(0.047, 0.011, tip), 0)), { alpha: dvd2 ? 0.45 : 0.4, add: 1 });
     const under = () => put(dvd2 ? disc.dvd : disc.vinyl, S3);
     if (shown > 0.01) {
       const y = lerp(0.55, 0, tip) + float + 4e-3;
       if (f && body.data) {
-        const F = chain2(at2(0, y, 0), RY2(faced - spin), at2(0, 0, 0, 2.45)), holo = mixc([0.22, 0.8, 1], beams[0], 0.22);
-        if (H < 1) glow([[0, y + 0.1, 0, 2.1, holo, 0.5 * (1 - H) * shown], [0, y + 1, 0, 2.6, holo, 0.16 * (1 - H) * shown]]);
-        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, t, step: info.step, under });
-        if (H < 1) put(bits.beam, chain2(at2(0, y, 0, 1.35, 0.2, 1.35), RX2(Math.PI)), { alpha: 0.6 * (1 - H) * shown, add: 1, tint: holo });
+        const F = chain2(at2(0, y, 0), RY2(faced - spin), at2(0, 0, 0, SIZE)), holo = mixc([0.22, 0.8, 1], beams[0], 0.22);
+        if (H < 1) glow([[0, y + 0.1, 0, 1.4, holo, 0.5 * (1 - H) * shown], [0, y + 0.65, 0, 1.7, holo, 0.16 * (1 - H) * shown]]);
+        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, tall: SIZE * 0.94, t, step: info.step, under });
+        if (H < 1) put(bits.beam, chain2(at2(0, y, 0, 0.9, 0.13, 0.9), RX2(Math.PI)), { alpha: 0.6 * (1 - H) * shown, add: 1, tint: holo });
       } else {
         const C = chain2(S3, RY2(faced || 0), at2(0, 0.012, 0, up));
         put(disc.sleeve, C, { shine: 0.12 });
@@ -2927,7 +2926,7 @@ function createVisuals(canvas) {
   const how = { antialias: false, alpha: false }, gl = canvas.getContext("webgl2", how) || canvas.getContext("webgl", how);
   const progs = {}, still2 = matchMedia("(prefers-reduced-motion: reduce)");
   let cur2, cols = [[1, 0.4, 0.3], [1, 0.8, 0.4], [0.2, 0.1, 0.3]], raf = 0, t = 30, prev = 0;
-  const STEPS = [{ dpr: 2.5, scale: 1 }, { dpr: 2, scale: 0.8 }, { dpr: 1.75, scale: 0.65 }, { dpr: 1.5, scale: 0.5 }];
+  const STEPS = [{ dpr: 3, scale: 1 }, { dpr: 2.5, scale: 0.8 }, { dpr: 2, scale: 0.65 }, { dpr: 2, scale: 0.5 }];
   let step3 = 0, sum = 0, count = 0, calm = 0, wait = 6e3, settle = 0;
   if (!gl) return { ok: false, show() {
   }, tell() {

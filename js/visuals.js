@@ -59,7 +59,7 @@ export function createVisuals(canvas) {
   const progs = {}, still = matchMedia('(prefers-reduced-motion: reduce)');
   let cur, cols = [[1, .4, .3], [1, .8, .4], [.2, .1, .3]], raf = 0, t = 30, prev = 0;
   // How much a slow phone gives up, step by step. The disc scene stays sharp and gives up shadows and mirroring first.
-  const STEPS = [{ dpr: 2.5, scale: 1 }, { dpr: 2, scale: .8 }, { dpr: 1.75, scale: .65 }, { dpr: 1.5, scale: .5 }];
+  const STEPS = [{ dpr: 3, scale: 1 }, { dpr: 2.5, scale: .8 }, { dpr: 2, scale: .65 }, { dpr: 2, scale: .5 }];
   let step = 0, sum = 0, count = 0, calm = 0, wait = 6000, settle = 0;
   if (!gl) return { ok: false, show() {}, tell() {}, stop() {}, frame() {} };
   let tri, world, info = {};

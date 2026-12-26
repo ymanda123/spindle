@@ -1,6 +1,7 @@
 // The song's record or DVD, tipped flat and turning, with the artist's figure sitting on it.
 // An artist without a figure gets the song's cover standing on the disc instead.
 import { FIGURES, figureFor, loadFigure } from './figure.js';
+const SIZE = 1.6; // how large the figure is on the disc
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), bell = (v, w) => Math.exp(-(v / w) * (v / w));
 const ease = k => (k = clamp(k), k * k * (3 - 2 * k)), back = k => (k = clamp(k) - 1, 1 + 2.4 * k * k * k + 1.4 * k * k);
 const LIGHT = (v => v.map(a => a / Math.hypot(...v)))([.52, .80, .72]);
@@ -61,9 +62,7 @@ export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX
     const dt = clamp(t - last, 0, .1); last = t;
     if (key !== info.key) { key = info.key; born = t; spin = 0; faced = null; } if (info.age != null) { born = t - info.age; if (faced == null) faced = 0; }
     const age = t - born, tip = ease((age - .35) / 1.5), ready = f && !body.failed ? !!body.data : !!info.cover, going = info.playing !== false;
-    // Up close the turn lingers on the face and passes quicker behind.
-    const turn = body?.data?.photo && faced != null ? .62 - .38 * Math.cos(spin - faced) : .85;
-    speed += ((going ? age < 1.9 ? 3.4 : turn : 0) - speed) * (1 - Math.exp(-dt * (going ? 2.4 : 3.2))); spin += speed * dt; if (faced == null && age > 1.55) faced = spin + speed * .5 + .15; if (info.spin != null) { spin = info.spin; faced = 0; }
+    speed += ((going ? age < 1.9 ? 3.4 : .85 : 0) - speed) * (1 - Math.exp(-dt * (going ? 2.4 : 3.2))); spin += speed * dt; if (faced == null && age > 1.55) faced = spin + speed * .5 + .15; if (info.spin != null) { spin = info.spin; faced = 0; }
     if (!ready) seen = t; else if (info.age != null || !seen) seen = t - 9;
     // It arrives as a hologram, turns solid from the feet up, and turns back when the song is about to end.
     if (info.left !== left) { left = info.left; told = t; } const rest = left == null ? 99 : left - (going ? t - told : 0), since = Math.min(age - 1.55, t - seen), ending = leaving != null || rest < 3.6;
@@ -73,10 +72,9 @@ export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX
     const beams = f?.beams || [sc(A, .8), sc(B, .8), sc(mixc(A, B, .5), .8)], haze = f ? sc(mixc(beams[0], beams[1], .4), .15) : sc(mixc(A, B, .25), .16);
     sky(haze, sc(haze, .16), sc(haze, .22), .5, t * .001);
     // A longer lens than the game worlds, so the figure keeps its proportions on a tall phone.
-    // Once a figure made from a picture is solid the camera glides in close, so the face and hair fill the screen.
-    const wide = cx.asp > 1, near = info.zoom ?? (f && body.data?.photo ? H : 0), mix3 = (a, b) => a.map((v, i) => lerp(v, b[i], near));
-    const eye = mix3([.5 * Math.sin(t * .13), lerp(1.6, 4.1, tip), lerp(9.6, wide ? 8.9 : 8.3, tip)], [.12 * Math.sin(t * .13), 1.95, 6.2]);
-    begin({ eye, to: mix3([0, lerp(.75, wide ? 1.05 : .9, tip), 0], [0, wide ? 1.0 : 1.05, 0]), roll: 0, clip: [lerp(4, 3, near), 40], tan: lerp(wide ? .20 : .185, wide ? .215 : .125, near), fog: sc(haze, .7), near: 12, far: 40, light: [.35, .75, .85], lc: [.92, .88, .84], amb: mixc([.44, .44, .5], sc(beams[0], .5), .22) });
+    // The whole disc stays in view, with the figure small on it like a statue.
+    const wide = cx.asp > 1, eye = [.3 * Math.sin(t * .13), lerp(1.6, 4.3, tip), lerp(9.6, 8.9, tip)];
+    begin({ eye, to: [0, lerp(.75, wide ? .5 : .45, tip), 0], roll: 0, clip: [4, 40], tan: lerp(.2, wide ? .18 : .215, tip), fog: sc(haze, .7), near: 12, far: 40, light: [.35, .75, .85], lc: [.92, .88, .84], amb: mixc([.44, .44, .5], sc(beams[0], .5), .22) });
     // Room: soft party lights, turning beams, and a moon or mirrorball where it fits.
     const back_ = []; for (let i = 0; i < 16; i++) { const c = beams[i % 3]; back_.push([(hash(i) - .5) * 15 + Math.sin(t * .17 + i) * .8, hash(i + 40) * 9 - 2.6 + Math.cos(t * .13 + i * 2) * .5, -7 - hash(i + 80) * 5, 1 + hash(i + 20) * 1.7, c, .13 + .08 * Math.sin(t * .6 + i * 1.7)]); }
     if (f?.moon) { put(bits.moon, chain(at(-2.7, 4.3, -9, 2.2), RY(t * .04)), { tex: 'cloth', tint: MOON }); back_.push([-2.7, 4.3, -8.8, 4.6, MOON, .3]); } glow(back_);
@@ -96,14 +94,16 @@ export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX
     glow([[0, -.35, 0, 3.1, beams[0], .16]]);
     if (dvd) { put(disc.dvd, S, { tex: 'white', shine: .4 }); put(disc.hub, chain(S, at(0, .001, 0)), { alpha: .5, shine: .4 }); } else { put(disc.vinyl, S, { tex: 'groove', shine: .13 }); put(disc.label, chain(S, at(0, lerp(.03, .006, tip), 0)), { tex: info.label || 'white' }); put(disc.pin, S, { shine: .6 }); }
     put(dvd ? disc.shineD : disc.shineV, chain(D, at(0, lerp(.045, .009, tip), 0)), { alpha: dvd ? .8 : .7, add: 1 });
+    // A fainter gleam that is part of the disc itself, so you can see it turn under the figure.
+    put(dvd ? disc.shineD : disc.shineV, chain(S, at(0, lerp(.047, .011, tip), 0)), { alpha: dvd ? .45 : .4, add: 1 });
     const under = () => put(dvd ? disc.dvd : disc.vinyl, S);
     if (shown > .01) {
       const y = lerp(.55, 0, tip) + float + .004;
       if (f && body.data) {
-        const F = chain(at(0, y, 0), RY(faced - spin), at(0, 0, 0, 2.45)), holo = mixc([.22, .80, 1], beams[0], .22);
-        if (H < 1) glow([[0, y + .1, 0, 2.1, holo, .5 * (1 - H) * shown], [0, y + 1, 0, 2.6, holo, .16 * (1 - H) * shown]]);
-        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, t, step: info.step, under });
-        if (H < 1) put(bits.beam, chain(at(0, y, 0, 1.35, .2, 1.35), RX(Math.PI)), { alpha: .6 * (1 - H) * shown, add: 1, tint: holo });
+        const F = chain(at(0, y, 0), RY(faced - spin), at(0, 0, 0, SIZE)), holo = mixc([.22, .80, 1], beams[0], .22);
+        if (H < 1) glow([[0, y + .1, 0, 1.4, holo, .5 * (1 - H) * shown], [0, y + .65, 0, 1.7, holo, .16 * (1 - H) * shown]]);
+        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, tall: SIZE * .94, t, step: info.step, under });
+        if (H < 1) put(bits.beam, chain(at(0, y, 0, .9, .13, .9), RX(Math.PI)), { alpha: .6 * (1 - H) * shown, add: 1, tint: holo });
       } else {
         const C = chain(S, RY(faced || 0), at(0, .012, 0, up));
         put(disc.sleeve, C, { shine: .12 }); if (info.cover) put(disc.front, C, { tex: info.cover, flat: true }); if (info.cover) put(disc.front, chain(C, RY(Math.PI)), { tex: info.cover, flat: true });
