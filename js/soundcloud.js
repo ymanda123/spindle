@@ -39,62 +39,74 @@ function toTrack(s, n, set) {
     art: art.startsWith('https://') ? art : '', genre: s.genre || '', link: /^https:\/\/soundcloud\.com\//.test(s.permalink_url || '') ? s.permalink_url : 'https://soundcloud.com', set, n,
   };
 }
-// Wraps another player and takes over for SoundCloud songs.
-export function createSoundCloudEngine(host, { onState, onProblem }, base) {
-  let w, frame, on = false, loaded = '', list = [], i = 0, last = { paused: true, pos: 0, dur: 0, at: Date.now() }, nudge;
-  const cur = () => list[i];
+// Wraps another player and takes over for SoundCloud songs. There are two SoundCloud players, so a new link
+// can be looked through while a song from another one keeps playing.
+export function createSoundCloudEngine(host, { onState, onProblem, onEnded }, base) {
+  const decks = []; let act = null, on = false, t = null, at0 = 0, last = { paused: true, pos: 0, dur: 0, at: Date.now() }, nudge;
   const here = () => Math.min(last.dur || Infinity, last.pos + (last.paused ? 0 : Date.now() - last.at));
-  const tell = x => { last = { ...last, pos: here(), ...x, at: Date.now() }; if (on && cur()) onState({ uris: [cur().uri], name: cur().title, paused: last.paused, pos: last.pos, dur: last.dur }); };
-  const ask = f => new Promise(r => { const t = setTimeout(() => r(null), 5000); w[f](v => { clearTimeout(t); r(v); }); });
-  async function widget(url) {
+  const tell = x => { last = { ...last, pos: here(), ...x, at: Date.now() }; if (on && t) onState({ uris: [t.uri], name: t.title, track: t, paused: last.paused, pos: last.pos, dur: last.dur }); };
+  const ask = (d, f) => new Promise(r => { const c = setTimeout(() => r(null), 5000); d.w[f](v => { clearTimeout(c); r(v); }); });
+  const use = d => { act = d; decks.forEach(x => { x.frame.classList.toggle('off', x !== d); }); };
+  async function fill(d, url) {
     const opts = { auto_play: false, show_artwork: true, show_user: true, hide_related: true, show_comments: false, show_reposts: false, show_teaser: false, visual: false, buying: false, sharing: false, download: false, color: '5a1622' };
     if (!window.SC?.Widget) await script('https://w.soundcloud.com/player/api.js');
-    const target = await expand(url);
+    const target = await expand(url); d.loaded = '';
     await new Promise((ok, no) => {
-      const t = setTimeout(() => no(new Error('SoundCloud took too long. Try that link again.')), 15000), done = () => { clearTimeout(t); ok(); };
-      if (w) return w.load(target, { ...opts, callback: done });
-      frame = document.createElement('iframe'); frame.allow = 'autoplay; encrypted-media'; frame.title = 'SoundCloud player';
-      frame.src = 'https://w.soundcloud.com/player/?' + new URLSearchParams({ url: target, ...opts }); host.append(frame);
-      w = window.SC.Widget(frame); const E = window.SC.Widget.Events;
+      const c = setTimeout(() => no(new Error('SoundCloud took too long. Try that link again.')), 15000), done = () => { clearTimeout(c); ok(); };
+      if (d.w) return d.w.load(target, { ...opts, callback: done });
+      const frame = d.frame = document.createElement('iframe'); frame.allow = 'autoplay; encrypted-media'; frame.title = 'SoundCloud player';
+      frame.src = 'https://w.soundcloud.com/player/?' + new URLSearchParams({ url: target, ...opts }); host.append(frame); decks.push(d);
+      const w = d.w = window.SC.Widget(frame), E = window.SC.Widget.Events, live = () => on && act === d;
       w.bind(E.READY, done);
       w.bind(E.PLAY, async () => {
-        clearTimeout(nudge); if (!on) return;
-        const [n, s, d] = await Promise.all([ask('getCurrentSoundIndex'), ask('getCurrentSound'), ask('getDuration')]);
-        if (n != null && list[n]) i = n;
-        if (s?.title && cur()) Object.assign(cur(), toTrack(s, i, cur().set));
-        tell({ paused: false, dur: d || cur()?.dur || 0 });
+        if (!live()) return w.pause(); // It moves on to its own next song by itself.
+        clearTimeout(nudge);
+        const [n, s, len] = await Promise.all([ask(d, 'getCurrentSoundIndex'), ask(d, 'getCurrentSound'), ask(d, 'getDuration')]);
+        if (!live()) return;
+        if (n != null && d.count > 1 && n !== t.n) {
+          if (Date.now() - at0 < 2500) return w.skip(t.n); // Its own step got in after ours.
+          t = toTrack(s || {}, n, d.loaded); // Someone picked another song in SoundCloud's own player.
+        } else if (s?.title) Object.assign(t, toTrack(s, t.n, t.set));
+        tell({ paused: false, dur: len || t.dur || 0 });
       });
-      w.bind(E.PAUSE, () => tell({ paused: true }));
-      w.bind(E.PLAY_PROGRESS, e => { last = { ...last, paused: false, pos: e.currentPosition, at: Date.now() }; });
-      w.bind(E.ERROR, () => { if (on) onProblem('SoundCloud won’t let that song play here. Try another one.', 'song'); });
+      w.bind(E.PAUSE, () => { if (live()) tell({ paused: true }); });
+      w.bind(E.PLAY_PROGRESS, e => { if (live()) last = { ...last, paused: false, pos: e.currentPosition, at: Date.now() }; });
+      w.bind(E.FINISH, () => { if (live()) onEnded(); });
+      w.bind(E.ERROR, () => { if (live()) onProblem('SoundCloud won’t let that song play here.', 'song'); });
     });
-    loaded = url;
+    d.loaded = url;
   }
+  const spare = () => decks.find(d => d !== act) || {};
   return {
     async open(url) {
-      if (on) { w?.pause(); on = false; }
-      await widget(url);
-      let s = await ask('getSounds');
-      if (s?.some(x => !x.title)) { await new Promise(r => setTimeout(r, 1200)); s = await ask('getSounds') || s; }
-      if (!s?.length) { loaded = ''; throw new Error(url.startsWith('https://on.') ? 'That short link didn’t open. Open the song at soundcloud.com in your browser and copy the address from there.' : 'Nothing playable was found at that link. It may be private.'); }
+      let d = decks.find(x => x.loaded === url);
+      if (!d) { d = on || !act ? spare() : act; await fill(d, url); if (!act) use(d); else d.frame.classList.toggle('off', d !== act); }
+      let s = await ask(d, 'getSounds');
+      if (s?.some(x => !x.title)) { await new Promise(r => setTimeout(r, 1200)); s = await ask(d, 'getSounds') || s; }
+      if (!s?.length) { d.loaded = ''; throw new Error(url.startsWith('https://on.') ? 'That short link didn’t open. Open the song at soundcloud.com in your browser and copy the address from there.' : 'Nothing playable was found at that link. It may be private.'); }
+      d.count = s.length;
       const tracks = s.map((x, n) => toTrack(x, n, url)), one = tracks.length === 1;
       remember(url, one ? tracks[0].title : /\/sets\//.test(url) ? `${tracks[0].artist} playlist` : tracks[0].artist);
       return { tracks, next: null };
     },
     unlock() { if (!on) base.unlock(); },
     async play(l, k, p = 0) {
-      if (!l[k].sc) { if (on) w?.pause(); on = false; return base.play(l, k, p); }
-      base.pause(); on = true; list = l; i = k; last = { paused: true, pos: 0, dur: l[k].dur, at: Date.now() };
-      if (loaded !== l[k].set) await widget(l[k].set);
-      if (l.length > 1) w.skip(l[k].n); else if (!p) w.seekTo(0);
-      w.play();
+      const next = l[k];
+      if (!next.sc) { if (on) { on = false; act?.w.pause(); } clearTimeout(nudge); return base.play(l, k, p); }
+      base.pause(); on = true; t = next; last = { paused: true, pos: p, dur: t.dur, at: Date.now() };
+      let d = decks.find(x => x.loaded === t.set);
+      if (d !== act) act?.w.pause();
+      if (!d) { d = spare(); await fill(d, t.set); d.count = (await ask(d, 'getSounds'))?.length || 1; if (t !== next || !on) return; }
+      use(d); at0 = Date.now();
+      if (d.count > 1) d.w.skip(t.n); else if (!p) d.w.seekTo(0);
+      d.w.play(); if (p) d.w.seekTo(p);
       clearTimeout(nudge); nudge = setTimeout(() => { if (on && last.paused) onProblem('Tap the play button on the SoundCloud player below to start the sound.', 'gesture'); }, 2500);
     },
-    async pause() { if (on) { clearTimeout(nudge); w?.pause(); tell({ paused: true }); } else return base.pause(); },
-    async resume() { if (on) w.play(); else return base.resume(); },
-    async seek(ms) { if (on) { w.seekTo(ms); tell({ pos: ms }); } else return base.seek(ms); },
+    async pause() { if (on) { clearTimeout(nudge); act?.w.pause(); tell({ paused: true }); } else return base.pause(); },
+    async resume() { if (on) act?.w.play(); else return base.resume(); },
+    async seek(ms) { if (on) { act?.w.seekTo(ms); tell({ pos: ms }); } else return base.seek(ms); },
     position: () => on ? here() : base.position(),
     get state() { return on ? last : base.state; },
-    destroy() { clearTimeout(nudge); if (on) w?.pause(); on = false; base.destroy(); },
+    destroy() { clearTimeout(nudge); if (on) act?.w.pause(); on = false; base.destroy(); decks.forEach(d => d.frame.remove()); },
   };
 }

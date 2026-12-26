@@ -34,3 +34,7 @@ Paste a link to a song, playlist or profile and it plays through SoundCloud's ow
 `figures/` holds one file per artist, loaded only when needed. Michael Jackson and Lana Del Rey are 3D models made from a picture (`tools/figures/from_picture/`); the rest are built figures, not exact likenesses. `js/figure.js` loads and draws them, `js/figures.js` lists them, and `tools/figures/` makes them: add an artist to `artists.py`, then run `python make.py <id>` and `python index.py` (needs `bpy`, `numpy`, `scipy`, `pillow`, and `AVATAR_ASSETS` pointing at the VRM Avatar Maker's `web/assets/`).
 
 Base body, garments and textures: [MakeHuman](http://www.makehumancommunity.org/) (CC0), as packaged by [VRM Avatar Maker](https://github.com/ffunch/vrm-avatar-maker) (MIT). The face shapes in `tools/figures/targets/` are MakeHuman's own (CC0).
+
+## Queue and background play
+
+`js/main.js` owns the queue (`S.queue`, `S.idx`); players only play what they're handed and call `onEnded` when a song finishes. Closing the full-screen view leaves the song on, with a small player under the collection. Spotify gets up to 10 songs before and 40 from the current one, so its own lock screen buttons work, and is handed the new order after a change. On iPhones the Free songs player loops the song and treats the jump back to the start as its end, because iOS won't start another song once one has fully ended with the phone locked.

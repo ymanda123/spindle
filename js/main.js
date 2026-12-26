@@ -23,7 +23,7 @@ const press = (box, attr, v) => box.querySelectorAll('button').forEach(b => b.se
 
 const S = {
   engine: null, live: false, comp: false, follow: false, list: [], next: null, tab: 'demo', playlists: [],
-  queue: [], idx: -1, want: store.get('spindle.view') === 'disc' ? 'disc' : 'visuals', view: 'disc',
+  queue: [], idx: -1, started: false, at: 0, added: 0, more: null, only: false, expect: 0, fails: 0, want: store.get('spindle.view') === 'disc' ? 'disc' : 'visuals', view: 'disc',
   medium: store.get('spindle.medium') || 'vinyl', turn: 0, pal: null, scene: 'aurora',
 };
 const cur = () => S.queue[S.idx];
@@ -46,6 +46,7 @@ function card(t, i) {
     el('span', { className: 'disc' }), el('span', { className: 'sleeve' }, ...(t.art ? [el('img', { src: t.art, alt: '', loading: 'lazy', onerror: e => e.target.remove() })] : [])));
   pick.onclick = () => playAt(S.list, i, pick.querySelector('.disc'));
   const info = el('div', { className: 't' }, el('div', {}, el('b', { textContent: t.title }), el('span', { textContent: t.artist })));
+  if (!t.comp) info.append(el('button', { className: 'add', ariaLabel: `Add ${t.title} to the queue`, onclick: () => enqueue(t) }, icon('plus')));
   if (t.link && !t.sc && !t.web) info.append(el('a', { href: t.link, target: '_blank', rel: 'noopener', ariaLabel: `Open ${t.title} in Spotify` }, icon('sp')));
   const c = el('div', { className: 'card' }, pick, info);
   c.dataset.art = t.art; seen.observe(c);
@@ -68,9 +69,10 @@ async function load(tab, fetcher) {
     $('note').textContent = p.hidden && p.tracks.length ? `Spotify is holding back ${p.hidden} more of these songs here for licensing reasons.` : p.hidden ? 'Spotify found songs, but licensing stops it showing them here. Try another search.' : p.tracks.length ? '' : tab === 'songs' ? songMix ? 'No mixes or remixes matched. Try another name.' : 'No songs matched here. Try Mixes and remixes, or another name.' : tab === 'search' ? 'No songs matched that search.' : 'Nothing here yet.';
   } catch (e) { if (no === loadNo) { $('note').textContent = e.message; if (!S.comp) sync(); } }
 }
+const page = n => n.audius ? au.search(n.audius, n.mix, n.offset) : sp.sources.more(n);
 $('more').onclick = async () => {
   const no = loadNo; $('more').disabled = true;
-  try { const p = await (S.next.audius ? au.search(S.next.audius, S.next.mix, S.next.offset) : sp.sources.more(S.next)); if (no === loadNo) show(p.tracks, p.next, true); } catch (e) { toast(e.message); }
+  try { const p = await page(S.next); if (no === loadNo) show(p.tracks, p.next, true); } catch (e) { toast(e.message); }
   $('more').disabled = false;
 };
 let songQ = '', songMix = false;
@@ -119,22 +121,22 @@ $('medium').onclick = e => { const m = e.target.dataset.m; if (m) setMedium(m); 
 function sync() {
   const live = sp.signedIn() && !framed && !shared;
   if (S.engine && live === S.live) return;
-  S.engine?.destroy(); S.live = live; closeStage();
-  S.engine = live ? sp.createSpotifyEngine({ onState: onEngine, onProblem }) : sc.createSoundCloudEngine($('scw'), { onState: onEngine, onProblem }, au.createAudioEngine({ onState: onEngine, onProblem }));
+  stopAll(); S.engine?.destroy(); S.live = live;
+  S.engine = live ? sp.createSpotifyEngine({ onState: onEngine, onProblem, onEnded }) : sc.createSoundCloudEngine($('scw'), { onState: onEngine, onProblem, onEnded }, au.createAudioEngine({ onState: onEngine, onProblem, onEnded, peek: () => S.queue[S.idx + 1] || S.queue[0] }));
   $('connect').hidden = live || shared; $('searchForm').hidden = framed;  $('device').hidden = !live;
   S.playlists = []; tabs();
   if (live) {
     load('liked', sp.sources.liked);
     sp.playlists().then(p => { S.playlists = p; tabs(); }).catch(() => {});
   } else if (framed) showDemo(); else showSongs();
-  hint();
+  hint(); restore();
 }
 $('connect').onclick = () => { if (framed) goComp(true); else if (!sp.clientId()) setup(); else sp.signIn().catch(e => toast(e.message)); };
 $('settings').onclick = () => setup();
 // Inside Claude: use the viewer's own Spotify connection.
 async function goComp(asked) {
   if (!S.comp && await link_.open()) {
-    S.engine?.destroy(); closeStage(); S.comp = true; S.engine = link_.createCompanionEngine({ onState: onEngine });
+    stopAll(); S.engine?.destroy(); S.comp = true; S.engine = link_.createCompanionEngine({ onState: onEngine });
     $('searchForm').hidden = false; $('connect').hidden = true; tabs(); hint(); showDemo();
   }
   if (asked) S.comp ? $('search').focus() : setup();
@@ -156,9 +158,13 @@ async function followSpotify(quiet) {
     if (S.follow) followT = setTimeout(() => { if (!document.hidden && !$('stage').hidden && S.follow) followSpotify(true); }, 12000);
   } catch (e) { if (!quiet) $('note').textContent = e.message; else if (e.signIn) S.follow = false; }
 }
-function onProblem(msg, kind) { toast(msg, 7000); if (kind === 'auth') sync(); if (kind === 'device' && !$('stage').hidden) pickDevice(); }
+function onProblem(msg, kind) {
+  if (kind === 'song' && !S.live) {
+    const skip = S.queue.length > 1 && ++S.fails <= 3; toast(msg + (skip ? ' Playing the next one.' : ' Try another one.'), 7000); if (skip) step(1); return;
+  }
+  toast(msg, 7000); if (kind === 'auth') sync(); if (kind === 'device' && !$('stage').hidden) pickDevice(); }
 
-function dialog(title, ...body) { $('dlgT').textContent = title; $('dlgB').replaceChildren(...body); if (!$('dlg').open) $('dlg').showModal(); }
+function dialog(title, ...body) { queueUp = false; $('dlgT').textContent = title; $('dlgB').replaceChildren(...body); if (!$('dlg').open) $('dlg').showModal(); }
 const p = (...k) => el('p', {}, ...k), link = (href, t) => el('a', { href, target: '_blank', rel: 'noopener', textContent: t });
 function setup() {
   if (shared) return dialog('Settings', p('Free songs can be searched by name. For SoundCloud, copy a link from the SoundCloud app (Share, then Copy link) and paste it in the search box.'), p('Signing in to Spotify is off at this address, because other people’s pages share it and could read your sign-in. It works once the app has its own address.'));
@@ -177,11 +183,11 @@ function setup() {
       el('button', { className: 'solid', textContent: S.live ? 'Save and reconnect' : 'Save and connect', onclick: () => {
         const v = id.value.trim(); if (!/^[0-9a-f]{32}$/i.test(v)) return toast('A Client ID is 32 letters and numbers.');
         store.set('spindle.clientId', v); sp.signIn().catch(e => toast(e.message)); } }),
-      ...(S.live ? [el('button', { className: 'line', textContent: 'Disconnect', onclick: () => { S.engine.pause(); sp.signOut(); $('dlg').close(); sync(); } })] : [])));
+      ...(S.live ? [el('button', { className: 'line', textContent: 'Disconnect', onclick: () => { S.engine.pause(); store.set('spindle.queue', null); sp.signOut(); $('dlg').close(); sync(); } })] : [])));
 }
 async function pickDevice() {
   const box = el('div', { className: 'list' }, p('Looking for devices…'));
-  dialog('Play on', box, p('Open Spotify on your phone, computer or speaker if it isn’t listed, then open this again.'));
+  dialog('Play on', box, p('To keep music going with your phone locked, pick your phone here. Its Spotify app then makes the sound, and this shows the disc.'), p('If it isn’t listed, open Spotify on it, then open this again.'));
   let ds = []; try { ds = await sp.devices(); } catch (e) { toast(e.message); }
   const b = (name, id) => { const x = el('button', { textContent: name, onclick: async () => { const pos = S.engine.position(), going = !S.engine.state.paused; S.engine.setDevice(id); $('dlg').close(); if (cur() ) start(going ? pos : 0); } }); x.setAttribute('aria-pressed', (S.engine.deviceId || null) === id); return x; };
   box.replaceChildren(b('This browser', null), ...ds.filter(d => d.id !== S.engine.localId).map(d => b(d.name, d.id)));
@@ -190,60 +196,154 @@ $('device').onclick = pickDevice;
 
 // ---------- playing ----------
 async function start(pos = 0) {
-  const turn = S.turn;
+  const turn = S.turn; S.started = true; S.expect = S.live ? Date.now() + 6000 : 0; showMini();
   try { await S.engine.play(S.queue, S.idx, pos); } catch (e) {
     if (turn !== S.turn) return;
-    toast(e.status === 403 ? 'Spotify refused to play that. Full songs need Premium.' : e.message, 7000);
+    S.expect = 0; toast(e.status === 403 ? 'Spotify refused to play that. Full songs need Premium.' : e.message, 7000);
     if (e.kind === 'device') pickDevice();
     paint();
   }
 }
-async function playAt(list, i, from) {
+// Play a list from one of its songs. Songs added by hand and not heard yet stay next in line.
+function playAt(list, i, from) {
   if (!list[i]) return;
-  const turn = ++S.turn;
+  const kept = list[i].comp ? [] : S.queue.slice(S.idx + 1, S.idx + 1 + S.added), rest = list.length > 1 ? list.slice(i + 1) : S.list.includes(list[i]) || list[i].comp ? [] : S.list;
+  S.queue = [...list.slice(0, i + 1), ...kept, ...rest]; S.idx = i; S.added = kept.length; S.only = false;
+  S.more = list === S.list ? S.next : null;
+  return go(i, from, true);
+}
+async function go(i, from, open) {
+  if (!S.queue[i]) return;
+  const turn = ++S.turn, by = i - S.idx;
   S.engine.unlock();
-  S.queue = list; S.idx = i;
-  const opening = $('stage').hidden; if (opening) { $('stage').hidden = false; $('stage').focus(); wake(); }
+  S.idx = i; if (S.added && by) S.added = Math.max(0, S.added - by);
+  if (open && $('stage').hidden) { $('stage').hidden = false; $('stage').focus(); wake(); }
   dress();
-  // The disc drops on the deck first, then the picture takes over.
-  setView('disc'); $('deck').firstChild.classList.remove('on'); $('bigdisc').classList.remove('spin');
-  if (from && !still.matches) {
-    const a = from.getBoundingClientRect(), b = $('bigdisc').getBoundingClientRect();
-    $('bigdisc').animate([{ transform: `translate(${a.x + a.width / 2 - b.x - b.width / 2}px,${a.y + a.height / 2 - b.y - b.height / 2}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.3,.8,.3,1)' });
+  const seen = !$('stage').hidden;
+  if (seen) {
+    // The disc drops on the deck first, then the picture takes over.
+    setView('disc'); $('deck').firstChild.classList.remove('on'); $('bigdisc').classList.remove('spin');
+    if (from && !still.matches) {
+      const a = from.getBoundingClientRect(), b = $('bigdisc').getBoundingClientRect();
+      $('bigdisc').animate([{ transform: `translate(${a.x + a.width / 2 - b.x - b.width / 2}px,${a.y + a.height / 2 - b.y - b.height / 2}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.3,.8,.3,1)' });
+    }
   }
   const intro = sleep(still.matches ? 0 : from ? 2300 : 900);
   requestAnimationFrame(() => requestAnimationFrame(() => { if (turn === S.turn) $('deck').firstChild.classList.add('on'); }));
   setTimeout(() => { if (turn === S.turn) $('bigdisc').classList.add('spin'); }, from ? 650 : 0);
-  start();
+  start(); moved();
   await intro;
-  if (turn === S.turn) setView(S.want === 'disc' ? 'disc' : 'visuals');
+  if (seen && turn === S.turn && !$('stage').hidden) setView(S.want === 'disc' ? 'disc' : 'visuals');
 }
-function step(d) { const n = S.idx + d; if (S.queue[n]) playAt(S.queue, n); else if (d > 0 && S.queue.length) playAt(S.queue, 0); }
+async function step(d) {
+  const n = S.idx + d; if (!cur()) return;
+  if (n < 0) return S.started ? seekTo(0) : start();
+  if (n >= S.queue.length && S.queue.length === 1) { const turn = S.turn; S.only = false; await topUp(); if (turn !== S.turn) return; }
+  return go(S.queue[n] ? n : 0);
+}
+// A song came to its own end.
+function onEnded() { if (S.only && S.queue.length === 1) return paint(); step(1); }
 function toggle() {
+  if (!cur()) return;
   S.engine.unlock();
-  const r = S.engine.state.paused ? S.engine.resume() : S.engine.pause();
-  r?.catch?.(e => toast(e.message));
+  if (!S.started) { $('bigdisc').classList.add('spin'); return start(S.at); }
+  setPlaying(S.engine.state.paused);
 }
-// Spotify moves on to the next song by itself; keep the picture in step with it.
-function onEngine(s) {
-  if (s.uris?.length && cur() && !s.uris.includes(cur().uri) && s.name !== cur().title && !s.paused) {
-    const i = S.queue.findIndex((t, k) => k > S.idx && (s.uris.includes(t.uri) || t.title === s.name));
-    if (i > S.idx && i - S.idx <= 2) { S.idx = i; S.turn++; dress(); }
+function setPlaying(on) { (on ? S.engine.resume() : S.engine.pause())?.catch?.(e => toast(e.message)); }
+
+// ---------- queue ----------
+const EDIT = 900; let queueUp = false, editT, topping;
+// The queue moved on to another song.
+function moved() { save(); topUp(); if (queueUp) showQueue(); }
+// Songs that carry on once the queue runs out: the rest of the list it came from, or what's on the shelf for a single song.
+function topUp() {
+  if (S.comp || S.only || topping) return topping;
+  const add = ts => { const have = new Set(S.queue.map(t => t.uri)); S.queue.push(...ts.filter(t => !have.has(t.uri))); save(); if (queueUp) showQueue(); };
+  if (S.more && S.queue.length - S.idx < 4) {
+    const n = S.more, q = S.queue; S.more = null;
+    return topping = page(n).then(p => { if (q === S.queue) { S.more = p.next; add(p.tracks); } }).catch(() => {}).finally(() => { topping = null; });
   }
-  else if (cur()?.sc && s.name === cur().title && $('title').textContent !== s.name) dress();
-  paint();
+  if (S.queue.length > 1) return;
+  add(S.list); if (S.queue.length > 1 || framed) return;
+  const q = S.queue;
+  return topping = (S.live ? sp.sources.liked() : au.trending(false)).then(p => { if (q === S.queue) add(p.tracks); }).catch(() => {}).finally(() => { topping = null; });
+}
+// Changed by hand. Spotify plays from its own copy, so it gets the new order once the taps stop.
+function edited() {
+  save(); if (queueUp) showQueue(); clearTimeout(editT);
+  if (S.started) editT = setTimeout(() => { if (cur()) Promise.resolve(S.engine.requeue?.(S.queue, S.idx)).catch(e => toast(e.message)); }, EDIT);
+}
+function enqueue(t) {
+  if (!cur() || cur().comp) { S.queue = [t]; S.idx = 0; S.added = 0; S.at = 0; S.started = false; S.more = null; S.only = false; dress(); showMini(); save(); return toast(`${t.title} is ready. Tap play below.`, 3000); }
+  S.queue.splice(S.idx + 1 + S.added++, 0, t); S.only = false; edited();
+  toast(S.added > 1 ? `Added ${t.title}, number ${S.added} in line.` : `${t.title} plays next.`, 3000);
+}
+function showQueue() {
+  const rowBtn = (id, label, onclick) => el('button', { ariaLabel: label, onclick }, icon(id)), i0 = Math.max(0, S.idx - 10);
+  const row = (t, k) => {
+    const n = i0 + k, r = el('div', { className: 'q' + (n < S.idx ? ' past' : '') },
+      el('button', { className: 'jump', ariaLabel: `Play ${t.title}`, onclick: () => { if (n !== S.idx) go(n); else if (!S.started || S.engine.state.paused) toggle(); } }, t.art ? el('img', { src: t.art, alt: '', loading: 'lazy' }) : el('i'), el('span', {}, el('b', { textContent: t.title }), el('span', { textContent: n === S.idx ? `Now playing, ${t.artist}` : t.artist }))));
+    if (n === S.idx) r.setAttribute('aria-current', 'true');
+    if (n > S.idx + 1) r.append(rowBtn('up', `Move ${t.title} up`, () => { S.queue.splice(n - 1, 0, ...S.queue.splice(n, 1)); if (n === S.idx + 1 + S.added) S.added++; edited(); }));
+    if (n > S.idx) r.append(rowBtn('cross', `Remove ${t.title}`, () => { S.queue.splice(n, 1); if (n <= S.idx + S.added) S.added--; if (S.queue.length === 1) S.only = true; edited(); }));
+    return r;
+  };
+  const rows = S.queue.slice(i0, S.idx + 101).map(row), left = S.queue.length - S.idx - 1, top = $('dlg').scrollTop, was = queueUp;
+  dialog('Queue', p(!cur() ? 'Nothing here yet. Tap a disc to play it, or the plus next to a song to line it up.' : left ? `${left} ${left === 1 ? 'song' : 'songs'} up next. Tap one to jump to it.` : 'Nothing after this song. Tap the plus next to a song to add it.'),
+    el('div', {}, ...rows), ...(left ? [el('div', { className: 'row' }, el('button', { className: 'solid', textContent: 'Clear what’s next', onclick: () => { S.queue = [cur()]; S.idx = 0; S.added = 0; S.more = null; S.only = true; edited(); } }))] : []));
+  queueUp = true;
+  if (was) $('dlg').scrollTop = top; else if (S.idx - i0 > 1) rows[S.idx - i0].scrollIntoView({ block: 'center' });
+}
+$('dlg').addEventListener('close', () => { queueUp = false; });
+$('queueBtn').onclick = $('miniQueue').onclick = showQueue;
+// The queue is still there after the app is closed and opened again.
+function save() {
+  if (S.comp || shared || framed) return;
+  const from = Math.max(0, S.idx - 20), q = S.queue.slice(from, S.idx + 150).filter(t => !t.demo);
+  store.set('spindle.queue', cur() && q.length ? { live: S.live, q, idx: S.idx - from, added: S.added, only: S.only, at: S.started ? Math.round(S.engine.position()) : S.at } : null);
+}
+function restore() {
+  if (shared || framed) return;
+  const o = store.get('spindle.queue'); if (!o || o.live !== S.live || !Array.isArray(o.q) || !o.q[o.idx]?.uri) return;
+  Object.assign(S, { queue: o.q, idx: o.idx, added: o.added || 0, only: !!o.only, at: o.at || 0, started: false }); dress(); showMini();
+}
+
+// The phone's or browser's own controls (lock screen, headset buttons). Spotify's player sets up its own.
+function controls(s) {
+  const m = navigator.mediaSession; if (!m || S.live) return;
+  // iPhones only take these once sound is running, and show back and next only if the 10 second skips are off.
+  const set = (a, f) => { try { m.setActionHandler(a, f); } catch {} };
+  if (!s.paused) { set('play', () => S.started ? setPlaying(true) : toggle()); set('pause', () => setPlaying(false)); set('nexttrack', () => step(1)); set('previoustrack', () => step(-1)); set('seekto', e => seekTo(e.seekTime * 1000)); set('seekbackward', null); set('seekforward', null); }
+  m.playbackState = s.paused ? 'paused' : 'playing';
+  try { if (s.dur > 0) m.setPositionState({ duration: s.dur / 1000, position: Math.min(s.pos, s.dur) / 1000, playbackRate: 1 }); } catch {}
+}
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} // Sound carries on with the ring switch off.
+
+// Players move on by themselves too, from the lock screen for one; keep the picture in step with them.
+function onEngine(s) {
+  const t = cur(); if (!t) return;
+  const is = x => s.uris?.includes(x.uri) || !!s.name && x.title === s.name;
+  const follow = k => { const by = k - S.idx; S.idx = k; if (S.added) S.added = Math.max(0, S.added - by); S.turn++; dress(); moved(); };
+  if (s.track && s.track.uri !== t.uri) { // Picked in SoundCloud's own player.
+    const k = S.queue.findIndex(x => x.uri === s.track.uri); k < 0 ? S.queue.splice(S.idx + 1, 0, s.track) : Object.assign(S.queue[k], s.track); follow(k < 0 ? S.idx + 1 : k);
+  } else if (s.uris?.length && !is(t)) {
+    if (s.paused || Date.now() < S.expect) return paint(); // Still news about the song before.
+    let best = -1; S.queue.forEach((x, k) => { if (is(x) && (best < 0 || Math.abs(k - S.idx) < Math.abs(best - S.idx))) best = k; });
+    if (best >= 0) follow(best);
+  } else { S.expect = 0; if (t.sc && $('title').textContent !== t.title) dress(); }
+  controls(s); paint();
 }
 // ---------- stage ----------
 async function dress() {
   const t = cur(), turn = S.turn, figure = store.get('spindle.figure')?.[t.uri];
-  const f = figure == null ? figureFor(t.artist, t.title) : FIGURES.find(q => q.id === figure); if (f && visuals.ok) loadFigure(f);
+  const f = figure == null ? figureFor(t.artist, t.title) : FIGURES.find(q => q.id === figure); if (f && visuals.ok && !$('stage').hidden) loadFigure(f);
   visuals.tell({ cover: null }); cover([t.art, ...(t.arts || [])]).then(c => { if (turn === S.turn) visuals.tell({ cover: c }); });
   $('title').textContent = t.title; $('artist').textContent = [t.artist, t.album].filter(Boolean).join(', ');
-  t.art ? $('art').src = t.art : $('art').removeAttribute('src'); $('art').hidden = !t.art;
+  for (const [im, a, b] of [['art'], ['miniArt', 'miniTitle', 'miniArtist']]) { t.art ? $(im).src = t.art : $(im).removeAttribute('src'); $(im).hidden = !t.art; if (a) { $(a).textContent = t.title; $(b).textContent = t.artist; } }
   $('stage').classList.toggle('comp', !!t.comp); $('go').hidden = !t.comp; if (t.comp) $('go').href = t.link; if (!t.comp) S.follow = false;
-  $('stage').classList.toggle('sc', !!t.sc); $('scw').classList.toggle('up', !!t.sc); $('stage').classList.toggle('web', !!t.web); $('open').lastChild.textContent = t.sc ? 'Open in SoundCloud' : t.web ? 'Open in Audius' : 'Open in Spotify';
+  $('stage').classList.toggle('sc', !!t.sc); $('stage').classList.toggle('web', !!t.web); $('open').lastChild.textContent = t.sc ? 'Open in SoundCloud' : t.web ? 'Open in Audius' : 'Open in Spotify';
   $('open').hidden = !t.link || !!t.comp; if (t.link) $('open').href = t.link;
-  if ('mediaSession' in navigator && !S.live) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: t.album });
+  if ('mediaSession' in navigator && !S.live) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: t.album || '', artwork: t.art ? [{ src: t.art, sizes: t.web ? '480x480' : '500x500' }] : [] });
   const [pal, g] = await Promise.all([palette(t.art), S.live ? sp.genres(t.artistId) : t.genre ? [t.genre] : []]);
   if (turn !== S.turn) return;
   $('bigdisc').style.setProperty('--label', `url(${label(420, t, pal.c).toDataURL('image/jpeg', .9)})`);
@@ -251,25 +351,27 @@ async function dress() {
   visuals.tell({ artist: t.artist, title: t.title, figure, mood: mood(t, g, pal), label: label(512, t, pal.c), key: turn });
   setScene((store.get('spindle.scene') || {})[t.uri] || 'statue');
 }
-function setScene(s) { S.scene = s; $('scenes').textContent = SCENES[s]; if (S.view === 'visuals') visuals.show(s, S.pal?.c); }
+function setScene(s) { S.scene = s; $('scenes').textContent = SCENES[s]; if (S.view === 'visuals') look(); }
+// Pictures only run while someone can see them; the sound goes on without.
+function look() { if (!document.hidden && !$('stage').hidden) visuals.show(S.scene, S.pal?.c); }
 function setView(v) {
   if (v === 'visuals' && !visuals.ok) v = 'disc';
   S.view = v; for (const x of ['visuals', 'disc']) $('stage').classList.toggle('v-' + x, x === v);
   $('scenes').hidden = v !== 'visuals'; press($('views'), 'v', v);
-  v === 'visuals' ? visuals.show(S.scene, S.pal?.c) : visuals.stop();
+  v === 'visuals' ? look() : visuals.stop();
   nudge();
 }
 $('views').onclick = e => { const v = e.target.dataset.v; if (!v || !cur()) return; S.want = v; store.set('spindle.view', v); setView(v); };
 const keep = (k, uri, v) => store.set(k, { ...store.get(k), [uri]: v });
 $('scenes').onclick = () => {
   const t = cur(), pick = store.get('spindle.figure')?.[t.uri], auto = figureFor(t.artist, t.title);
-  const look = k => { keep('spindle.scene', t.uri, k); if (cur() === t) setScene(k); $('dlg').close(); };
+  const choose = k => { keep('spindle.scene', t.uri, k); if (cur() === t) setScene(k); $('dlg').close(); };
   const who = el('select', { onchange: () => {
-    const v = who.value === 'auto' ? undefined : who.value; keep('spindle.figure', t.uri, v); if (cur() === t) visuals.tell({ figure: v }); look('statue');
+    const v = who.value === 'auto' ? undefined : who.value; keep('spindle.figure', t.uri, v); if (cur() === t) visuals.tell({ figure: v }); choose('statue');
   } }, ...[['auto', `Automatic (${auto ? auto.name : 'album cover'})`], ['', 'Just the album cover'], ...FIGURES.map(f => [f.id, f.name]).sort((a, b) => a[1].localeCompare(b[1]))].map(([value, textContent]) => el('option', { value, textContent })));
   who.value = pick ?? 'auto';
   const box = el('div', { className: 'list' }, el('label', { className: 'who' }, el('span', { textContent: 'On the disc' }), who), ...Object.entries(SCENES).map(([k, name]) => {
-    const b = el('button', { textContent: name, onclick: () => look(k) });
+    const b = el('button', { textContent: name, onclick: () => choose(k) });
     b.setAttribute('aria-pressed', k === S.scene); return b;
   }));
   dialog('Visuals for this song', box);
@@ -277,9 +379,11 @@ $('scenes').onclick = () => {
 const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 let dragging = false;
 function paint() {
-  if ($('stage').hidden) return;
-  const paused = S.engine.state.paused;
-  const pos = S.engine.position(), dur = S.engine.state.dur || cur()?.dur || 0;
+  if (!cur() || !S.engine) return;
+  const paused = !S.started || S.engine.state.paused;
+  if (!paused && S.fails && S.engine.position() > 2000) S.fails = 0;
+  if ($('stage').hidden) { $('miniToggle').firstChild.firstChild.setAttribute('href', paused ? '#play' : '#pause'); $('miniToggle').ariaLabel = paused ? 'Play' : 'Pause'; return; }
+  const pos = S.started ? S.engine.position() : S.at, dur = S.started && S.engine.state.dur || cur().dur || 0;
   $('toggle').firstChild.firstChild.setAttribute('href', paused ? '#play' : '#pause'); $('toggle').ariaLabel = paused ? 'Play' : 'Pause';
   $('bigdisc').classList.toggle('halt', paused); visuals.tell({ playing: !paused, left: dur && S.engine.state.dur ? (dur - pos) / 1000 : null });
   if (!dragging) { $('seek').value = dur ? pos / dur * 1000 : 0; $('t0').textContent = mmss(pos); $('seek').style.setProperty('--p', $('seek').value / 10 + '%'); }
@@ -290,26 +394,42 @@ setInterval(paint, 300);
 const dur = () => S.engine.state.dur || cur()?.dur || 0;
 $('seek').oninput = () => { dragging = true; $('t0').textContent = mmss($('seek').value / 1000 * dur()); $('seek').style.setProperty('--p', $('seek').value / 10 + '%'); nudge(); };
 $('seek').onchange = () => { dragging = false; seekTo($('seek').value / 1000 * dur()); };
-function seekTo(ms) { ms = Math.max(0, Math.min(dur() - 500, ms)); Promise.resolve(S.engine.seek(ms)).catch(e => toast(e.message)); }
+function seekTo(ms) { ms = Math.max(0, Math.min(dur() - 500, ms)); if (!S.started) { S.at = ms; return paint(); } Promise.resolve(S.engine.seek(ms)).catch(e => toast(e.message)); }
 $('toggle').onclick = $('bigdisc').onclick = toggle;
 $('go').onclick = () => { S.engine.clock?.(0, true); S.follow = true; clearTimeout(followT); followT = setTimeout(() => followSpotify(true), 9000); };
-$('next').onclick = () => step(1); $('prev').onclick = () => { S.engine.position() > 4000 ? seekTo(0) : step(-1); };
+$('next').onclick = $('miniNext').onclick = () => step(1); $('prev').onclick = $('miniPrev').onclick = () => step(-1);
+$('miniToggle').onclick = toggle; $('miniOpen').onclick = openStage;
 
 let idleT;
-function nudge() { $('stage').classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (S.view === 'visuals' && !$('dlg').open && !$('bar').contains(document.activeElement?.matches(':focus-visible') ? document.activeElement : null)) $('stage').classList.add('idle'); }, 3500); }
+function nudge() { $('stage').classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (S.view === 'visuals' && !S.engine.state.paused && !$('dlg').open && !$('bar').contains(document.activeElement?.matches(':focus-visible') ? document.activeElement : null)) $('stage').classList.add('idle'); }, 3500); }
 for (const ev of ['pointermove', 'pointerdown', 'keydown']) $('stage').addEventListener(ev, nudge);
 let lock;
 async function wake() { try { lock = await navigator.wakeLock?.request('screen'); if ($('stage').hidden) sleepy(); } catch {} }
 function sleepy() { lock?.release().catch(() => {}); lock = null; }
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) save(); else S.started && S.engine.catchUp?.()?.catch?.(() => {});
   if ($('stage').hidden) return;
-  if (document.hidden) visuals.stop(); else { wake(); if (S.follow) { clearTimeout(followT); followT = setTimeout(() => followSpotify(true), 1200); } if (S.view === 'visuals') visuals.show(S.scene, S.pal?.c); }
+  if (document.hidden) visuals.stop(); else { wake(); if (S.follow) { clearTimeout(followT); followT = setTimeout(() => followSpotify(true), 1200); } if (S.view === 'visuals') look(); }
 });
+addEventListener('pagehide', save);
 function closeStage() {
   if ($('stage').hidden) return;
-  S.follow = false; clearTimeout(followT); S.turn++; $('scw').classList.remove('up'); Promise.resolve(S.engine.pause()).catch(() => {});
-  visuals.stop(); sleepy(); clearTimeout(idleT); $('stage').hidden = true;
+  S.follow = false; clearTimeout(followT); if (cur()?.comp) Promise.resolve(S.engine.pause()).catch(() => {});
+  visuals.stop(); sleepy(); clearTimeout(idleT); $('stage').hidden = true; showMini(); paint();
   if (document.fullscreenElement) document.exitFullscreen();
+}
+function openStage() {
+  $('stage').hidden = false; $('stage').focus(); wake(); dress(); $('deck').firstChild.classList.add('on'); $('bigdisc').classList.add('spin');
+  setView(S.want === 'disc' ? 'disc' : 'visuals'); showMini(); paint();
+}
+// The small player under the collection, and SoundCloud's own player, which has to stay in sight.
+function showMini() {
+  const on = !!cur() && !cur().comp && $('stage').hidden, wide = !!cur()?.sc && (S.started || !$('stage').hidden);
+  $('mini').hidden = !on; $('scw').classList.toggle('up', wide); document.body.classList.toggle('on', on); document.body.classList.toggle('onsc', wide);
+}
+function stopAll() {
+  if (S.engine && S.started) Promise.resolve(S.engine.pause()).catch(() => {});
+  S.turn++; S.queue = []; S.idx = -1; S.started = false; S.added = 0; S.at = 0; S.more = null; clearTimeout(editT); closeStage(); showMini();
 }
 $('close').onclick = closeStage;
 if (!document.documentElement.requestFullscreen) $('fs').hidden = true;

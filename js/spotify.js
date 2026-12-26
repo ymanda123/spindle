@@ -123,15 +123,19 @@ export const devices = () => api('/me/player/devices').then(j => j.devices.filte
 
 // ---------- playback ----------
 // onState({uris, name, paused, pos, dur}), onProblem(message, kind)
-export function createSpotifyEngine({ onState, onProblem }) {
-  let player, localId, remote = null, poll, ready, readyResolve;
+export function createSpotifyEngine({ onState, onProblem, onEnded }) {
+  let player, localId, remote = null, poll, ready, readyResolve, sent = [], stale = false, order = 0, chain = Promise.resolve();
   ready = new Promise(r => { readyResolve = r; });
   let last = { paused: true, pos: 0, dur: 0, at: Date.now() };
 
-  function report(s) { last = { ...s, at: Date.now() }; onState(last); }
+  // Spotify stops at 0:00 once the songs it was given run out.
+  function report(s) {
+    const over = s.paused && s.pos < 50 && !last.paused && last.dur > 5000 && last.dur - (last.pos + Date.now() - last.at) < 3000;
+    last = { ...s, at: Date.now() }; onState(last); if (over) onEnded?.();
+  }
   window.onSpotifyWebPlaybackSDKReady = () => {
     player = new Spotify.Player({
-      name: 'Spindle', volume: 0.8,
+      name: 'Spindle', volume: 0.8, enableMediaSession: true,
       getOAuthToken: cb => token().then(cb).catch(e => onProblem(e.message, 'auth')),
     });
     player.addListener('ready', ({ device_id }) => { localId = device_id; readyResolve(true); });
@@ -159,6 +163,8 @@ export function createSpotifyEngine({ onState, onProblem }) {
     if (!localId) throw Object.assign(new Error('No player is ready in this browser. Pick a device to play on.'), { kind: 'device' });
     return localId;
   }
+  // Up to 10 songs before this one and 40 from it on, so the lock screen's own back and next buttons have somewhere to go.
+  const slice = (list, i) => { const from = Math.max(0, i - 10); return { uris: list.slice(from, i + 40).map(t => t.uri), at: i - from }; };
   async function pollOnce() {
     try {
       const j = await api('/me/player');
@@ -168,22 +174,41 @@ export function createSpotifyEngine({ onState, onProblem }) {
   return {
     // Must run inside the tap itself, or phones refuse to make sound.
     unlock() { try { player?.activateElement?.(); } catch {} },
-    async play(list, i, pos = 0) {
-      const id = await target();
-      const go = () => api(`/me/player/play?device_id=${encodeURIComponent(id)}`, { method: 'PUT', body: { uris: list.slice(i, i + 50).map(t => t.uri), position_ms: Math.round(pos) } });
+    // Taps in quick succession go out one at a time, and only the newest one counts.
+    play(list, i, pos = 0) {
+      const n = ++order, run = chain.then(() => n === order ? this.send(list, i, pos) : null);
+      chain = run.catch(() => {}); return run;
+    },
+    async send(list, i, pos) {
+      const id = await target(), { uris, at } = slice(list, i); stale = false;
+      const go = () => api(`/me/player/play?device_id=${encodeURIComponent(id)}`, { method: 'PUT', body: { uris, offset: { position: at }, position_ms: Math.round(pos) } });
       try { await go(); } catch (e) {
         if (e.status !== 404) throw e;
         await api('/me/player', { method: 'PUT', body: { device_ids: [id], play: false } });
         await new Promise(r => setTimeout(r, 700));
         await go();
       }
-      if (remote) setTimeout(pollOnce, 600);
+      sent = uris; if (remote) setTimeout(pollOnce, 600);
+    },
+    // The queue was changed: hand Spotify the new order, at the same spot in the song.
+    async requeue(list, i) {
+      const rest = list.slice(i + 1, i + 40).map(t => t.uri), had = sent.slice(sent.lastIndexOf(list[i].uri) + 1);
+      if (rest.join() === had.slice(0, rest.length).join() && (had.length === rest.length || rest.length === 39)) return;
+      if (last.paused) stale = [list, i]; else await this.play(list, i, this.position());
+    },
+    // Back on screen: catch up with whatever Spotify did meanwhile.
+    async catchUp() {
+      if (remote) return pollOnce();
+      if (!localId) return player?.connect();
+      const s = await player?.getCurrentState(), t = s?.track_window.current_track;
+      if (t) report({ uris: [t.uri, t.linked_from?.uri].filter(Boolean), name: t.name, paused: s.paused, pos: s.position, dur: s.duration });
     },
     async pause() {
       if (remote) { await api('/me/player/pause', { method: 'PUT' }).catch(e => { if (e.status !== 403 && e.status !== 404) throw e; }); report({ ...last, pos: this.position(), paused: true }); }
       else await player?.pause();
     },
     async resume() {
+      if (stale) { this.unlock(); return this.play(...stale, this.position()); }
       if (remote) { await api('/me/player/play', { method: 'PUT' }); report({ ...last, paused: false }); }
       else { this.unlock(); await player?.resume(); }
     },

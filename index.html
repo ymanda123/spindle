@@ -100,22 +100,36 @@ dialog :focus-visible{outline-color:#5a1622}
 #toast{position:fixed;z-index:60;left:50%;top:calc(70px + env(safe-area-inset-top,0px));translate:-50% 0;width:max-content;max-width:min(460px,calc(100vw - 32px));background:var(--pop);color:#2a070e;font-weight:500;padding:11px 18px;border-radius:12px;opacity:0;visibility:hidden;transition:.25s}
 #toast.up{opacity:1;visibility:visible}
 @media(min-width:900px){#bar{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}#opts{grid-column:4;grid-row:1;justify-content:flex-end}#open{margin-left:0}#deck{padding-bottom:150px}}
-@media(max-width:560px){#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.pick{aspect-ratio:1.2}.pick .disc{left:20%}.card .t a{width:34px}.t{margin-top:8px}#keys #prev{display:none}#searchForm{order:3;flex-basis:100%;max-width:none}#opts .seg button{min-width:0;padding:0 11px}#connect{padding:0 14px;font-size:15px}header{gap:8px}header h1{font-size:28px}#settings{margin-right:-10px}#tabs button{padding:0 11px}.dvd .pick .disc{left:16%}#art{width:56px;height:56px}}
+@media(max-width:560px){#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.pick{aspect-ratio:1.2}.pick .disc{left:20%}.card .t a{width:34px}.t{margin-top:8px}#searchForm{order:3;flex-basis:100%;max-width:none}#opts .seg button{min-width:0;padding:0 11px}#connect{padding:0 14px;font-size:15px}header{gap:8px}header h1{font-size:28px}#settings{margin-right:-10px}#tabs button{padding:0 11px}.dvd .pick .disc{left:16%}#art{width:56px;height:56px}}
 @media(max-height:480px){#deck{padding:10px 20px}.plinth{width:min(86vw,84vh)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
-#stage.comp :is(#prev,#toggle){display:none}#stage.comp #time{pointer-events:none}#stage.comp #seek::-webkit-slider-thumb{opacity:0}#stage.comp #seek::-moz-range-thumb{opacity:0}
+#stage.comp :is(#prev,#toggle,#queueBtn){display:none}#stage.comp #time{pointer-events:none}#stage.comp #seek::-webkit-slider-thumb{opacity:0}#stage.comp #seek::-moz-range-thumb{opacity:0}
 #go{grid-column:1/-1;grid-row:2}#stage.comp #time{grid-row:3}
 @media(min-width:900px){#go{grid-column:auto;grid-row:auto}#stage.comp #time{grid-row:auto}#stage.comp #bar{grid-template-columns:auto minmax(0,1fr) auto auto minmax(0,1fr)}#stage.comp #keys{grid-column:4}#stage.comp #go{grid-column:3;grid-row:1}#stage.comp #opts{grid-column:5}}
 #stage:is(.web,.sc) #open svg{display:none}
 /* SoundCloud's own player stays visible while it plays */
-#scw{position:fixed;z-index:21;left:0;right:0;bottom:0;height:calc(116px + env(safe-area-inset-bottom,0px));background:#0a0204;visibility:hidden;pointer-events:none}#scw.up{visibility:visible;pointer-events:auto}#scw iframe{display:block;width:100%;height:116px;border:0}
+#scw{position:fixed;z-index:21;left:0;right:0;bottom:0;height:calc(116px + env(safe-area-inset-bottom,0px));background:#0a0204;visibility:hidden;pointer-events:none}#scw.up{visibility:visible;pointer-events:auto}#scw iframe{position:absolute;inset:0 0 auto;width:100%;height:116px;border:0}#scw iframe.off{visibility:hidden;pointer-events:none}
 #stage.sc{padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))}#stage.sc #bar{bottom:calc(116px + env(safe-area-inset-bottom,0px));padding-bottom:12px}#stage.sc #deck{padding-bottom:180px}
 #chips{gap:8px;margin-bottom:18px}#chips:empty{display:none}#chips button{flex:none;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#chips [aria-pressed=true]{background:var(--ink);color:#2a070e;border-color:var(--ink)}
+
+/* The song keeps playing while you look through the collection */
+#mini{position:fixed;z-index:15;left:0;right:0;bottom:0;display:flex;align-items:center;gap:2px;padding:8px max(8px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:#2a070e;box-shadow:0 -10px 24px #1f030780}
+#miniOpen{flex:1;display:flex;align-items:center;gap:12px;text-align:left;min-height:50px}#miniArt{width:48px;height:48px;border-radius:4px;object-fit:contain;flex:none}
+#miniOpen b,#miniOpen span span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#miniOpen b{font-weight:600;line-height:1.25}#miniOpen span span{color:var(--soft);font-size:14px}
+body.on main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}body.on.onsc main{padding-bottom:calc(230px + env(safe-area-inset-bottom,0px))}body.onsc #mini{bottom:calc(116px + env(safe-area-inset-bottom,0px));padding-bottom:8px}
+@media(max-width:420px){#mini .round{width:44px}}
+.card .t .add{width:46px;height:46px;display:grid;place-items:center;flex:none}.card .t svg{width:22px;height:22px}
+.q{display:flex;align-items:center;gap:2px;border-radius:10px}.q>button{flex:none;width:44px;height:48px;display:grid;place-items:center}.q>.jump{flex:1;display:flex;align-items:center;gap:12px;text-align:left;height:auto;min-height:56px;padding:4px 6px}
+.q img,.q i{width:44px;height:44px;border-radius:4px;object-fit:contain;flex:none;background:#0001}.q b,.q span span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.q b{font-weight:600;line-height:1.25}.q span span{font-size:14px;color:#7a3a3f}.q svg{width:20px;height:20px}
+.q[aria-current]{background:var(--pop)}.q[aria-current] span span{color:#5a1622}.q.past{opacity:.62}
+@media(max-width:560px){#bar{grid-template-columns:auto minmax(0,1fr);row-gap:8px}#stage:not(.comp) #keys{grid-column:1/-1;grid-row:3;justify-content:center;gap:14px;position:relative}#stage:not(.comp) #queueBtn{position:absolute;right:0}#deck{padding-bottom:270px}.card .t .add{width:40px}}
 </style>
 </head><body>
 <svg hidden><symbol id="sp" viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></symbol><symbol id="pause" viewBox="0 0 24 24"><path d="M6 4.5h4.5v15H6zM13.5 4.500H18v15h-4.500z"/></symbol>
-<symbol id="next" viewBox="0 0 24 24"><path d="M5 5v14l10.5-7zM16.5 5H19v14h-2.500z"/></symbol><symbol id="prev" viewBox="0 0 24 24"><path d="M19 5v14L8.5 12zM5 5h2.500v14H5z"/></symbol>
+<symbol id="fwd" viewBox="0 0 24 24"><path d="M5 5v14l10.5-7zM16.5 5H19v14h-2.500z"/></symbol><symbol id="back" viewBox="0 0 24 24"><path d="M19 5v14L8.5 12zM5 5h2.500v14H5z"/></symbol>
+<symbol id="queue" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6h16M4 11h16M4 16h8"/><path d="M15 14v7l6-3.500z"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol><symbol id="cross" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5M6 11l6-6 6 6"/></symbol>
 <symbol id="gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></symbol>
 <symbol id="shut" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M5 9l7 7 7-7"/></symbol>
 <symbol id="full" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
@@ -141,12 +155,13 @@ dialog :focus-visible{outline-color:#5a1622}
   <div id="top"><button id="close" class="round" aria-label="Back to collection"><svg><use href="#shut"/></svg></button><button id="fs" class="round" aria-label="Full screen"><svg><use href="#full"/></svg></button></div>
   <div id="bar">
     <img id="art" alt=""><div id="meta"><b id="title"></b><span id="artist"></span></div>
-    <a id="go" class="solid" target="_blank" rel="noopener" hidden><svg><use href="#sp"/></svg>Play on Spotify</a><div id="keys"><button id="prev" class="round" aria-label="Previous"><svg><use href="#prev"/></svg></button><button id="toggle" class="round big" aria-label="Pause"><svg><use href="#pause"/></svg></button><button id="next" class="round" aria-label="Next"><svg><use href="#next"/></svg></button></div>
+    <a id="go" class="solid" target="_blank" rel="noopener" hidden><svg><use href="#sp"/></svg>Play on Spotify</a><div id="keys"><button id="prev" class="round" aria-label="Previous"><svg><use href="#back"/></svg></button><button id="toggle" class="round big" aria-label="Pause"><svg><use href="#pause"/></svg></button><button id="next" class="round" aria-label="Next"><svg><use href="#fwd"/></svg></button><button id="queueBtn" class="round" aria-label="Queue"><svg><use href="#queue"/></svg></button></div>
     <div id="time"><span id="t0">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in song"><span id="t1">0:00</span></div>
     <div id="opts"><div id="views" class="seg" role="group" aria-label="What to watch"><button data-v="visuals">Visuals</button><button data-v="disc">Disc</button></div>
       <button id="scenes" class="line"></button><button id="device" class="round" aria-label="Choose where to play"><svg><use href="#cast"/></svg></button><a id="open" target="_blank" rel="noopener"><svg><use href="#sp"/></svg><span>Open in Spotify</span></a></div>
   </div>
 </section>
+<section id="mini" hidden aria-label="Now playing"><button id="miniOpen"><img id="miniArt" alt=""><span><b id="miniTitle"></b><span id="miniArtist"></span></span></button><button id="miniPrev" class="round" aria-label="Previous"><svg><use href="#back"/></svg></button><button id="miniToggle" class="round" aria-label="Play"><svg><use href="#play"/></svg></button><button id="miniNext" class="round" aria-label="Next"><svg><use href="#fwd"/></svg></button><button id="miniQueue" class="round" aria-label="Queue"><svg><use href="#queue"/></svg></button></section>
 <div id="scw"></div>
 <dialog id="dlg" aria-labelledby="dlgT"><form method="dialog"><h2 id="dlgT"></h2><button class="round" aria-label="Close"><svg><use href="#shut"/></svg></button></form><div id="dlgB"></div></dialog>
 <div id="toast" role="status"></div>
@@ -338,20 +353,23 @@ async function genres(artistId) {
   return genreCache.get(artistId);
 }
 var devices = () => api("/me/player/devices").then((j) => j.devices.filter((d) => d.id && !d.is_restricted));
-function createSpotifyEngine({ onState, onProblem: onProblem2 }) {
-  let player, localId, remote = null, poll, ready, readyResolve;
+function createSpotifyEngine({ onState, onProblem: onProblem2, onEnded: onEnded2 }) {
+  let player, localId, remote = null, poll, ready, readyResolve, sent = [], stale = false, order = 0, chain2 = Promise.resolve();
   ready = new Promise((r) => {
     readyResolve = r;
   });
   let last = { paused: true, pos: 0, dur: 0, at: Date.now() };
   function report(s2) {
+    const over = s2.paused && s2.pos < 50 && !last.paused && last.dur > 5e3 && last.dur - (last.pos + Date.now() - last.at) < 3e3;
     last = { ...s2, at: Date.now() };
     onState(last);
+    if (over) onEnded2?.();
   }
   window.onSpotifyWebPlaybackSDKReady = () => {
     player = new Spotify.Player({
       name: "Spindle",
       volume: 0.8,
+      enableMediaSession: true,
       getOAuthToken: (cb) => token().then(cb).catch((e) => onProblem2(e.message, "auth"))
     });
     player.addListener("ready", ({ device_id }) => {
@@ -392,6 +410,10 @@ function createSpotifyEngine({ onState, onProblem: onProblem2 }) {
     if (!localId) throw Object.assign(new Error("No player is ready in this browser. Pick a device to play on."), { kind: "device" });
     return localId;
   }
+  const slice = (list, i) => {
+    const from = Math.max(0, i - 10);
+    return { uris: list.slice(from, i + 40).map((t) => t.uri), at: i - from };
+  };
   async function pollOnce() {
     try {
       const j = await api("/me/player");
@@ -407,18 +429,41 @@ function createSpotifyEngine({ onState, onProblem: onProblem2 }) {
       } catch {
       }
     },
-    async play(list, i, pos = 0) {
-      const id = await target();
-      const go = () => api(`/me/player/play?device_id=${encodeURIComponent(id)}`, { method: "PUT", body: { uris: list.slice(i, i + 50).map((t) => t.uri), position_ms: Math.round(pos) } });
+    // Taps in quick succession go out one at a time, and only the newest one counts.
+    play(list, i, pos = 0) {
+      const n = ++order, run = chain2.then(() => n === order ? this.send(list, i, pos) : null);
+      chain2 = run.catch(() => {
+      });
+      return run;
+    },
+    async send(list, i, pos) {
+      const id = await target(), { uris, at: at2 } = slice(list, i);
+      stale = false;
+      const go2 = () => api(`/me/player/play?device_id=${encodeURIComponent(id)}`, { method: "PUT", body: { uris, offset: { position: at2 }, position_ms: Math.round(pos) } });
       try {
-        await go();
+        await go2();
       } catch (e) {
         if (e.status !== 404) throw e;
         await api("/me/player", { method: "PUT", body: { device_ids: [id], play: false } });
         await new Promise((r) => setTimeout(r, 700));
-        await go();
+        await go2();
       }
+      sent = uris;
       if (remote) setTimeout(pollOnce, 600);
+    },
+    // The queue was changed: hand Spotify the new order, at the same spot in the song.
+    async requeue(list, i) {
+      const rest = list.slice(i + 1, i + 40).map((t) => t.uri), had = sent.slice(sent.lastIndexOf(list[i].uri) + 1);
+      if (rest.join() === had.slice(0, rest.length).join() && (had.length === rest.length || rest.length === 39)) return;
+      if (last.paused) stale = [list, i];
+      else await this.play(list, i, this.position());
+    },
+    // Back on screen: catch up with whatever Spotify did meanwhile.
+    async catchUp() {
+      if (remote) return pollOnce();
+      if (!localId) return player?.connect();
+      const s2 = await player?.getCurrentState(), t = s2?.track_window.current_track;
+      if (t) report({ uris: [t.uri, t.linked_from?.uri].filter(Boolean), name: t.name, paused: s2.paused, pos: s2.position, dur: s2.duration });
     },
     async pause() {
       if (remote) {
@@ -429,6 +474,10 @@ function createSpotifyEngine({ onState, onProblem: onProblem2 }) {
       } else await player?.pause();
     },
     async resume() {
+      if (stale) {
+        this.unlock();
+        return this.play(...stale, this.position());
+      }
       if (remote) {
         await api("/me/player/play", { method: "PUT" });
         report({ ...last, paused: false });
@@ -543,73 +592,92 @@ function toTrack2(s, n, set) {
     n
   };
 }
-function createSoundCloudEngine(host, { onState, onProblem: onProblem2 }, base) {
-  let w, frame, on = false, loaded2 = "", list = [], i = 0, last = { paused: true, pos: 0, dur: 0, at: Date.now() }, nudge2;
-  const cur2 = () => list[i];
+function createSoundCloudEngine(host, { onState, onProblem: onProblem2, onEnded: onEnded2 }, base) {
+  const decks = [];
+  let act = null, on = false, t = null, at0 = 0, last = { paused: true, pos: 0, dur: 0, at: Date.now() }, nudge2;
   const here = () => Math.min(last.dur || Infinity, last.pos + (last.paused ? 0 : Date.now() - last.at));
   const tell = (x) => {
     last = { ...last, pos: here(), ...x, at: Date.now() };
-    if (on && cur2()) onState({ uris: [cur2().uri], name: cur2().title, paused: last.paused, pos: last.pos, dur: last.dur });
+    if (on && t) onState({ uris: [t.uri], name: t.title, track: t, paused: last.paused, pos: last.pos, dur: last.dur });
   };
-  const ask = (f) => new Promise((r) => {
-    const t = setTimeout(() => r(null), 5e3);
-    w[f]((v) => {
-      clearTimeout(t);
+  const ask = (d, f) => new Promise((r) => {
+    const c = setTimeout(() => r(null), 5e3);
+    d.w[f]((v) => {
+      clearTimeout(c);
       r(v);
     });
   });
-  async function widget(url2) {
+  const use = (d) => {
+    act = d;
+    decks.forEach((x) => {
+      x.frame.classList.toggle("off", x !== d);
+    });
+  };
+  async function fill(d, url2) {
     const opts = { auto_play: false, show_artwork: true, show_user: true, hide_related: true, show_comments: false, show_reposts: false, show_teaser: false, visual: false, buying: false, sharing: false, download: false, color: "5a1622" };
     if (!window.SC?.Widget) await script("https://w.soundcloud.com/player/api.js");
     const target = await expand(url2);
+    d.loaded = "";
     await new Promise((ok, no) => {
-      const t = setTimeout(() => no(new Error("SoundCloud took too long. Try that link again.")), 15e3), done = () => {
-        clearTimeout(t);
+      const c = setTimeout(() => no(new Error("SoundCloud took too long. Try that link again.")), 15e3), done = () => {
+        clearTimeout(c);
         ok();
       };
-      if (w) return w.load(target, { ...opts, callback: done });
-      frame = document.createElement("iframe");
+      if (d.w) return d.w.load(target, { ...opts, callback: done });
+      const frame = d.frame = document.createElement("iframe");
       frame.allow = "autoplay; encrypted-media";
       frame.title = "SoundCloud player";
       frame.src = "https://w.soundcloud.com/player/?" + new URLSearchParams({ url: target, ...opts });
       host.append(frame);
-      w = window.SC.Widget(frame);
-      const E = window.SC.Widget.Events;
+      decks.push(d);
+      const w = d.w = window.SC.Widget(frame), E = window.SC.Widget.Events, live = () => on && act === d;
       w.bind(E.READY, done);
       w.bind(E.PLAY, async () => {
+        if (!live()) return w.pause();
         clearTimeout(nudge2);
-        if (!on) return;
-        const [n, s, d] = await Promise.all([ask("getCurrentSoundIndex"), ask("getCurrentSound"), ask("getDuration")]);
-        if (n != null && list[n]) i = n;
-        if (s?.title && cur2()) Object.assign(cur2(), toTrack2(s, i, cur2().set));
-        tell({ paused: false, dur: d || cur2()?.dur || 0 });
+        const [n, s, len] = await Promise.all([ask(d, "getCurrentSoundIndex"), ask(d, "getCurrentSound"), ask(d, "getDuration")]);
+        if (!live()) return;
+        if (n != null && d.count > 1 && n !== t.n) {
+          if (Date.now() - at0 < 2500) return w.skip(t.n);
+          t = toTrack2(s || {}, n, d.loaded);
+        } else if (s?.title) Object.assign(t, toTrack2(s, t.n, t.set));
+        tell({ paused: false, dur: len || t.dur || 0 });
       });
-      w.bind(E.PAUSE, () => tell({ paused: true }));
+      w.bind(E.PAUSE, () => {
+        if (live()) tell({ paused: true });
+      });
       w.bind(E.PLAY_PROGRESS, (e) => {
-        last = { ...last, paused: false, pos: e.currentPosition, at: Date.now() };
+        if (live()) last = { ...last, paused: false, pos: e.currentPosition, at: Date.now() };
+      });
+      w.bind(E.FINISH, () => {
+        if (live()) onEnded2();
       });
       w.bind(E.ERROR, () => {
-        if (on) onProblem2("SoundCloud won’t let that song play here. Try another one.", "song");
+        if (live()) onProblem2("SoundCloud won’t let that song play here.", "song");
       });
     });
-    loaded2 = url2;
+    d.loaded = url2;
   }
+  const spare = () => decks.find((d) => d !== act) || {};
   return {
     async open(url2) {
-      if (on) {
-        w?.pause();
-        on = false;
+      let d = decks.find((x) => x.loaded === url2);
+      if (!d) {
+        d = on || !act ? spare() : act;
+        await fill(d, url2);
+        if (!act) use(d);
+        else d.frame.classList.toggle("off", d !== act);
       }
-      await widget(url2);
-      let s = await ask("getSounds");
+      let s = await ask(d, "getSounds");
       if (s?.some((x) => !x.title)) {
         await new Promise((r) => setTimeout(r, 1200));
-        s = await ask("getSounds") || s;
+        s = await ask(d, "getSounds") || s;
       }
       if (!s?.length) {
-        loaded2 = "";
+        d.loaded = "";
         throw new Error(url2.startsWith("https://on.") ? "That short link didn’t open. Open the song at soundcloud.com in your browser and copy the address from there." : "Nothing playable was found at that link. It may be private.");
       }
+      d.count = s.length;
       const tracks2 = s.map((x, n) => toTrack2(x, n, url2)), one = tracks2.length === 1;
       remember(url2, one ? tracks2[0].title : /\/sets\//.test(url2) ? `${tracks2[0].artist} playlist` : tracks2[0].artist);
       return { tracks: tracks2, next: null };
@@ -618,20 +686,33 @@ function createSoundCloudEngine(host, { onState, onProblem: onProblem2 }, base) 
       if (!on) base.unlock();
     },
     async play(l, k, p2 = 0) {
-      if (!l[k].sc) {
-        if (on) w?.pause();
-        on = false;
+      const next = l[k];
+      if (!next.sc) {
+        if (on) {
+          on = false;
+          act?.w.pause();
+        }
+        clearTimeout(nudge2);
         return base.play(l, k, p2);
       }
       base.pause();
       on = true;
-      list = l;
-      i = k;
-      last = { paused: true, pos: 0, dur: l[k].dur, at: Date.now() };
-      if (loaded2 !== l[k].set) await widget(l[k].set);
-      if (l.length > 1) w.skip(l[k].n);
-      else if (!p2) w.seekTo(0);
-      w.play();
+      t = next;
+      last = { paused: true, pos: p2, dur: t.dur, at: Date.now() };
+      let d = decks.find((x) => x.loaded === t.set);
+      if (d !== act) act?.w.pause();
+      if (!d) {
+        d = spare();
+        await fill(d, t.set);
+        d.count = (await ask(d, "getSounds"))?.length || 1;
+        if (t !== next || !on) return;
+      }
+      use(d);
+      at0 = Date.now();
+      if (d.count > 1) d.w.skip(t.n);
+      else if (!p2) d.w.seekTo(0);
+      d.w.play();
+      if (p2) d.w.seekTo(p2);
       clearTimeout(nudge2);
       nudge2 = setTimeout(() => {
         if (on && last.paused) onProblem2("Tap the play button on the SoundCloud player below to start the sound.", "gesture");
@@ -640,17 +721,17 @@ function createSoundCloudEngine(host, { onState, onProblem: onProblem2 }, base) 
     async pause() {
       if (on) {
         clearTimeout(nudge2);
-        w?.pause();
+        act?.w.pause();
         tell({ paused: true });
       } else return base.pause();
     },
     async resume() {
-      if (on) w.play();
+      if (on) act?.w.play();
       else return base.resume();
     },
     async seek(ms) {
       if (on) {
-        w.seekTo(ms);
+        act?.w.seekTo(ms);
         tell({ pos: ms });
       } else return base.seek(ms);
     },
@@ -660,9 +741,10 @@ function createSoundCloudEngine(host, { onState, onProblem: onProblem2 }, base) 
     },
     destroy() {
       clearTimeout(nudge2);
-      if (on) w?.pause();
+      if (on) act?.w.pause();
       on = false;
       base.destroy();
+      decks.forEach((d) => d.frame.remove());
     }
   };
 }
@@ -770,7 +852,7 @@ var rows = [
 ];
 var tracks = rows.map(([title, artist, album, year, mood2, bpm, wave, chords, beat, art], i) => ({ demo: true, uri: `demo:${i}`, id: `demo${i}`, title, artist, album, year, mood: mood2, dur: 9e4, art, song: { bpm, wave, chords, beat } }));
 var hz = (n) => 440 * 2 ** ((n - 69) / 12);
-function createDemoEngine({ onState }) {
+function createDemoEngine({ onState, onEnded: onEnded2 }) {
   let ctx, out, noise2, timer, list = [], idx = 0, step3 = 0, nextAt = 0, startAt = 0, offset = 0, paused = true;
   const cur2 = () => list[idx];
   const pos = () => paused || !ctx ? offset : Math.max(0, offset + (ctx.currentTime - startAt) * 1e3);
@@ -818,8 +900,15 @@ function createDemoEngine({ onState }) {
   }
   function schedule() {
     if (pos() >= cur2().dur) {
-      idx = (idx + 1) % list.length;
-      start2(0);
+      if (onEnded2) {
+        offset = cur2().dur;
+        paused = true;
+        halt();
+        onEnded2();
+      } else {
+        idx = (idx + 1) % list.length;
+        start2(0);
+      }
       return;
     }
     const { bpm, wave, chords, beat } = cur2().song, len = 60 / bpm / 4;
@@ -1237,28 +1326,70 @@ async function trending(mix = false) {
   const ids = /* @__PURE__ */ new Set();
   return { tracks: sets.flatMap((r) => r.tracks).filter((t) => t.mix === mix && !ids.has(t.id) && ids.add(t.id)).slice(0, 60), next: null };
 }
-function createAudioEngine({ onState, onProblem: onProblem2 }) {
-  const samples = createDemoEngine({ onState }), a = new Audio();
-  let web = false, list = [], i = 0;
+var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+function createAudioEngine({ onState, onProblem: onProblem2, onEnded: onEnded2, peek }) {
+  const samples = createDemoEngine({ onState, onEnded: onEnded2 }), a = new Audio();
+  let web = false, now = null, was = 0, mine = false, ahead = null, blob = "";
   a.preload = "auto";
-  const t = () => list[i], dur2 = () => isFinite(a.duration) && a.duration > 0 ? a.duration * 1e3 : t()?.dur || 0;
-  const tell = () => web && t() && onState({ uris: [t().uri], name: t().title, paused: a.paused, pos: a.currentTime * 1e3, dur: dur2() });
-  const go = (pos) => {
-    a.src = `${API2}/tracks/${encodeURIComponent(t().id)}/stream?${APP}`;
-    if (pos) a.currentTime = pos / 1e3;
+  a.loop = IOS;
+  const dur2 = () => isFinite(a.duration) && a.duration > 0 ? a.duration * 1e3 : now?.dur || 0;
+  const tell = () => web && now && onState({ uris: [now.uri], name: now.title, paused: a.paused, pos: a.currentTime * 1e3, dur: dur2() });
+  const url2 = (t) => `${API2}/tracks/${encodeURIComponent(t.id)}/stream?${APP}`;
+  const drop = () => {
+    ahead?.stop.abort();
+    if (ahead?.src) URL.revokeObjectURL(ahead.src);
+    ahead = null;
+  };
+  const jump = (s) => {
+    mine = true;
+    was = s;
+    a.currentTime = s;
+  };
+  function prime() {
+    const n = peek?.();
+    if (ahead && ahead.uri === n?.uri) return;
+    drop();
+    if (!n?.web || n.uri === now.uri || n.dur > 12 * 6e4) return;
+    const me = ahead = { uri: n.uri, src: "", stop: new AbortController() };
+    fetch(url2(n), { signal: me.stop.signal }).then((r) => r.ok ? r.blob() : null).then((b) => {
+      if (b && ahead === me) me.src = URL.createObjectURL(b);
+    }).catch(() => {
+    });
+  }
+  function go2(pos) {
+    if (blob) URL.revokeObjectURL(blob);
+    blob = "";
+    if (ahead?.uri === now.uri && ahead.src) {
+      blob = ahead.src;
+      ahead = null;
+    } else drop();
+    was = 0;
+    a.src = blob || url2(now);
+    if (pos) jump(pos / 1e3);
     return a.play().catch((e) => {
       if (e.name === "NotAllowedError") onProblem2("Tap play to start the sound.", "gesture");
     });
-  };
+  }
   for (const e of ["play", "playing", "pause", "seeked", "durationchange"]) a.addEventListener(e, tell);
-  a.addEventListener("ended", () => {
-    if (list[i + 1]) {
-      i++;
-      go(0);
+  a.addEventListener("timeupdate", () => {
+    if (!web || a.seeking) return;
+    was = a.currentTime;
+    if (dur2() / 1e3 - was < 40) prime();
+  });
+  a.addEventListener("seeking", () => {
+    const end = !mine && a.loop && was > 1 && dur2() / 1e3 - was < 3 && a.currentTime < 1;
+    mine = false;
+    if (end && web) {
+      was = 0;
+      a.pause();
+      onEnded2();
     }
   });
+  a.addEventListener("ended", () => {
+    if (web) onEnded2();
+  });
   a.addEventListener("error", () => {
-    if (web && a.getAttribute("src")) onProblem2("That song wouldn’t load. Try another one.", "song");
+    if (web && a.getAttribute("src")) onProblem2("That song wouldn’t load.", "song");
   });
   return {
     unlock() {
@@ -1271,9 +1402,8 @@ function createAudioEngine({ onState, onProblem: onProblem2 }) {
         return samples.play(l, k, p2);
       }
       samples.pause();
-      list = l;
-      i = k;
-      return go(p2);
+      now = l[k];
+      return go2(p2);
     },
     async pause() {
       if (web) a.pause();
@@ -1284,7 +1414,7 @@ function createAudioEngine({ onState, onProblem: onProblem2 }) {
       else return samples.resume();
     },
     async seek(ms) {
-      if (web) a.currentTime = ms / 1e3;
+      if (web) jump(ms / 1e3);
       else return samples.seek(ms);
     },
     position: () => web ? a.currentTime * 1e3 : samples.position(),
@@ -1294,6 +1424,7 @@ function createAudioEngine({ onState, onProblem: onProblem2 }) {
     destroy() {
       a.pause();
       a.removeAttribute("src");
+      drop();
       samples.destroy();
     }
   };
@@ -1568,7 +1699,7 @@ function figureRenderer(gl, scene) {
       gl.disableVertexAttribArray(4);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i);
     };
-    const go = () => gl.drawElements(gl.TRIANGLES, d.m, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0), hide = (f) => {
+    const go2 = () => gl.drawElements(gl.TRIANGLES, d.m, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0), hide = (f) => {
       gl.colorMask(false, false, false, false);
       f();
       gl.colorMask(true, true, true, true);
@@ -1606,7 +1737,7 @@ function figureRenderer(gl, scene) {
       set(M, SV, -1);
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1.5, 3);
-      go();
+      go2();
       gl.disable(gl.POLYGON_OFFSET_FILL);
       scene();
     }
@@ -1621,9 +1752,9 @@ function figureRenderer(gl, scene) {
     I[13] = 2 * o.y - M[13];
     if (!(o.step > 1)) {
       set(I, V, 1 + o.y);
-      hide(go);
+      hide(go2);
       blend();
-      go();
+      go2();
     }
     blend();
     if (two && o.solid > 0) {
@@ -1654,10 +1785,10 @@ function figureRenderer(gl, scene) {
     hide(o.under);
     set(M, V, 0);
     if (o.solid < 1) {
-      hide(go);
+      hide(go2);
       blend();
     } else if (two) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-    go();
+    go2();
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     gl.disable(gl.BLEND);
     gl.depthFunc(gl.LESS);
@@ -3325,6 +3456,13 @@ var S2 = {
   playlists: [],
   queue: [],
   idx: -1,
+  started: false,
+  at: 0,
+  added: 0,
+  more: null,
+  only: false,
+  expect: 0,
+  fails: 0,
   want: store2.get("spindle.view") === "disc" ? "disc" : "visuals",
   view: "disc",
   medium: store2.get("spindle.medium") || "vinyl",
@@ -3367,6 +3505,7 @@ function card(t, i) {
   );
   pick.onclick = () => playAt(S2.list, i, pick.querySelector(".disc"));
   const info = el("div", { className: "t" }, el("div", {}, el("b", { textContent: t.title }), el("span", { textContent: t.artist })));
+  if (!t.comp) info.append(el("button", { className: "add", ariaLabel: `Add ${t.title} to the queue`, onclick: () => enqueue(t) }, icon("plus")));
   if (t.link && !t.sc && !t.web) info.append(el("a", { href: t.link, target: "_blank", rel: "noopener", ariaLabel: `Open ${t.title} in Spotify` }, icon("sp")));
   const c = el("div", { className: "card" }, pick, info);
   c.dataset.art = t.art;
@@ -3402,11 +3541,12 @@ async function load(tab, fetcher) {
     }
   }
 }
+var page2 = (n) => n.audius ? search2(n.audius, n.mix, n.offset) : sources.more(n);
 $("more").onclick = async () => {
   const no = loadNo;
   $("more").disabled = true;
   try {
-    const p2 = await (S2.next.audius ? search2(S2.next.audius, S2.next.mix, S2.next.offset) : sources.more(S2.next));
+    const p2 = await page2(S2.next);
     if (no === loadNo) show(p2.tracks, p2.next, true);
   } catch (e) {
     toast(e.message);
@@ -3502,10 +3642,10 @@ $("medium").onclick = (e) => {
 function sync() {
   const live = signedIn() && !framed && !shared;
   if (S2.engine && live === S2.live) return;
+  stopAll();
   S2.engine?.destroy();
   S2.live = live;
-  closeStage();
-  S2.engine = live ? createSpotifyEngine({ onState: onEngine, onProblem }) : createSoundCloudEngine($("scw"), { onState: onEngine, onProblem }, createAudioEngine({ onState: onEngine, onProblem }));
+  S2.engine = live ? createSpotifyEngine({ onState: onEngine, onProblem, onEnded }) : createSoundCloudEngine($("scw"), { onState: onEngine, onProblem, onEnded }, createAudioEngine({ onState: onEngine, onProblem, onEnded, peek: () => S2.queue[S2.idx + 1] || S2.queue[0] }));
   $("connect").hidden = live || shared;
   $("searchForm").hidden = framed;
   $("device").hidden = !live;
@@ -3521,6 +3661,7 @@ function sync() {
   } else if (framed) showDemo();
   else showSongs();
   hint();
+  restore();
 }
 $("connect").onclick = () => {
   if (framed) goComp(true);
@@ -3530,8 +3671,8 @@ $("connect").onclick = () => {
 $("settings").onclick = () => setup();
 async function goComp(asked) {
   if (!S2.comp && await open()) {
+    stopAll();
     S2.engine?.destroy();
-    closeStage();
     S2.comp = true;
     S2.engine = createCompanionEngine({ onState: onEngine });
     $("searchForm").hidden = false;
@@ -3568,11 +3709,18 @@ async function followSpotify(quiet) {
   }
 }
 function onProblem(msg, kind) {
+  if (kind === "song" && !S2.live) {
+    const skip = S2.queue.length > 1 && ++S2.fails <= 3;
+    toast(msg + (skip ? " Playing the next one." : " Try another one."), 7e3);
+    if (skip) step2(1);
+    return;
+  }
   toast(msg, 7e3);
   if (kind === "auth") sync();
   if (kind === "device" && !$("stage").hidden) pickDevice();
 }
 function dialog(title, ...body) {
+  queueUp = false;
   $("dlgT").textContent = title;
   $("dlgB").replaceChildren(...body);
   if (!$("dlg").open) $("dlg").showModal();
@@ -3611,6 +3759,7 @@ function setup() {
       } }),
       ...S2.live ? [el("button", { className: "line", textContent: "Disconnect", onclick: () => {
         S2.engine.pause();
+        store2.set("spindle.queue", null);
         signOut();
         $("dlg").close();
         sync();
@@ -3620,7 +3769,7 @@ function setup() {
 }
 async function pickDevice() {
   const box = el("div", { className: "list" }, p("Looking for devices…"));
-  dialog("Play on", box, p("Open Spotify on your phone, computer or speaker if it isn’t listed, then open this again."));
+  dialog("Play on", box, p("To keep music going with your phone locked, pick your phone here. Its Spotify app then makes the sound, and this shows the disc."), p("If it isn’t listed, open Spotify on it, then open this again."));
   let ds = [];
   try {
     ds = await devices();
@@ -3642,34 +3791,50 @@ async function pickDevice() {
 $("device").onclick = pickDevice;
 async function start(pos = 0) {
   const turn = S2.turn;
+  S2.started = true;
+  S2.expect = S2.live ? Date.now() + 6e3 : 0;
+  showMini();
   try {
     await S2.engine.play(S2.queue, S2.idx, pos);
   } catch (e) {
     if (turn !== S2.turn) return;
+    S2.expect = 0;
     toast(e.status === 403 ? "Spotify refused to play that. Full songs need Premium." : e.message, 7e3);
     if (e.kind === "device") pickDevice();
     paint2();
   }
 }
-async function playAt(list, i, from) {
+function playAt(list, i, from) {
   if (!list[i]) return;
-  const turn = ++S2.turn;
-  S2.engine.unlock();
-  S2.queue = list;
+  const kept = list[i].comp ? [] : S2.queue.slice(S2.idx + 1, S2.idx + 1 + S2.added), rest = list.length > 1 ? list.slice(i + 1) : S2.list.includes(list[i]) || list[i].comp ? [] : S2.list;
+  S2.queue = [...list.slice(0, i + 1), ...kept, ...rest];
   S2.idx = i;
-  const opening = $("stage").hidden;
-  if (opening) {
+  S2.added = kept.length;
+  S2.only = false;
+  S2.more = list === S2.list ? S2.next : null;
+  return go(i, from, true);
+}
+async function go(i, from, open2) {
+  if (!S2.queue[i]) return;
+  const turn = ++S2.turn, by = i - S2.idx;
+  S2.engine.unlock();
+  S2.idx = i;
+  if (S2.added && by) S2.added = Math.max(0, S2.added - by);
+  if (open2 && $("stage").hidden) {
     $("stage").hidden = false;
     $("stage").focus();
     wake();
   }
   dress();
-  setView("disc");
-  $("deck").firstChild.classList.remove("on");
-  $("bigdisc").classList.remove("spin");
-  if (from && !still.matches) {
-    const a = from.getBoundingClientRect(), b = $("bigdisc").getBoundingClientRect();
-    $("bigdisc").animate([{ transform: `translate(${a.x + a.width / 2 - b.x - b.width / 2}px,${a.y + a.height / 2 - b.y - b.height / 2}px) scale(${a.width / b.width})` }, { transform: "none" }], { duration: 650, easing: "cubic-bezier(.3,.8,.3,1)" });
+  const seen2 = !$("stage").hidden;
+  if (seen2) {
+    setView("disc");
+    $("deck").firstChild.classList.remove("on");
+    $("bigdisc").classList.remove("spin");
+    if (from && !still.matches) {
+      const a = from.getBoundingClientRect(), b = $("bigdisc").getBoundingClientRect();
+      $("bigdisc").animate([{ transform: `translate(${a.x + a.width / 2 - b.x - b.width / 2}px,${a.y + a.height / 2 - b.y - b.height / 2}px) scale(${a.width / b.width})` }, { transform: "none" }], { duration: 650, easing: "cubic-bezier(.3,.8,.3,1)" });
+    }
   }
   const intro = sleep(still.matches ? 0 : from ? 2300 : 900);
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -3679,53 +3844,252 @@ async function playAt(list, i, from) {
     if (turn === S2.turn) $("bigdisc").classList.add("spin");
   }, from ? 650 : 0);
   start();
+  moved();
   await intro;
-  if (turn === S2.turn) setView(S2.want === "disc" ? "disc" : "visuals");
+  if (seen2 && turn === S2.turn && !$("stage").hidden) setView(S2.want === "disc" ? "disc" : "visuals");
 }
-function step2(d) {
+async function step2(d) {
   const n = S2.idx + d;
-  if (S2.queue[n]) playAt(S2.queue, n);
-  else if (d > 0 && S2.queue.length) playAt(S2.queue, 0);
+  if (!cur()) return;
+  if (n < 0) return S2.started ? seekTo(0) : start();
+  if (n >= S2.queue.length && S2.queue.length === 1) {
+    const turn = S2.turn;
+    S2.only = false;
+    await topUp();
+    if (turn !== S2.turn) return;
+  }
+  return go(S2.queue[n] ? n : 0);
+}
+function onEnded() {
+  if (S2.only && S2.queue.length === 1) return paint2();
+  step2(1);
 }
 function toggle() {
+  if (!cur()) return;
   S2.engine.unlock();
-  const r = S2.engine.state.paused ? S2.engine.resume() : S2.engine.pause();
-  r?.catch?.((e) => toast(e.message));
+  if (!S2.started) {
+    $("bigdisc").classList.add("spin");
+    return start(S2.at);
+  }
+  setPlaying(S2.engine.state.paused);
+}
+function setPlaying(on) {
+  (on ? S2.engine.resume() : S2.engine.pause())?.catch?.((e) => toast(e.message));
+}
+var EDIT = 900;
+var queueUp = false;
+var editT;
+var topping;
+function moved() {
+  save();
+  topUp();
+  if (queueUp) showQueue();
+}
+function topUp() {
+  if (S2.comp || S2.only || topping) return topping;
+  const add = (ts) => {
+    const have = new Set(S2.queue.map((t) => t.uri));
+    S2.queue.push(...ts.filter((t) => !have.has(t.uri)));
+    save();
+    if (queueUp) showQueue();
+  };
+  if (S2.more && S2.queue.length - S2.idx < 4) {
+    const n = S2.more, q2 = S2.queue;
+    S2.more = null;
+    return topping = page2(n).then((p2) => {
+      if (q2 === S2.queue) {
+        S2.more = p2.next;
+        add(p2.tracks);
+      }
+    }).catch(() => {
+    }).finally(() => {
+      topping = null;
+    });
+  }
+  if (S2.queue.length > 1) return;
+  add(S2.list);
+  if (S2.queue.length > 1 || framed) return;
+  const q = S2.queue;
+  return topping = (S2.live ? sources.liked() : trending(false)).then((p2) => {
+    if (q === S2.queue) add(p2.tracks);
+  }).catch(() => {
+  }).finally(() => {
+    topping = null;
+  });
+}
+function edited() {
+  save();
+  if (queueUp) showQueue();
+  clearTimeout(editT);
+  if (S2.started) editT = setTimeout(() => {
+    if (cur()) Promise.resolve(S2.engine.requeue?.(S2.queue, S2.idx)).catch((e) => toast(e.message));
+  }, EDIT);
+}
+function enqueue(t) {
+  if (!cur() || cur().comp) {
+    S2.queue = [t];
+    S2.idx = 0;
+    S2.added = 0;
+    S2.at = 0;
+    S2.started = false;
+    S2.more = null;
+    S2.only = false;
+    dress();
+    showMini();
+    save();
+    return toast(`${t.title} is ready. Tap play below.`, 3e3);
+  }
+  S2.queue.splice(S2.idx + 1 + S2.added++, 0, t);
+  S2.only = false;
+  edited();
+  toast(S2.added > 1 ? `Added ${t.title}, number ${S2.added} in line.` : `${t.title} plays next.`, 3e3);
+}
+function showQueue() {
+  const rowBtn = (id, label2, onclick) => el("button", { ariaLabel: label2, onclick }, icon(id)), i0 = Math.max(0, S2.idx - 10);
+  const row2 = (t, k) => {
+    const n = i0 + k, r = el(
+      "div",
+      { className: "q" + (n < S2.idx ? " past" : "") },
+      el("button", { className: "jump", ariaLabel: `Play ${t.title}`, onclick: () => {
+        if (n !== S2.idx) go(n);
+        else if (!S2.started || S2.engine.state.paused) toggle();
+      } }, t.art ? el("img", { src: t.art, alt: "", loading: "lazy" }) : el("i"), el("span", {}, el("b", { textContent: t.title }), el("span", { textContent: n === S2.idx ? `Now playing, ${t.artist}` : t.artist })))
+    );
+    if (n === S2.idx) r.setAttribute("aria-current", "true");
+    if (n > S2.idx + 1) r.append(rowBtn("up", `Move ${t.title} up`, () => {
+      S2.queue.splice(n - 1, 0, ...S2.queue.splice(n, 1));
+      if (n === S2.idx + 1 + S2.added) S2.added++;
+      edited();
+    }));
+    if (n > S2.idx) r.append(rowBtn("cross", `Remove ${t.title}`, () => {
+      S2.queue.splice(n, 1);
+      if (n <= S2.idx + S2.added) S2.added--;
+      if (S2.queue.length === 1) S2.only = true;
+      edited();
+    }));
+    return r;
+  };
+  const rows2 = S2.queue.slice(i0, S2.idx + 101).map(row2), left = S2.queue.length - S2.idx - 1, top = $("dlg").scrollTop, was = queueUp;
+  dialog(
+    "Queue",
+    p(!cur() ? "Nothing here yet. Tap a disc to play it, or the plus next to a song to line it up." : left ? `${left} ${left === 1 ? "song" : "songs"} up next. Tap one to jump to it.` : "Nothing after this song. Tap the plus next to a song to add it."),
+    el("div", {}, ...rows2),
+    ...left ? [el("div", { className: "row" }, el("button", { className: "solid", textContent: "Clear what’s next", onclick: () => {
+      S2.queue = [cur()];
+      S2.idx = 0;
+      S2.added = 0;
+      S2.more = null;
+      S2.only = true;
+      edited();
+    } }))] : []
+  );
+  queueUp = true;
+  if (was) $("dlg").scrollTop = top;
+  else if (S2.idx - i0 > 1) rows2[S2.idx - i0].scrollIntoView({ block: "center" });
+}
+$("dlg").addEventListener("close", () => {
+  queueUp = false;
+});
+$("queueBtn").onclick = $("miniQueue").onclick = showQueue;
+function save() {
+  if (S2.comp || shared || framed) return;
+  const from = Math.max(0, S2.idx - 20), q = S2.queue.slice(from, S2.idx + 150).filter((t) => !t.demo);
+  store2.set("spindle.queue", cur() && q.length ? { live: S2.live, q, idx: S2.idx - from, added: S2.added, only: S2.only, at: S2.started ? Math.round(S2.engine.position()) : S2.at } : null);
+}
+function restore() {
+  if (shared || framed) return;
+  const o = store2.get("spindle.queue");
+  if (!o || o.live !== S2.live || !Array.isArray(o.q) || !o.q[o.idx]?.uri) return;
+  Object.assign(S2, { queue: o.q, idx: o.idx, added: o.added || 0, only: !!o.only, at: o.at || 0, started: false });
+  dress();
+  showMini();
+}
+function controls(s) {
+  const m = navigator.mediaSession;
+  if (!m || S2.live) return;
+  const set = (a, f) => {
+    try {
+      m.setActionHandler(a, f);
+    } catch {
+    }
+  };
+  if (!s.paused) {
+    set("play", () => S2.started ? setPlaying(true) : toggle());
+    set("pause", () => setPlaying(false));
+    set("nexttrack", () => step2(1));
+    set("previoustrack", () => step2(-1));
+    set("seekto", (e) => seekTo(e.seekTime * 1e3));
+    set("seekbackward", null);
+    set("seekforward", null);
+  }
+  m.playbackState = s.paused ? "paused" : "playing";
+  try {
+    if (s.dur > 0) m.setPositionState({ duration: s.dur / 1e3, position: Math.min(s.pos, s.dur) / 1e3, playbackRate: 1 });
+  } catch {
+  }
+}
+try {
+  if (navigator.audioSession) navigator.audioSession.type = "playback";
+} catch {
 }
 function onEngine(s) {
-  if (s.uris?.length && cur() && !s.uris.includes(cur().uri) && s.name !== cur().title && !s.paused) {
-    const i = S2.queue.findIndex((t, k) => k > S2.idx && (s.uris.includes(t.uri) || t.title === s.name));
-    if (i > S2.idx && i - S2.idx <= 2) {
-      S2.idx = i;
-      S2.turn++;
-      dress();
-    }
-  } else if (cur()?.sc && s.name === cur().title && $("title").textContent !== s.name) dress();
+  const t = cur();
+  if (!t) return;
+  const is = (x) => s.uris?.includes(x.uri) || !!s.name && x.title === s.name;
+  const follow = (k) => {
+    const by = k - S2.idx;
+    S2.idx = k;
+    if (S2.added) S2.added = Math.max(0, S2.added - by);
+    S2.turn++;
+    dress();
+    moved();
+  };
+  if (s.track && s.track.uri !== t.uri) {
+    const k = S2.queue.findIndex((x) => x.uri === s.track.uri);
+    k < 0 ? S2.queue.splice(S2.idx + 1, 0, s.track) : Object.assign(S2.queue[k], s.track);
+    follow(k < 0 ? S2.idx + 1 : k);
+  } else if (s.uris?.length && !is(t)) {
+    if (s.paused || Date.now() < S2.expect) return paint2();
+    let best = -1;
+    S2.queue.forEach((x, k) => {
+      if (is(x) && (best < 0 || Math.abs(k - S2.idx) < Math.abs(best - S2.idx))) best = k;
+    });
+    if (best >= 0) follow(best);
+  } else {
+    S2.expect = 0;
+    if (t.sc && $("title").textContent !== t.title) dress();
+  }
+  controls(s);
   paint2();
 }
 async function dress() {
   const t = cur(), turn = S2.turn, figure = store2.get("spindle.figure")?.[t.uri];
   const f = figure == null ? figureFor(t.artist, t.title) : FIGURES.find((q) => q.id === figure);
-  if (f && visuals.ok) loadFigure(f);
+  if (f && visuals.ok && !$("stage").hidden) loadFigure(f);
   visuals.tell({ cover: null });
   cover2([t.art, ...t.arts || []]).then((c) => {
     if (turn === S2.turn) visuals.tell({ cover: c });
   });
   $("title").textContent = t.title;
   $("artist").textContent = [t.artist, t.album].filter(Boolean).join(", ");
-  t.art ? $("art").src = t.art : $("art").removeAttribute("src");
-  $("art").hidden = !t.art;
+  for (const [im, a, b] of [["art"], ["miniArt", "miniTitle", "miniArtist"]]) {
+    t.art ? $(im).src = t.art : $(im).removeAttribute("src");
+    $(im).hidden = !t.art;
+    if (a) {
+      $(a).textContent = t.title;
+      $(b).textContent = t.artist;
+    }
+  }
   $("stage").classList.toggle("comp", !!t.comp);
   $("go").hidden = !t.comp;
   if (t.comp) $("go").href = t.link;
   if (!t.comp) S2.follow = false;
   $("stage").classList.toggle("sc", !!t.sc);
-  $("scw").classList.toggle("up", !!t.sc);
   $("stage").classList.toggle("web", !!t.web);
   $("open").lastChild.textContent = t.sc ? "Open in SoundCloud" : t.web ? "Open in Audius" : "Open in Spotify";
   $("open").hidden = !t.link || !!t.comp;
   if (t.link) $("open").href = t.link;
-  if ("mediaSession" in navigator && !S2.live) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: t.album });
+  if ("mediaSession" in navigator && !S2.live) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: t.album || "", artwork: t.art ? [{ src: t.art, sizes: t.web ? "480x480" : "500x500" }] : [] });
   const [pal, g] = await Promise.all([palette(t.art), S2.live ? genres(t.artistId) : t.genre ? [t.genre] : []]);
   if (turn !== S2.turn) return;
   $("bigdisc").style.setProperty("--label", `url(${label(420, t, pal.c).toDataURL("image/jpeg", 0.9)})`);
@@ -3738,7 +4102,10 @@ async function dress() {
 function setScene(s) {
   S2.scene = s;
   $("scenes").textContent = SCENES[s];
-  if (S2.view === "visuals") visuals.show(s, S2.pal?.c);
+  if (S2.view === "visuals") look();
+}
+function look() {
+  if (!document.hidden && !$("stage").hidden) visuals.show(S2.scene, S2.pal?.c);
 }
 function setView(v) {
   if (v === "visuals" && !visuals.ok) v = "disc";
@@ -3746,7 +4113,7 @@ function setView(v) {
   for (const x of ["visuals", "disc"]) $("stage").classList.toggle("v-" + x, x === v);
   $("scenes").hidden = v !== "visuals";
   press($("views"), "v", v);
-  v === "visuals" ? visuals.show(S2.scene, S2.pal?.c) : visuals.stop();
+  v === "visuals" ? look() : visuals.stop();
   nudge();
 }
 $("views").onclick = (e) => {
@@ -3759,7 +4126,7 @@ $("views").onclick = (e) => {
 var keep = (k, uri, v) => store2.set(k, { ...store2.get(k), [uri]: v });
 $("scenes").onclick = () => {
   const t = cur(), pick = store2.get("spindle.figure")?.[t.uri], auto = figureFor(t.artist, t.title);
-  const look = (k) => {
+  const choose = (k) => {
     keep("spindle.scene", t.uri, k);
     if (cur() === t) setScene(k);
     $("dlg").close();
@@ -3768,11 +4135,11 @@ $("scenes").onclick = () => {
     const v = who.value === "auto" ? void 0 : who.value;
     keep("spindle.figure", t.uri, v);
     if (cur() === t) visuals.tell({ figure: v });
-    look("statue");
+    choose("statue");
   } }, ...[["auto", `Automatic (${auto ? auto.name : "album cover"})`], ["", "Just the album cover"], ...FIGURES.map((f) => [f.id, f.name]).sort((a, b) => a[1].localeCompare(b[1]))].map(([value, textContent]) => el("option", { value, textContent })));
   who.value = pick ?? "auto";
   const box = el("div", { className: "list" }, el("label", { className: "who" }, el("span", { textContent: "On the disc" }), who), ...Object.entries(SCENES).map(([k, name]) => {
-    const b = el("button", { textContent: name, onclick: () => look(k) });
+    const b = el("button", { textContent: name, onclick: () => choose(k) });
     b.setAttribute("aria-pressed", k === S2.scene);
     return b;
   }));
@@ -3784,9 +4151,15 @@ var mmss = (ms) => {
 };
 var dragging = false;
 function paint2() {
-  if ($("stage").hidden) return;
-  const paused = S2.engine.state.paused;
-  const pos = S2.engine.position(), dur2 = S2.engine.state.dur || cur()?.dur || 0;
+  if (!cur() || !S2.engine) return;
+  const paused = !S2.started || S2.engine.state.paused;
+  if (!paused && S2.fails && S2.engine.position() > 2e3) S2.fails = 0;
+  if ($("stage").hidden) {
+    $("miniToggle").firstChild.firstChild.setAttribute("href", paused ? "#play" : "#pause");
+    $("miniToggle").ariaLabel = paused ? "Play" : "Pause";
+    return;
+  }
+  const pos = S2.started ? S2.engine.position() : S2.at, dur2 = S2.started && S2.engine.state.dur || cur().dur || 0;
   $("toggle").firstChild.firstChild.setAttribute("href", paused ? "#play" : "#pause");
   $("toggle").ariaLabel = paused ? "Play" : "Pause";
   $("bigdisc").classList.toggle("halt", paused);
@@ -3813,6 +4186,10 @@ $("seek").onchange = () => {
 };
 function seekTo(ms) {
   ms = Math.max(0, Math.min(dur() - 500, ms));
+  if (!S2.started) {
+    S2.at = ms;
+    return paint2();
+  }
   Promise.resolve(S2.engine.seek(ms)).catch((e) => toast(e.message));
 }
 $("toggle").onclick = $("bigdisc").onclick = toggle;
@@ -3822,16 +4199,16 @@ $("go").onclick = () => {
   clearTimeout(followT);
   followT = setTimeout(() => followSpotify(true), 9e3);
 };
-$("next").onclick = () => step2(1);
-$("prev").onclick = () => {
-  S2.engine.position() > 4e3 ? seekTo(0) : step2(-1);
-};
+$("next").onclick = $("miniNext").onclick = () => step2(1);
+$("prev").onclick = $("miniPrev").onclick = () => step2(-1);
+$("miniToggle").onclick = toggle;
+$("miniOpen").onclick = openStage;
 var idleT;
 function nudge() {
   $("stage").classList.remove("idle");
   clearTimeout(idleT);
   idleT = setTimeout(() => {
-    if (S2.view === "visuals" && !$("dlg").open && !$("bar").contains(document.activeElement?.matches(":focus-visible") ? document.activeElement : null)) $("stage").classList.add("idle");
+    if (S2.view === "visuals" && !S2.engine.state.paused && !$("dlg").open && !$("bar").contains(document.activeElement?.matches(":focus-visible") ? document.activeElement : null)) $("stage").classList.add("idle");
   }, 3500);
 }
 for (const ev of ["pointermove", "pointerdown", "keydown"]) $("stage").addEventListener(ev, nudge);
@@ -3849,6 +4226,9 @@ function sleepy() {
   lock = null;
 }
 document.addEventListener("visibilitychange", () => {
+  if (document.hidden) save();
+  else S2.started && S2.engine.catchUp?.()?.catch?.(() => {
+  });
   if ($("stage").hidden) return;
   if (document.hidden) visuals.stop();
   else {
@@ -3857,22 +4237,55 @@ document.addEventListener("visibilitychange", () => {
       clearTimeout(followT);
       followT = setTimeout(() => followSpotify(true), 1200);
     }
-    if (S2.view === "visuals") visuals.show(S2.scene, S2.pal?.c);
+    if (S2.view === "visuals") look();
   }
 });
+addEventListener("pagehide", save);
 function closeStage() {
   if ($("stage").hidden) return;
   S2.follow = false;
   clearTimeout(followT);
-  S2.turn++;
-  $("scw").classList.remove("up");
-  Promise.resolve(S2.engine.pause()).catch(() => {
+  if (cur()?.comp) Promise.resolve(S2.engine.pause()).catch(() => {
   });
   visuals.stop();
   sleepy();
   clearTimeout(idleT);
   $("stage").hidden = true;
+  showMini();
+  paint2();
   if (document.fullscreenElement) document.exitFullscreen();
+}
+function openStage() {
+  $("stage").hidden = false;
+  $("stage").focus();
+  wake();
+  dress();
+  $("deck").firstChild.classList.add("on");
+  $("bigdisc").classList.add("spin");
+  setView(S2.want === "disc" ? "disc" : "visuals");
+  showMini();
+  paint2();
+}
+function showMini() {
+  const on = !!cur() && !cur().comp && $("stage").hidden, wide = !!cur()?.sc && (S2.started || !$("stage").hidden);
+  $("mini").hidden = !on;
+  $("scw").classList.toggle("up", wide);
+  document.body.classList.toggle("on", on);
+  document.body.classList.toggle("onsc", wide);
+}
+function stopAll() {
+  if (S2.engine && S2.started) Promise.resolve(S2.engine.pause()).catch(() => {
+  });
+  S2.turn++;
+  S2.queue = [];
+  S2.idx = -1;
+  S2.started = false;
+  S2.added = 0;
+  S2.at = 0;
+  S2.more = null;
+  clearTimeout(editT);
+  closeStage();
+  showMini();
 }
 $("close").onclick = closeStage;
 if (!document.documentElement.requestFullscreen) $("fs").hidden = true;

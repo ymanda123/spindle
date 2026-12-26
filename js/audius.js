@@ -40,26 +40,44 @@ export async function trending(mix = false) {
   return { tracks: sets.flatMap(r => r.tracks).filter(t => t.mix === mix && !ids.has(t.id) && ids.add(t.id)).slice(0, 60), next: null };
 }
 
-export function createAudioEngine({ onState, onProblem }) {
-  const samples = createDemoEngine({ onState }), a = new Audio(); let web = false, list = [], i = 0;
-  a.preload = 'auto';
-  const t = () => list[i], dur = () => (isFinite(a.duration) && a.duration > 0 ? a.duration * 1000 : t()?.dur || 0);
-  const tell = () => web && t() && onState({ uris: [t().uri], name: t().title, paused: a.paused, pos: a.currentTime * 1000, dur: dur() });
-  const go = pos => {
-    a.src = `${API}/tracks/${encodeURIComponent(t().id)}/stream?${APP}`; if (pos) a.currentTime = pos / 1000;
+// iPhones shut the sound off when a song plays to its very end with the phone locked, and won't let the next one start.
+// So there the song is set to loop, and the jump back to its start is taken as the end.
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+// onEnded() asks the app to play what's next; peek() says what that will be, so it can be fetched ahead.
+export function createAudioEngine({ onState, onProblem, onEnded, peek }) {
+  const samples = createDemoEngine({ onState, onEnded }), a = new Audio(); let web = false, now = null, was = 0, mine = false, ahead = null, blob = '';
+  a.preload = 'auto'; a.loop = IOS;
+  const dur = () => (isFinite(a.duration) && a.duration > 0 ? a.duration * 1000 : now?.dur || 0);
+  const tell = () => web && now && onState({ uris: [now.uri], name: now.title, paused: a.paused, pos: a.currentTime * 1000, dur: dur() });
+  const url = t => `${API}/tracks/${encodeURIComponent(t.id)}/stream?${APP}`;
+  const drop = () => { ahead?.stop.abort(); if (ahead?.src) URL.revokeObjectURL(ahead.src); ahead = null; };
+  const jump = s => { mine = true; was = s; a.currentTime = s; };
+  // The next song is fetched during the last 40 seconds, so a locked phone has no gap to fall asleep in.
+  function prime() {
+    const n = peek?.(); if (ahead && ahead.uri === n?.uri) return; drop();
+    if (!n?.web || n.uri === now.uri || n.dur > 12 * 60e3) return;
+    const me = ahead = { uri: n.uri, src: '', stop: new AbortController() };
+    fetch(url(n), { signal: me.stop.signal }).then(r => r.ok ? r.blob() : null).then(b => { if (b && ahead === me) me.src = URL.createObjectURL(b); }).catch(() => {});
+  }
+  function go(pos) {
+    if (blob) URL.revokeObjectURL(blob); blob = '';
+    if (ahead?.uri === now.uri && ahead.src) { blob = ahead.src; ahead = null; } else drop();
+    was = 0; a.src = blob || url(now); if (pos) jump(pos / 1000);
     return a.play().catch(e => { if (e.name === 'NotAllowedError') onProblem('Tap play to start the sound.', 'gesture'); });
-  };
+  }
   for (const e of ['play', 'playing', 'pause', 'seeked', 'durationchange']) a.addEventListener(e, tell);
-  a.addEventListener('ended', () => { if (list[i + 1]) { i++; go(0); } });
-  a.addEventListener('error', () => { if (web && a.getAttribute('src')) onProblem('That song wouldn’t load. Try another one.', 'song'); });
+  a.addEventListener('timeupdate', () => { if (!web || a.seeking) return; was = a.currentTime; if (dur() / 1000 - was < 40) prime(); });
+  a.addEventListener('seeking', () => { const end = !mine && a.loop && was > 1 && dur() / 1000 - was < 3 && a.currentTime < 1; mine = false; if (end && web) { was = 0; a.pause(); onEnded(); } });
+  a.addEventListener('ended', () => { if (web) onEnded(); });
+  a.addEventListener('error', () => { if (web && a.getAttribute('src')) onProblem('That song wouldn’t load.', 'song'); });
   return {
     unlock() { if (!web) samples.unlock(); },
-    async play(l, k, p = 0) { web = !!l[k].web; if (!web) { a.pause(); return samples.play(l, k, p); } samples.pause(); list = l; i = k; return go(p); },
+    async play(l, k, p = 0) { web = !!l[k].web; if (!web) { a.pause(); return samples.play(l, k, p); } samples.pause(); now = l[k]; return go(p); },
     async pause() { if (web) a.pause(); else return samples.pause(); },
     async resume() { if (web) await a.play(); else return samples.resume(); },
-    async seek(ms) { if (web) a.currentTime = ms / 1000; else return samples.seek(ms); },
+    async seek(ms) { if (web) jump(ms / 1000); else return samples.seek(ms); },
     position: () => web ? a.currentTime * 1000 : samples.position(),
     get state() { return web ? { paused: a.paused, dur: dur() } : samples.state; },
-    destroy() { a.pause(); a.removeAttribute('src'); samples.destroy(); },
+    destroy() { a.pause(); a.removeAttribute('src'); drop(); samples.destroy(); },
   };
 }

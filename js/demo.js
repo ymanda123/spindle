@@ -23,7 +23,7 @@ export const tracks = rows.map(([title, artist, album, year, mood, bpm, wave, ch
   ({ demo: true, uri: `demo:${i}`, id: `demo${i}`, title, artist, album, year, mood, dur: 90000, art, song: { bpm, wave, chords, beat } }));
 
 const hz = n => 440 * 2 ** ((n - 69) / 12);
-export function createDemoEngine({ onState }) {
+export function createDemoEngine({ onState, onEnded }) {
   let ctx, out, noise, timer, list = [], idx = 0, step = 0, nextAt = 0, startAt = 0, offset = 0, paused = true;
   const cur = () => list[idx];
   const pos = () => paused || !ctx ? offset : Math.max(0, offset + (ctx.currentTime - startAt) * 1000);
@@ -55,7 +55,7 @@ export function createDemoEngine({ onState }) {
     s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + len);
   }
   function schedule() {
-    if (pos() >= cur().dur) { idx = (idx + 1) % list.length; start(0); return; }
+    if (pos() >= cur().dur) { if (onEnded) { offset = cur().dur; paused = true; halt(); onEnded(); } else { idx = (idx + 1) % list.length; start(0); } return; }
     const { bpm, wave, chords, beat } = cur().song, len = 60 / bpm / 4;
     while (nextAt < ctx.currentTime + .25) {
       const s = step % 16, c = chords[(step >> 4) % chords.length], t = Math.max(nextAt, ctx.currentTime);
