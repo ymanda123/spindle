@@ -1149,11 +1149,16 @@ var MOODS = {
   Peaceful: "aurora",
   Stirring: "aurora"
 };
+var AI = /\b(a\.i\.|suno(v\d)?|udio|ai[\s_-]?(generated|music|song|cover|vocals?|made|assisted|artist|remix)|(made|created|generated|written) (with|by|using) ai|artificial intelligence)\b/i;
+var isAi = (t) => !!(t.is_ai_generated || t.is_ai_labeled || t.ai_attribution_user_id) || AI.test([t.title, t.description, t.user?.name].join(" ")) || (t.tags || "").split(",").some((x) => /^(ai|aimusic|aisong|suno|sunoai|udio)$/i.test(x.trim()));
+var MIX = /\b(re-?mix(es|ed)?|(mini|year|mega)?mix(es|tape|ed)?|bootleg|flip|(re-?|v\.?i\.?p\.? )edit|mash-?up|(live|dj) set|radio #?\d+|cover|rework|chopped|type beat|\w+[’']s take)\b/i;
+var isMix = (t) => t.duration > 720 || !!t.remix_of?.tracks?.length || MIX.test(t.title.replace(/\b(original|extended) mix\b/ig, ""));
 function toTrack4(t) {
-  if (!t?.id || !t.title || t.is_streamable === false || t.is_stream_gated || t.access?.stream === false) return null;
+  if (!t?.id || !t.title || t.is_streamable === false || t.is_stream_gated || t.access?.stream === false || isAi(t)) return null;
   const art = t.artwork?.["480x480"] || t.artwork?.["150x150"] || "";
   return {
     web: true,
+    mix: isMix(t),
     uri: "audius:" + t.id,
     id: t.id,
     title: t.title,
@@ -1174,14 +1179,24 @@ async function get(path) {
     throw new Error("Couldn’t reach the music service. Check your connection and try again.");
   }
   if (!r.ok) throw new Error(r.status === 429 ? "Too many searches at once. Wait a moment and try again." : "The music service had a problem. Try again in a moment.");
-  return ((await r.json()).data || []).map(toTrack4).filter(Boolean);
+  const raw = (await r.json()).data || [];
+  return { full: raw.length, tracks: raw.map(toTrack4).filter(Boolean) };
 }
-var PAGE = 30;
-async function search2(q, offset = 0) {
-  const tracks2 = await get(`/tracks/search?query=${encodeURIComponent(q)}&limit=${PAGE}&offset=${offset}`);
-  return { tracks: tracks2, next: tracks2.length >= PAGE / 2 ? { audius: q, offset: offset + PAGE } : null };
+var PAGE = 50;
+async function search2(q, mix = false, offset = 0) {
+  let tracks2 = [], full = PAGE;
+  for (let n = 0; n < 3 && tracks2.length < 12 && full >= PAGE; n++, offset += PAGE) {
+    const r = await get(`/tracks/search?query=${encodeURIComponent(q)}&limit=${PAGE}&offset=${offset}`);
+    full = r.full;
+    tracks2 = tracks2.concat(r.tracks.filter((t) => t.mix === mix));
+  }
+  return { tracks: tracks2, next: full >= PAGE ? { audius: q, mix, offset } : null };
 }
-var trending = async () => ({ tracks: (await get("/tracks/trending?time=week")).slice(0, 60), next: null });
+async function trending(mix = false) {
+  const sets = await Promise.all(["week", "month"].map((t) => get(`/tracks/trending?limit=100&time=${t}`)));
+  const ids = /* @__PURE__ */ new Set();
+  return { tracks: sets.flatMap((r) => r.tracks).filter((t) => t.mix === mix && !ids.has(t.id) && ids.add(t.id)).slice(0, 60), next: null };
+}
 function createAudioEngine({ onState, onProblem: onProblem2 }) {
   const samples = createDemoEngine({ onState }), a = new Audio();
   let web = false, list = [], i = 0;
@@ -1698,7 +1713,7 @@ function card(t, i) {
     "button",
     { className: "pick", ariaLabel: `Play ${t.title} by ${t.artist}` },
     el("span", { className: "disc" }),
-    el("span", { className: "sleeve" }, ...t.art ? [el("img", { src: t.art, alt: "", loading: "lazy" })] : [])
+    el("span", { className: "sleeve" }, ...t.art ? [el("img", { src: t.art, alt: "", loading: "lazy", onerror: (e) => e.target.remove() })] : [])
   );
   pick.onclick = () => playAt(S2.list, i, pick.querySelector(".disc"));
   const info = el("div", { className: "t" }, el("div", {}, el("b", { textContent: t.title }), el("span", { textContent: t.artist })));
@@ -1729,7 +1744,7 @@ async function load(tab, fetcher) {
     const p2 = await fetcher();
     if (no !== loadNo) return;
     show(p2.tracks, p2.next);
-    $("note").textContent = p2.hidden && p2.tracks.length ? `Spotify is holding back ${p2.hidden} more of these songs here for licensing reasons.` : p2.hidden ? "Spotify found songs, but licensing stops it showing them here. Try another search." : p2.tracks.length ? "" : tab === "songs" ? "No free songs matched. Try the SoundCloud tab, or another name." : tab === "search" ? "No songs matched that search." : "Nothing here yet.";
+    $("note").textContent = p2.hidden && p2.tracks.length ? `Spotify is holding back ${p2.hidden} more of these songs here for licensing reasons.` : p2.hidden ? "Spotify found songs, but licensing stops it showing them here. Try another search." : p2.tracks.length ? "" : tab === "songs" ? songMix ? "No mixes or remixes matched. Try another name." : "No songs matched here. Try Mixes and remixes, or another name." : tab === "search" ? "No songs matched that search." : "Nothing here yet.";
   } catch (e) {
     if (no === loadNo) {
       $("note").textContent = e.message;
@@ -1741,17 +1756,31 @@ $("more").onclick = async () => {
   const no = loadNo;
   $("more").disabled = true;
   try {
-    const p2 = await (S2.next.audius ? search2(S2.next.audius, S2.next.offset) : sources.more(S2.next));
+    const p2 = await (S2.next.audius ? search2(S2.next.audius, S2.next.mix, S2.next.offset) : sources.more(S2.next));
     if (no === loadNo) show(p2.tracks, p2.next, true);
   } catch (e) {
     toast(e.message);
   }
   $("more").disabled = false;
 };
+var songQ = "";
+var songMix = false;
+function songs(q = songQ, mix = songMix) {
+  songQ = q;
+  songMix = mix;
+  return load("songs", () => q ? search2(q, mix) : trending(mix));
+}
 var showSongs = () => {
   $("search").value = "";
-  return load("songs", trending);
+  return songs("");
 };
+function songChips() {
+  $("chips").replaceChildren(...[["Songs", false], ["Mixes and remixes", true]].map(([name, mix]) => {
+    const b = el("button", { className: "line", textContent: name, onclick: () => songs(songQ, mix) });
+    b.setAttribute("aria-pressed", mix === songMix);
+    return b;
+  }));
+}
 function showSc() {
   loadNo++;
   S2.tab = "sc";
@@ -1781,7 +1810,8 @@ var viaSongs = () => !S2.comp && !S2.live && !viaSc();
 function hint() {
   $("search").placeholder = viaSc() ? "Paste a SoundCloud link" : viaSongs() ? "Search songs or artists" : "Search Spotify";
   $("search").ariaLabel = $("search").placeholder;
-  if (S2.tab !== "sc") $("chips").replaceChildren();
+  if (S2.tab === "songs") songChips();
+  else if (S2.tab !== "sc") $("chips").replaceChildren();
 }
 var showDemo = () => {
   loadNo++;
@@ -1812,7 +1842,7 @@ $("searchForm").onsubmit = (e) => {
     return openSc(url2, true);
   }
   if (viaSc()) return toast("SoundCloud only lets apps search with a paid plan, so paste a link here. To search by name, use Free songs.", 7e3);
-  if (viaSongs()) return load("songs", () => search2(q));
+  if (viaSongs()) return songs(q);
   load("search", () => S2.comp ? search(`${q} songs`) : sources.search(q));
 };
 $("medium").onclick = (e) => {

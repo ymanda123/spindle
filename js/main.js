@@ -42,7 +42,7 @@ const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecti
 
 function card(t, i) {
   const pick = el('button', { className: 'pick', ariaLabel: `Play ${t.title} by ${t.artist}` },
-    el('span', { className: 'disc' }), el('span', { className: 'sleeve' }, ...(t.art ? [el('img', { src: t.art, alt: '', loading: 'lazy' })] : [])));
+    el('span', { className: 'disc' }), el('span', { className: 'sleeve' }, ...(t.art ? [el('img', { src: t.art, alt: '', loading: 'lazy', onerror: e => e.target.remove() })] : [])));
   pick.onclick = () => playAt(S.list, i, pick.querySelector('.disc'));
   const info = el('div', { className: 't' }, el('div', {}, el('b', { textContent: t.title }), el('span', { textContent: t.artist })));
   if (t.link && !t.sc && !t.web) info.append(el('a', { href: t.link, target: '_blank', rel: 'noopener', ariaLabel: `Open ${t.title} in Spotify` }, icon('sp')));
@@ -64,15 +64,20 @@ async function load(tab, fetcher) {
   try {
     const p = await fetcher(); if (no !== loadNo) return;
     show(p.tracks, p.next);
-    $('note').textContent = p.hidden && p.tracks.length ? `Spotify is holding back ${p.hidden} more of these songs here for licensing reasons.` : p.hidden ? 'Spotify found songs, but licensing stops it showing them here. Try another search.' : p.tracks.length ? '' : tab === 'songs' ? 'No free songs matched. Try the SoundCloud tab, or another name.' : tab === 'search' ? 'No songs matched that search.' : 'Nothing here yet.';
+    $('note').textContent = p.hidden && p.tracks.length ? `Spotify is holding back ${p.hidden} more of these songs here for licensing reasons.` : p.hidden ? 'Spotify found songs, but licensing stops it showing them here. Try another search.' : p.tracks.length ? '' : tab === 'songs' ? songMix ? 'No mixes or remixes matched. Try another name.' : 'No songs matched here. Try Mixes and remixes, or another name.' : tab === 'search' ? 'No songs matched that search.' : 'Nothing here yet.';
   } catch (e) { if (no === loadNo) { $('note').textContent = e.message; if (!S.comp) sync(); } }
 }
 $('more').onclick = async () => {
   const no = loadNo; $('more').disabled = true;
-  try { const p = await (S.next.audius ? au.search(S.next.audius, S.next.offset) : sp.sources.more(S.next)); if (no === loadNo) show(p.tracks, p.next, true); } catch (e) { toast(e.message); }
+  try { const p = await (S.next.audius ? au.search(S.next.audius, S.next.mix, S.next.offset) : sp.sources.more(S.next)); if (no === loadNo) show(p.tracks, p.next, true); } catch (e) { toast(e.message); }
   $('more').disabled = false;
 };
-const showSongs = () => { $('search').value = ''; return load('songs', au.trending); };
+let songQ = '', songMix = false;
+function songs(q = songQ, mix = songMix) { songQ = q; songMix = mix; return load('songs', () => q ? au.search(q, mix) : au.trending(mix)); }
+const showSongs = () => { $('search').value = ''; return songs(''); };
+function songChips() {
+  $('chips').replaceChildren(...[['Songs', false], ['Mixes and remixes', true]].map(([name, mix]) => { const b = el('button', { className: 'line', textContent: name, onclick: () => songs(songQ, mix) }); b.setAttribute('aria-pressed', mix === songMix); return b; }));
+}
 // ---------- SoundCloud, by link ----------
 function showSc() {
   loadNo++; S.tab = 'sc'; press($('tabs'), 't', 'sc'); hint(); show([], null);
@@ -87,7 +92,7 @@ async function openSc(url, playIt) {
   chips(url); if (playIt && S.list.length === 1 && S.list[0].sc) playAt(S.list, 0);
 }
 const viaSc = () => !S.comp && !S.live && S.tab === 'sc', viaSongs = () => !S.comp && !S.live && !viaSc();
-function hint() { $('search').placeholder = viaSc() ? 'Paste a SoundCloud link' : viaSongs() ? 'Search songs or artists' : 'Search Spotify'; $('search').ariaLabel = $('search').placeholder; if (S.tab !== 'sc') $('chips').replaceChildren(); }
+function hint() { $('search').placeholder = viaSc() ? 'Paste a SoundCloud link' : viaSongs() ? 'Search songs or artists' : 'Search Spotify'; $('search').ariaLabel = $('search').placeholder; if (S.tab === 'songs') songChips(); else if (S.tab !== 'sc') $('chips').replaceChildren(); }
 const showDemo = () => { loadNo++; S.tab = 'demo'; press($('tabs'), 't', 'demo'); show(demo.tracks, null); $('note').textContent = 'These are sample records with generated music. ' + (S.comp ? 'Search above for real songs from Spotify.' : 'Tap one to play it, or connect Spotify for your own.'); };
 function tabs() {
   const items = [['liked', 'Liked songs'], ['top', 'Your top songs'], ['recent', 'Recently played'], ...S.playlists.map(p => ['p:' + p.id, p.name])];
@@ -104,7 +109,7 @@ $('searchForm').onsubmit = e => {
   const url = !S.comp && !S.live && sc.parseLink(q);
   if (url) { $('search').value = ''; return openSc(url, true); }
   if (viaSc()) return toast('SoundCloud only lets apps search with a paid plan, so paste a link here. To search by name, use Free songs.', 7000);
-  if (viaSongs()) return load('songs', () => au.search(q));
+  if (viaSongs()) return songs(q);
   load('search', () => S.comp ? link_.search(`${q} songs`) : sp.sources.search(q));
 };
 $('medium').onclick = e => { const m = e.target.dataset.m; if (m) setMedium(m); };
