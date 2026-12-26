@@ -1,8 +1,16 @@
 // Picks a scene for a song from its artist's genres, its words and its cover colours.
 export const SCENES = {
+  warp: 'Space travel', plasma: 'Static energy', lens: 'Black hole', worlds: 'Distant worlds', tunnel: 'Light tunnel',
+  orb: 'Energy orb', whirl: 'Sky whirl', frost: 'Moonlit snow', halo: 'Ice halo',
   drive: 'Sunset drive', rain: 'Rainy window', coast: 'Open water', smoke: 'Slow smoke',
   ember: 'Embers', aurora: 'Northern lights', disco: 'Mirrorball', meadow: 'Golden field',
 };
+// Each mood opens on one of these. Which one is fixed per song, so a song keeps its look and a playlist stays varied.
+const LOOKS = {
+  drive: ['warp', 'tunnel', 'plasma'], disco: ['orb', 'tunnel', 'plasma'], ember: ['lens', 'plasma'], smoke: ['orb', 'lens', 'worlds'],
+  rain: ['worlds', 'tunnel', 'frost'], aurora: ['worlds', 'warp', 'frost'], coast: ['whirl', 'halo'], meadow: ['halo', 'whirl', 'frost'],
+};
+const look = (mood, track) => { const l = LOOKS[mood]; if (!l) return mood; let n = 7; for (const c of track.uri || track.title) n = (n * 31 + c.charCodeAt(0)) >>> 0; return l[n % l.length]; };
 const GENRES = [
   ['ember', /metal|punk|grunge|hard rock|hardcore|emo|garage rock|industrial|shoegaze/],
   ['drive', /synthwave|retrowave|new wave|synth ?pop|electro|techno|trance|dubstep|drum and bass|hyperpop|phonk|k-?pop|edm|rave/],
@@ -15,9 +23,12 @@ const GENRES = [
   ['drive', /pop|electronic/], ['ember', /rock/],
 ];
 const WORDS = [
+  ['warp', /\b(space|galaxy|cosmic|universe|rocket|astro\w*|orbit|star ?boy|interstellar|light ?speed)\b/i],
+  ['plasma', /\b(electric|energy|static|lightning|thunder|power|shock|voltage)\b/i],
+  ['frost', /\b(snow|winter|christmas|cold|frozen|ice|icy|freeze)\b/i],
   ['rain', /\b(rain|rainy|cry|crying|tears?|lonely|alone|blue|goodbye|miss|umbrella)\b/i],
-  ['ember', /\b(fire|burn|burning|hell|blood|rage|war|flames?|thunder|kill)\b/i],
-  ['aurora', /\b(stars?|moon|sky|space|heaven|dreams?|galaxy|cosmic|angels?|universe)\b/i],
+  ['ember', /\b(fire|burn|burning|hell|blood|rage|war|flames?|kill)\b/i],
+  ['aurora', /\b(stars?|moon|sky|heaven|dreams?|angels?)\b/i],
   ['coast', /\b(sea|ocean|waves?|beach|island|summer|river|water|swim)\b/i],
   ['disco', /\b(dance|dancing|disco|party|groove|move|boogie)\b/i],
   ['drive', /\b(drive|driving|car|highway|city|neon|midnight|speed|lights)\b/i],
@@ -25,7 +36,9 @@ const WORDS = [
   ['smoke', /\b(smoke|high|money|slow|velvet|ghost|devil)\b/i],
 ];
 export const sceneFromWords = s => WORDS.find(([, re]) => re.test(s))?.[0];
-export function pickScene(track, genres = [], pal) {
+export const pickScene = (track, genres, pal) => look(mood(track, genres, pal), track);
+function mood(track, genres = [], pal) {
+  for (const [s, re] of WORDS.slice(0, 3)) if (re.test(track.title)) return s;
   if (track.mood) return track.mood;
   // The most specific genre rule wins, so "k-pop" beats "pop".
   const g = genres.join(' | ').toLowerCase();

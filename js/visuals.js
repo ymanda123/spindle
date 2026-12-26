@@ -1,5 +1,6 @@
 // Full-screen ambient scenes, one small shader each, tinted with the cover's colours.
 // They drift on their own clock and are deliberately not timed to the recording.
+import { MORE } from './scenes.js';
 const HEAD = `precision highp float;uniform vec2 R;uniform float T;uniform vec3 A,B,C;
 float h1(float n){return fract(sin(n)*43758.5453);}
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -7,7 +8,7 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
 vec3 lit(vec3 c,float l){float m=max(max(c.r,c.g),max(c.b,.05));return c/m*l;}
 `;
-const S = {
+const S = { ...MORE,
 drive: `void main(){vec2 u=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);float hz=-.08;vec3 a=lit(A,1.),b=lit(B,1.),d=lit(C,.22);
 vec3 c;if(u.y>hz){float y=(u.y-hz);c=mix(mix(a,b,.35),d,smoothstep(0.,.75,y));vec2 s=u-vec2(0.,hz+.2);float r=length(s);
 float cut=step(0.,sin((s.y-T*.02)*75.)+s.y*5.+.75);c+=a*.45*exp(-r*3.2);c=mix(c,mix(a,vec3(1.,.86,.5),smoothstep(-.25,.25,s.y)),smoothstep(.262,.256,r)*cut);
