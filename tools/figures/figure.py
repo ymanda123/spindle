@@ -52,7 +52,7 @@ class Fig:
         M = np.eye(3) if M is None else M; s.tube([np.array(c) + M @ np.array([np.cos(t), np.sin(t), 0]) * R for t in np.linspace(0, 2 * np.pi * arc, n)], r, im, m, spec=spec)
 
     # --- one mesh, one texture
-    def finish(s, W=1024, budget=None):
+    def finish(s, W=2048, budget=None):
         """Packs every tile onto one sheet and merges the parts."""
         tiles = {}
         for p in s.parts:
@@ -90,7 +90,7 @@ def occlusion(m, rays=40, dist=.35):
 
 def write(m, path):
     """'FIG1', counts, then int16 positions (0.1 mm), int8 normals + spec, uint16 uv, uint8 light, uint16/32 index, WebP sheet."""
-    V, n = m['V'], len(m['V']); q = lambda a, t: np.asarray(a).astype(t).tobytes(); big = n > 65535; b = io.BytesIO(); m['sheet'].save(b, 'WEBP', quality=84, alpha_quality=70, method=6)
+    V, n = m['V'], len(m['V']); q = lambda a, t: np.asarray(a).astype(t).tobytes(); big = n > 65535; b = io.BytesIO(); m['sheet'].save(b, 'WEBP', quality=82, alpha_quality=70, method=6)
     pad = lambda x: x + b'\0' * (-len(x) % 4)
     data = [q(np.round(V * 10000), '<i2') + b'', q(np.column_stack([np.round(m['N'] * 127), np.round(m['S'] * 127)]), 'i1'), q(np.round(np.clip(m['UV'], 0, 1) * 65535), '<u2'), q(np.round(m['AO'] * 255), 'u1'), q(m['F'], '<u4' if big else '<u2')]
     open(path, 'wb').write(struct.pack('<4sIII', b'FIG1', n, len(m['F']) * 3, int(big)) + b''.join(map(pad, data)) + b.getvalue()); return n, len(m['F'])

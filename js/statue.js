@@ -3,6 +3,7 @@
 import { FIGURES, figureFor, loadFigure } from './figure.js';
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), bell = (v, w) => Math.exp(-(v / w) * (v / w));
 const ease = k => (k = clamp(k), k * k * (3 - 2 * k)), back = k => (k = clamp(k) - 1, 1 + 2.4 * k * k * k + 1.4 * k * k);
+const LIGHT = (v => v.map(a => a / Math.hypot(...v)))([.52, .80, .72]);
 const MOON = [1, .55, .8];
 const THEMES = {
   drive: ['star', 'gem'], disco: ['confetti'], ember: ['ember'], smoke: ['gem', 'star'], rain: ['drop'], aurora: ['star', 'flake'], coast: ['bubble'], meadow: ['petal'], warp: ['star'], plasma: ['ember', 'gem'], frost: ['flake'],
@@ -23,13 +24,13 @@ export function statueKit({ model, paint, noise, rng, norm, sub, cross }) {
   const hue = h => [0, 4, 2].map(k => clamp(Math.abs(((h * 6 + k) % 6 + 6) % 6 - 3) - 1));
   const BUILD = {
     disc() {
-      const edge = (c, m) => m.lathe([[1.86, 0], [1.9, -.012], [1.9, -.035], [1.86, -.05], [.2, -.05]], 72, c), rows = Array.from({ length: 16 }, (_, i) => [lerp(.6, 1.86, i / 15), 0]);
+      const edge = (c, m) => m.lathe([[1.86, 0], [1.9, -.012], [1.9, -.035], [1.86, -.05], [.2, -.05]], 200, c), rows = Array.from({ length: 16 }, (_, i) => [lerp(.6, 1.86, i / 15), 0]);
       const near = (a, c) => { let d = (a - c) % 3.14159; if (d > 1.5708) d -= 3.14159; if (d < -1.5708) d += 3.14159; return d; };
       const Q = .82, plate = model().quad([-Q, .03, .026], [Q, .03, .026], [Q, .03 + 2 * Q, .026], [-Q, .03 + 2 * Q, .026], [1, 1, 1, 1], [0, 1, -9]);
       return {
         front: plate, sleeve: model().box(0, .01, 0, 2 * Q + .05, 2 * Q + .05, .045, [.09, .09, .1]),
-        vinyl: edge([.05, .05, .06], model().lathe(rows, 72, [.15, .15, .17], 0, 0, 0, 1, 1)), label: flat(model(), .02, .63, 48, () => [1, 1, 1, .15], true), pin: model().lathe([[.03, 0], [.03, .05], [.012, .07]], 10, [.8, .8, .85]),
-        dvd: edge([.7, .74, .8], model().lathe(rows.map(([r]) => [lerp(.42, 1.86, (r - .6) / 1.26), 0]), 72, [.5, .52, .58])), hub: flat(model(), .16, .42, 48, () => [.62, .68, .78, .1]),
+        vinyl: edge([.05, .05, .06], model().lathe(rows, 200, [.15, .15, .17], 0, 0, 0, 1, 1)), label: flat(model(), .02, .63, 120, () => [1, 1, 1, .15], true), pin: model().lathe([[.03, 0], [.03, .05], [.012, .07]], 10, [.8, .8, .85]),
+        dvd: edge([.7, .74, .8], model().lathe(rows.map(([r]) => [lerp(.42, 1.86, (r - .6) / 1.26), 0]), 200, [.5, .52, .58])), hub: flat(model(), .16, .42, 96, () => [.62, .68, .78, .1]),
         shineV: wedge(a => { const v = .5 * bell(near(a, 1.1), .16) + .22 * bell(near(a, 2.3), .1); return [v, v, v * 1.08, 1]; }), shineD: wedge(a => { let o = [0, 0, 0]; for (const [c, w, k] of [[1.15, .5, .62], [2.45, .34, .4]]) { const d = near(a, c); if (Math.abs(d) < w) { const z = hue(.78 * (d / w * .5 + .5)), q = k * Math.cos(d / w * 1.57); o = o.map((v, i) => v + z[i] * q); } } return [...o, 1]; }),
       };
     },
@@ -39,7 +40,7 @@ export function statueKit({ model, paint, noise, rng, norm, sub, cross }) {
       const bend = (w, h, c, k) => model().grid([-2, -1, 0, 1, 2].map(i => [-1, 1].map(j => [i / 2 * w, k * (i * i / 4 - .5), j * h])), c, q => [q[0], -5, q[2]], 1, 1);
       const bill = model(); [-2, -1, 0, 1].forEach(i => { const q = (a, j) => [a / 2, .16 * Math.sin(a * 1.4), j * .46], u = a => (a + 2) / 4; bill.tri(q(i, -1), q(i + 1, -1), q(i + 1, 1), [1, 1, 1, .2], [0, -9, 0], [[u(i), 0], [u(i + 1), 0], [u(i + 1), 1]]).tri(q(i, -1), q(i + 1, 1), q(i, 1), [1, 1, 1, .2], [0, -9, 0], [[u(i), 0], [u(i + 1), 1], [u(i), 1]]); });
       const beam = model(); for (let k = 0; k < 6; k++) { const a = k / 6 * 3.14159, c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < 6; i++) for (const e of [-1, 1]) { const y = i * 2.4, w = .1 + y * .15, y2 = y + 2.4, w2 = .1 + y2 * .15, v = .22 * (1 - i / 6) ** 1.5, v2 = .22 * (1 - (i + 1) / 6) ** 1.5; const P = (x, yy, b) => [[x * c, -yy, x * s], b]; const t = [[P(0, y, v), P(e * w, y, 0), P(e * w2, y2, 0)], [P(0, y, v), P(e * w2, y2, 0), P(0, y2, v2)]]; for (const tr of t) for (const [q, b] of tr) beam.v.push(...q, 0, 1, 0, b, b, b, 1, 0, 0, 1); } }
-      return { star, gem, bill, beam, petal: bend(1, .55, [1, .75, .82, .3, 2], .35), confetti: bend(.8, .5, [1, 1, 1, .35, 1], .1), confetti2: bend(.8, .5, [1, 1, 1, .35, 2], .1), bubble: model().ball(1, 10, [.75, .9, 1, .25]), ball: model().ball(1, 18, [.9, .9, .95, .15], 0, 0, 0, 2, 2), moon: model().ball(1, 18, [1, 1, 1, .7, 1], 0, 0, 0, 2, 1), drop: model().box(0, 0, 0, .025, 1, .025, [.6, .75, 1, 1]) };
+      return { star, gem, bill, beam, petal: bend(1, .55, [1, .75, .82, .3, 2], .35), confetti: bend(.8, .5, [1, 1, 1, .35, 1], .1), confetti2: bend(.8, .5, [1, 1, 1, .35, 2], .1), bubble: model().ball(1, 10, [.75, .9, 1, .25]), ball: model().ball(1, 18, [.9, .9, .95, .15], 0, 0, 0, 2, 2), moon: model().ball(1, 40, [1, 1, 1, .7, 1], 0, 0, 0, 2, 1), drop: model().box(0, 0, 0, .025, 1, .025, [.6, .75, 1, 1]) };
     },
   };
   // A soft patch of shade where the figure sits.
@@ -50,16 +51,24 @@ export function statueKit({ model, paint, noise, rng, norm, sub, cross }) {
 // The scene itself, drawn with the engine in ps2.js.
 export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX, RY, RZ, hash, mixc, sc }) {
   const made = {}, G = n => made[n] ||= kit.BUILD[n]();
-  let seen = 0, key, born = 0, spin = 0, speed = 0, last = 0, faced = null;
+  let seen = 0, solid = 0, shown = 0, leaving = null, was = null, wall = 0, told = 0, left = null, key, born = 0, spin = 0, speed = 0, last = 0, faced = null;
   return function (t, cx, info = {}) {
+    // A new song: whoever is on the disc dissolves before the next one arrives.
+    const now = performance.now(), gap = now - wall; wall = now;
+    if (was && info.age == null && info.key !== was.key && leaving == null && shown > .05 && gap < 400) leaving = t;
+    if (leaving != null && t - leaving < .9) info = { ...was, playing: false, left: 0 }; else { if (leaving != null) { leaving = null; solid = shown = 0; } was = info; }
     const f = info.figure ? FIGURES.find(q => q.id === info.figure) : info.figure === '' ? null : figureFor(info.artist, info.title), body = f && loadFigure(f), A = cx.A, B = cx.B, disc = G('disc'), bits = G('bits'), dvd = info.medium === 'dvd';
     const dt = clamp(t - last, 0, .1); last = t;
     if (key !== info.key) { key = info.key; born = t; spin = 0; faced = null; } if (info.age != null) { born = t - info.age; if (faced == null) faced = 0; }
     const age = t - born, tip = ease((age - .35) / 1.5), ready = f && !body.failed ? !!body.data : !!info.cover, going = info.playing !== false;
     speed += ((going ? age < 1.9 ? 3.4 : .85 : 0) - speed) * (1 - Math.exp(-dt * (going ? 2.4 : 3.2))); spin += speed * dt; if (faced == null && age > 1.55) faced = spin + speed * .5 + .15; if (info.spin != null) { spin = info.spin; faced = 0; }
     if (!ready) seen = t; else if (info.age != null || !seen) seen = t - 9;
-    const up = back(Math.min(age - 1.55, t - seen) / .75);
-    const beams = f?.beams || [mixc(A, [1, 1, 1], .12), mixc(B, [1, 1, 1], .12), mixc(A, B, .5)], haze = f ? sc(mixc(beams[0], beams[1], .4), .15) : sc(mixc(A, B, .25), .16);
+    // It arrives as a hologram, turns solid from the feet up, and turns back when the song is about to end.
+    if (info.left !== left) { left = info.left; told = t; } const rest = left == null ? 99 : left - (going ? t - told : 0), since = Math.min(age - 1.55, t - seen), ending = leaving != null || rest < 3.6;
+    if (info.age != null) { solid = info.solid ?? 1; shown = info.shown ?? (since > 0 ? 1 : 0); }
+    else { const to = !ending && since > 1 ? 1 : 0, quick = leaving != null ? .6 : 2.4; solid = clamp(solid + clamp(to - solid, -dt / quick, dt / quick)); shown = clamp(shown + (since > 0 && (!ending || solid > .02) ? dt / .7 : -dt / (leaving != null ? .25 : .8))); }
+    const up = back(shown), H = ease(solid);
+    const beams = f?.beams || [sc(A, .8), sc(B, .8), sc(mixc(A, B, .5), .8)], haze = f ? sc(mixc(beams[0], beams[1], .4), .15) : sc(mixc(A, B, .25), .16);
     sky(haze, sc(haze, .16), sc(haze, .22), .5, t * .001);
     // A longer lens than the game worlds, so the figure keeps its proportions on a tall phone.
     const wide = cx.asp > 1, eye = info.zoom ? [0, 1.75, 4.2] : [.5 * Math.sin(t * .13), lerp(1.6, 4.1, tip), lerp(9.6, wide ? 8.9 : 8.3, tip)];
@@ -83,11 +92,18 @@ export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX
     glow([[0, -.35, 0, 3.1, beams[0], .16]]);
     if (dvd) { put(disc.dvd, S, { tex: 'white', shine: .4 }); put(disc.hub, chain(S, at(0, .001, 0)), { alpha: .5, shine: .4 }); } else { put(disc.vinyl, S, { tex: 'groove', shine: .13 }); put(disc.label, chain(S, at(0, lerp(.03, .006, tip), 0)), { tex: info.label || 'white' }); put(disc.pin, S, { shine: .6 }); }
     put(dvd ? disc.shineD : disc.shineV, chain(D, at(0, lerp(.045, .009, tip), 0)), { alpha: dvd ? .8 : .7, add: 1 });
-    if (up > .01) {
-      const s = 2.45 * up, F = chain(S, RY(faced || 0), at(0, .006, 0, s));
-      put(made.shadow ||= kit.shadow(), chain(S, RY(faced || 0), at(0, .012, 0, s)), { alpha: .55 });
-      if (f && body.data) person(body.data, F, { eye, light: [.38, .62, .69], a: beams[0], b: beams[1], floor: sc(beams[2], .5) });
-      else { const C = chain(S, RY(faced || 0), at(0, .012, 0, up)); put(disc.sleeve, C, { shine: .12 }); if (info.cover) put(disc.front, C, { tex: info.cover, flat: true }); if (info.cover) put(disc.front, chain(C, RY(Math.PI)), { tex: info.cover, flat: true }); }
+    const under = () => put(dvd ? disc.dvd : disc.vinyl, S);
+    if (shown > .01) {
+      const y = lerp(.55, 0, tip) + float + .004;
+      if (f && body.data) {
+        const F = chain(at(0, y, 0), RY(faced - spin), at(0, 0, 0, 2.45)), holo = mixc([.22, .80, 1], beams[0], .22);
+        if (H < 1) glow([[0, y + .1, 0, 2.1, holo, .5 * (1 - H) * shown], [0, y + 1, 0, 2.6, holo, .16 * (1 - H) * shown]]);
+        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, t, under });
+        if (H < 1) put(bits.beam, chain(at(0, y, 0, 1.35, .2, 1.35), RX(Math.PI)), { alpha: .6 * (1 - H) * shown, add: 1, tint: holo });
+      } else {
+        const C = chain(S, RY(faced || 0), at(0, .012, 0, up));
+        put(disc.sleeve, C, { shine: .12 }); if (info.cover) put(disc.front, C, { tex: info.cover, flat: true }); if (info.cover) put(disc.front, chain(C, RY(Math.PI)), { tex: info.cover, flat: true });
+      }
     }
     glow(sprites);
   };

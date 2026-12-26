@@ -55,7 +55,7 @@ vec3 g=mix(mix(vec3(.93,.74,.3),a,.18),mix(vec3(.25,.33,.1),lit(C,.25),.35),k/4.
 for(int i=0;i<14;i++){float k=float(i);vec2 p=vec2(mod(h1(k)*3.+T*.02*(1.+h1(k*3.)),3.)-1.5,(h1(k*5.)-.55)*.9+.05*sin(T*.5+k*2.));c+=vec3(1.,.9,.6)*smoothstep(.011,0.,length(u-p))*.7;}gl_FragColor=vec4(c,1.);}`,
 };
 export function createVisuals(canvas) {
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+  const how = { antialias: false, alpha: false }, gl = canvas.getContext('webgl2', how) || canvas.getContext('webgl', how);
   const progs = {}, still = matchMedia('(prefers-reduced-motion: reduce)');
   let cur, cols = [[1, .4, .3], [1, .8, .4], [.2, .1, .3]], raf = 0, t = 30, prev = 0, scale = 1, slow = 0;
   if (!gl) return { ok: false, show() {}, tell() {}, stop() {}, frame() {} };
@@ -74,7 +74,7 @@ export function createVisuals(canvas) {
     return progs[name] = { p, u: Object.fromEntries(['R', 'T', 'A', 'B', 'C'].map(k => [k, gl.getUniformLocation(p, k)])) };
   }
   function draw() {
-    const k = Math.min(devicePixelRatio || 1, 1.5) * scale, w = Math.max(2, canvas.clientWidth * k | 0), hh = Math.max(2, canvas.clientHeight * k | 0);
+    const k = Math.min(devicePixelRatio || 1, PS2.includes(cur) ? 2.5 : 1.5) * scale, w = Math.max(2, canvas.clientWidth * k | 0), hh = Math.max(2, canvas.clientHeight * k | 0);
     if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; }
     if (PS2.includes(cur)) return (world ||= createPS2(gl)).draw(cur, t, cols, w, hh, still.matches ? { age: 9, spin: 0, ...info } : info);
     const { p, u } = prog(cur);

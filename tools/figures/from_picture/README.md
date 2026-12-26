@@ -1,0 +1,13 @@
+# A figure from one picture
+
+Michael Jackson and Lana Del Rey are made this way instead of with `make.py`. It needs one full-body picture per artist, no graphics card, about 15 GB of memory and about 15 minutes.
+
+1. Clone [Hunyuan3D-2](https://github.com/Tencent-Hunyuan/Hunyuan3D-2) (Tencent, community license), set `HY3D` to it, and put its `hunyuan3d-dit-v2-0-turbo` weights in `w/turbo` and the `hunyuan3d-paint-v2-0-turbo` and `hunyuan3d-delight-v2-0` weights in `w/tex`.
+2. Cut the person out on a 1024 px transparent square: `<id>_in.png`.
+3. In the folder that holds `<id>_in.png`, `w/` and an empty `out/` (with `out/lit/`), run in order:
+   - `shape.py 8 256 <id>_in.png:1234`, then `dec.py 384 <id>_1234`: the shape
+   - `fit.py <id>`: the camera the picture was taken from
+   - `paint.py <id>`, then copy `out/<id>_v*.png` to `out/lit/`; `delight.py <id>`; `paint.py <id>` again: the sides and back
+   - `bake.py <id> lit`, `comp.py <id> lit`, `bake.py <id>`, `comp.py <id>`: the picture on the front, the painted views elsewhere, one sheet
+   - `ship.py <id> ../../figures/<id>.bin`, then `index.py` one folder up
+4. `comp.py` has a few fixes that only apply to `mj` and `lana`.

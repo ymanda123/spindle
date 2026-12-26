@@ -1,7 +1,6 @@
 import { statueKit, createStatue } from './statue.js';
 import { figureRenderer } from './figure.js';
-// Real-time 3D worlds in the style of early-2000s console games: low-poly models, per-vertex light,
-// small textures, fake chrome, fog and bloom, drawn small and stretched to the screen.
+// The 3D engine and its worlds: models built in code, light, fog, reflections and bloom.
 const VS = `attribute vec3 p;attribute vec3 n;attribute vec4 c;attribute vec2 w;attribute float s;
 uniform mat4 M,V;uniform vec3 A,B,E,L,LC,AM;uniform vec2 K,UO;uniform vec2 FG;varying vec3 vC;varying vec2 vU;varying vec3 vR;varying vec2 vF;
 void main(){vec4 q=M*vec4(p,1.);vec3 m=normalize(mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n);float d=max(0.,q.z);q.xy+=K*d*d;vec3 e=q.xyz-E;
@@ -15,8 +14,8 @@ const QV = 'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=ve
 const SKY = `precision mediump float;uniform sampler2D X;uniform vec3 a,b,d;uniform vec4 O;varying vec2 u;void main(){float y=u.y-O.y;vec3 c=y>0.?mix(a,b,pow(min(1.,y/(1.-O.y)),.6)):mix(a,d,min(1.,-y*4.));vec4 s=texture2D(X,vec2(u.x*O.z+O.x,u.y*O.w));c+=s.rgb*smoothstep(0.,.35,y);gl_FragColor=vec4(c,1.);}`;
 // The picture's alpha says how much bloom and colour boost a pixel takes: none for an album cover, a little for a figure.
 const BLUR = `precision mediump float;uniform sampler2D X;uniform vec2 D;uniform float H;varying vec2 u;void main(){vec3 c=vec3(0.);for(int i=-4;i<5;i++){float k=float(i);vec4 x=texture2D(X,u+D*k);c+=max(vec3(0.),x.rgb-H)*x.a*(.2-.036*abs(k));}gl_FragColor=vec4(c*1.12,1.);}`;
-const POST = `precision mediump float;uniform sampler2D X,Y;uniform vec2 R;varying vec2 u;void main(){vec4 x=texture2D(X,u);vec3 c=x.rgb+texture2D(Y,u).rgb*.95*x.a;c=c/(1.+max(0.,max(c.r,max(c.g,c.b))-1.)*.6);c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.+.12*x.a);
-vec2 g=floor(u*R);float o=mod(g.x+2.*mod(g.y,2.)*(1.-2.*mod(g.x,2.))+4.,4.)/4.-.375;c=mix(c,floor((c+o/40.)*48.+.5)/48.,x.a);c*=1.-.07*x.a*mod(g.y,2.);vec2 v=u-.5;c*=1.-.55*dot(v,v);gl_FragColor=vec4(c,1.);}`;
+const POST = `precision mediump float;uniform sampler2D X,Y;uniform float S;varying vec2 u;void main(){vec4 x=texture2D(X,u);vec3 c=x.rgb+texture2D(Y,u).rgb*S*x.a;c=c/(1.+max(0.,max(c.r,max(c.g,c.b))-1.)*.6);c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.+.12*x.a);
+c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)/255.*x.a;vec2 v=u-.5;c*=1.-.55*dot(v,v);gl_FragColor=vec4(c,1.);}`;
 
 // ---------- small maths ----------
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -175,7 +174,7 @@ export function createPS2(gl) {
   const attr = n => { for (let i = 0; i < 5; i++) i < n ? gl.enableVertexAttribArray(i) : gl.disableVertexAttribArray(i); };
   const full = () => { attr(1); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
   function target(w, h, depth) { const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); let d; if (depth) { d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); } return { t, f, d, w, h }; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); let d; if (depth && gl.blitFramebuffer) { const n = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)), m = gl.createFramebuffer(), c = gl.createRenderbuffer(); d = gl.createRenderbuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, m); gl.bindRenderbuffer(gl.RENDERBUFFER, c); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA8, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); return { t, f, d, c, m, w, h }; } if (depth) { d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); } return { t, f, d, w, h }; }
   function use(o) { gl.useProgram(o.p); return o.u; }
   // o: tex, shine, alpha, uv offset
   function put(m, M = at(), o = {}) {
@@ -252,18 +251,18 @@ export function createPS2(gl) {
       for (let i = 0; i < 40; i++) { const z = 34 - ((t * 17 + hash(i + 90) * 40) % 38), y = 8 - ((t * 1.5 + hash(i) * 9) % 9); gl_.push([(hash(i + 31) - .5) * 22 + Math.sin(t + i), y, z, .075, [1, 1, 1], .75]); } glow(gl_);
     },
   };
-  const person = figureRenderer(gl), statue = createStatue(KIT, { put, glow, begin, sky, person: (d, M, o) => person(d, M, V, o), at, chain, RX, RY, RZ, hash, mixc, sc }); W.statue = (t, info) => statue(t, cx, info);
+  const scene = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, fb[0].m || fb[0].f); gl.viewport(0, 0, fb[0].w, fb[0].h); }, person = figureRenderer(gl, scene), statue = createStatue(KIT, { put, glow, begin, sky, person: (d, M, o) => person(d, M, V, o), at, chain, RX, RY, RZ, hash, mixc, sc }); W.statue = (t, info) => statue(t, cx, info);
   return {
     warm(name) { NEEDS[name].forEach(G); },
     draw(name, t, cols, w, h, info) {
       pr.main ||= compile(VS, FS); pr.glow ||= compile(GV, GF); pr.sky ||= compile(QV, SKY); pr.blur ||= compile(QV, BLUR); pr.post ||= compile(QV, POST);
-      // About the lines a console of the time drew, a little sharper.
-      const k = Math.min(1, (name === 'statue' ? 1000 : 520) / Math.min(w, h)), iw = Math.max(2, w * k | 0), ih = Math.max(2, h * k | 0);
-      if (!fb || fb[0].w !== iw || fb[0].h !== ih) { fb?.forEach(f => { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); f.d && gl.deleteRenderbuffer(f.d); }); fb = [target(iw, ih, 1), target(iw >> 2 || 1, ih >> 2 || 1), target(iw >> 2 || 1, ih >> 2 || 1)]; }
+      const k = Math.min(1, (name === 'statue' ? 1300 : 900) / Math.min(w, h)), iw = Math.max(2, w * k | 0), ih = Math.max(2, h * k | 0);
+      if (!fb || fb[0].w !== iw || fb[0].h !== ih) { fb?.forEach(f => { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); f.d && gl.deleteRenderbuffer(f.d); f.c && gl.deleteRenderbuffer(f.c); f.m && gl.deleteFramebuffer(f.m); }); fb = [target(iw, ih, 1), target(iw >> 2 || 1, ih >> 2 || 1), target(iw >> 2 || 1, ih >> 2 || 1)]; }
       const br = c => { const m = Math.max(...c, .15); return c.map(v => .12 + .88 * v / m); }; cx = { asp: w / h, A: br(cols[0]), B: br(cols[1]), w: iw, h: ih };
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fb[0].f); gl.viewport(0, 0, iw, ih); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); W[name](t, info); gl.disable(gl.DEPTH_TEST);
-      let u = use(pr.blur); gl.uniform1i(u.X, 0); for (const [a, b, x, y, th] of [[0, 1, 1, 0, .5], [1, 2, 0, 1, 0]]) { gl.bindFramebuffer(gl.FRAMEBUFFER, fb[b].f); gl.viewport(0, 0, fb[b].w, fb[b].h); bind(0, fb[a].t); gl.uniform2f(u.D, x * 1.4 / fb[1].w, y * 1.4 / fb[1].h); gl.uniform1f(u.H, th); full(); }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); u = use(pr.post); bind(1, fb[2].t); bind(0, fb[0].t); gl.uniform1i(u.X, 0); gl.uniform1i(u.Y, 1); gl.uniform2f(u.R, iw, ih); full();
+      scene(); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); W[name](t, info); gl.disable(gl.DEPTH_TEST);
+      if (fb[0].m) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb[0].m); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb[0].f); gl.blitFramebuffer(0, 0, iw, ih, 0, 0, iw, ih, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
+      let u = use(pr.blur); gl.uniform1i(u.X, 0); for (const [a, b, x, y, th] of [[0, 1, 1, 0, name === 'statue' ? .62 : .5], [1, 2, 0, 1, 0]]) { gl.bindFramebuffer(gl.FRAMEBUFFER, fb[b].f); gl.viewport(0, 0, fb[b].w, fb[b].h); bind(0, fb[a].t); gl.uniform2f(u.D, x * 1.4 / fb[1].w, y * 1.4 / fb[1].h); gl.uniform1f(u.H, th); full(); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); u = use(pr.post); bind(1, fb[2].t); bind(0, fb[0].t); gl.uniform1i(u.X, 0); gl.uniform1i(u.Y, 1); gl.uniform1f(u.S, name === 'statue' ? .7 : .95); full();
     },
   };
 }

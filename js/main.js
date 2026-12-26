@@ -248,7 +248,7 @@ async function dress() {
   if (turn !== S.turn) return;
   $('bigdisc').style.setProperty('--label', `url(${label(420, t, pal.c).toDataURL('image/jpeg', .9)})`);
   S.pal = pal; tint($('deck'), pal); $('deck').style.setProperty('--g', `rgb(${pal.c[0].map(v => Math.round(v * .55))})`);
-  visuals.tell({ artist: t.artist, title: t.title, figure, mood: mood(t, g, pal), label: label(256, t, pal.c), key: turn });
+  visuals.tell({ artist: t.artist, title: t.title, figure, mood: mood(t, g, pal), label: label(512, t, pal.c), key: turn });
   setScene((store.get('spindle.scene') || {})[t.uri] || 'statue');
 }
 function setScene(s) { S.scene = s; $('scenes').textContent = SCENES[s]; if (S.view === 'visuals') visuals.show(s, S.pal?.c); }
@@ -281,7 +281,7 @@ function paint() {
   const paused = S.engine.state.paused;
   const pos = S.engine.position(), dur = S.engine.state.dur || cur()?.dur || 0;
   $('toggle').firstChild.firstChild.setAttribute('href', paused ? '#play' : '#pause'); $('toggle').ariaLabel = paused ? 'Play' : 'Pause';
-  $('bigdisc').classList.toggle('halt', paused); visuals.tell({ playing: !paused });
+  $('bigdisc').classList.toggle('halt', paused); visuals.tell({ playing: !paused, left: dur && S.engine.state.dur ? (dur - pos) / 1000 : null });
   if (!dragging) { $('seek').value = dur ? pos / dur * 1000 : 0; $('t0').textContent = mmss(pos); $('seek').style.setProperty('--p', $('seek').value / 10 + '%'); }
   $('t1').textContent = mmss(dur);
   $('deck').style.setProperty('--at', dur ? Math.min(1, pos / dur).toFixed(3) : 0);
