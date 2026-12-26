@@ -33,4 +33,4 @@ Paste a link to a song, playlist or profile and it plays through SoundCloud's ow
 
 `figures/` holds one file per artist, loaded only when needed. They are game-style figures, not exact likenesses. `js/figure.js` loads and draws them, `js/figures.js` lists them, and `tools/figures/` makes them: add an artist to `artists.py`, then run `python make.py <id>` and `python index.py` (needs `bpy`, `numpy`, `scipy`, `pillow`, and `AVATAR_ASSETS` pointing at the VRM Avatar Maker's `web/assets/`).
 
-Base body, garments and textures: [MakeHuman](http://www.makehumancommunity.org/) (CC0), as packaged by [VRM Avatar Maker](https://github.com/ffunch/vrm-avatar-maker) (MIT).
+Base body, garments and textures: [MakeHuman](http://www.makehumancommunity.org/) (CC0), as packaged by [VRM Avatar Maker](https://github.com/ffunch/vrm-avatar-maker) (MIT). The face shapes in `tools/figures/targets/` are MakeHuman's own (CC0).

@@ -33,7 +33,12 @@ class Base:
             if p['lowest'] < v < p['highest']:
                 k = (v - p['lowest']) / (p['highest'] - p['lowest']); return [(p[n], w) for n, w in (('low', 1 - k), ('high', k)) if p[n]]
         return []
-    def morph(s, gender, age, muscle, weight, race, face, expr={}):
+    def target(s, name):  # one of MakeHuman's own CC0 face shapes, kept in targets/
+        if name not in s.t:
+            r = [l.split() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'targets', name + '.target')) if l[0] != '#' and l.strip()]
+            s.t[name] = np.array([int(x[0]) for x in r]), np.array([[float(v) for v in x[1:4]] for x in r]) / s.q
+        return s.t[name]
+    def morph(s, gender, age, muscle, weight, race, face, expr={}, sculpt={}):
         P = s.rest.copy(); c = {k: s.comp(k, v) for k, v in dict(gender=gender, age=age, muscle=muscle, weight=weight).items()}; st = []; tot = sum(race.values())
         for r, rw in race.items():
             for a, aw in c['age']:
@@ -46,6 +51,8 @@ class Base:
             for t in s.mods[k].get('decr' if v < 0 else 'incr', []): st.append((t, abs(v)))
         for n, w in st:
             if w > .001 and n in s.t: i, d = s.t[n]; P[i] += d * (w * s.q)
+        for n, w in sculpt.items():
+            for t in ([f'l-{n}', f'r-{n}'] if n.split('-')[0] in ('eye', 'cheek') else [n]): i, d = s.target(t); P[i] += d * (w * s.q)
         for n, w in expr.items(): i, d = s.faces[n]; P[i] += d * (w * s.q)
         return P
 

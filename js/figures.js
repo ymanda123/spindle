@@ -42,7 +42,7 @@ export const FIGURES = [
   {"id": "wayne", "name": "Lil Wayne", "names": ["lil wayne"], "v": "204175", "rain": ["bill", "star"], "beams": [[1.0, 0.23, 0.23], [1.0, 0.88, 0.29], [0.54, 0.23, 1.0]]},
   {"id": "megan", "name": "Megan Thee Stallion", "names": ["megan thee stallion"], "v": "7d93c0", "rain": ["bill", "ember"], "beams": [[1.0, 0.54, 0.16], [1.0, 0.23, 0.42], [1.0, 0.82, 0.29]]},
   {"id": "metro", "name": "Metro Boomin", "names": ["metro boomin"], "v": "d0c262", "rain": ["ember", "star"], "beams": [[1.0, 0.19, 0.13], [1.0, 0.69, 0.25], [0.54, 0.06, 0.06]]},
-  {"id": "mj", "name": "Michael Jackson", "names": ["michael jackson"], "v": "97e742", "rain": ["star", "gem"], "beams": [[0.91, 0.93, 1.0], [1.0, 0.82, 0.29], [0.75, 0.16, 0.23]]},
+  {"id": "mj", "name": "Michael Jackson", "names": ["michael jackson"], "v": "0db26c", "rain": ["star", "gem"], "beams": [[1.0, 0.82, 0.29], [0.75, 0.16, 0.23], [0.91, 0.93, 1.0]]},
   {"id": "wallen", "name": "Morgan Wallen", "names": ["morgan wallen"], "v": "afc5d3", "rain": ["ember", "petal"], "beams": [[1.0, 0.63, 0.29], [0.85, 0.38, 0.23], [0.94, 0.85, 0.63]]},
   {"id": "nicki", "name": "Nicki Minaj", "names": ["nicki minaj"], "v": "47c422", "rain": ["gem", "star"], "beams": [[1.0, 0.29, 0.66], [1.0, 0.69, 0.86], [0.54, 0.29, 1.0]]},
   {"id": "dean", "name": "Olivia Dean", "names": ["olivia dean"], "v": "caf39e", "rain": ["petal", "bubble"], "beams": [[1.0, 0.54, 0.29], [1.0, 0.82, 0.54], [0.82, 0.29, 0.35]]},

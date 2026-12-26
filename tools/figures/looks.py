@@ -7,13 +7,16 @@ ARMS = {
  'fist': dict(arms=dict(l=dict(to=(.36, .12, .30), pole=(.7, .1, -.6), hand=((.0, -.15, 1), (0, -1, 0))), r=dict(to=(-.17, .42, .32), pole=(-.8, -.7, 0), hand=((.1, .96, .2), (.6, .0, .7)))), curl=dict(l=.35, r=1.45)),
  'pose': dict(arms=dict(l=dict(to=(.15, .75, -.10), pole=(1, .30, .2), hand=((-.75, .45, -.2), (-.3, -.1, 1))), r=dict(to=(-.22, .44, .33), pole=(-.7, -.8, 0), hand=((.1, .85, .45), (.4, -.3, .8)))), curl=dict(l=.5, r=.7)),
  'mic': dict(arms=dict(r=dict(to=(-.11, .475, .285), pole=(-.9, -.6, .1), hand=((.45, .75, .1), (.65, -.2, -.7))), l=dict(to=(.33, .10, .30), pole=(.8, .1, -.6), hand=((.1, -.3, 1), (0, -1, -.1)))), curl=dict(r=1.15, l=.35)),
+ 'low': dict(arms=dict(r=dict(to=(-.145, .435, .30), pole=(-.9, -.6, .1), hand=((.5, .72, .1), (.6, -.2, -.75))), l=dict(to=(.34, .10, .30), pole=(.8, .1, -.6), hand=((.1, -.3, 1), (0, -1, -.1)))), curl=dict(r=1.15, l=.35)),
  'strum': dict(arms=dict(l=dict(to=(.36, .37, .27), pole=(.9, -.6, -.2), hand=((-.2, .75, .5), (-.75, -.1, -.6))), r=dict(to=(-.17, .30, .27), pole=(-1, .1, -.1), hand=((.75, -.45, .15), (.1, -.1, -1)))), curl=dict(l=.8, r=.35)),
  'rest': dict(arms=dict(r=dict(to=(-.16, .36, .42), pole=(-1, -.2, -.2), hand=((.45, -.45, .75), (.2, -.9, -.2))), l=dict(to=(.36, -.02, -.10), pole=(.5, .2, -1), hand=((.45, -.25, .5), (0, -1, 0)))), curl=dict(r=.45, l=.15)),
 }
+def dim(im, k):  # darker irises, same whites
+    a = np.asarray(im, float) / 255; l = a[..., :3].mean(-1, keepdims=True); return img(np.dstack([a[..., :3] * (k + (1 - k) * smooth(.45, .75, l)), a[..., 3:]])) if k < 1 else im
 class Look:
     def __init__(s, a, seed):
         B = BASE; s.a = a; s.f = Fig(seed); g, age, mu, we, af, as_, ca = a['b']; s.male = g > .5; s.g = lambda k, d=None: a.get(k, d)
-        P = s.P = B.morph(g, age, mu, we, dict(african=af, asian=as_, caucasian=ca), a.get('face', {}), a.get('expr', {}))
+        P = s.P = B.morph(g, age, mu, we, dict(african=af, asian=as_, caucasian=ca), a.get('face', {}), a.get('expr', {}), a.get('sculpt', {}))
         sp = {**SEAT, **ARMS[a.get('arms', 'mic')]}; tn = dict(pelvis=[((1, 0, 0), -.12)], spine_01=[((1, 0, 0), .10)], spine_02=[((1, 0, 0), .08)], neck_01=[((1, 0, 0), .03)], head=[((1, 0, 0), a.get('nod', -.02)), ((0, 1, 0), a.get('turn', 0)), ((0, 0, 1), a.get('tilt', 0))])
         s.ps = pose(B, P, {**sp, 'turns': tn}); W = np.zeros((B.N, len(B.rig['bones'])))
         for j in range(B.J.shape[1]): np.add.at(W, (np.arange(B.N), B.J[:, j]), B.W[:, j])
@@ -21,6 +24,7 @@ class Look:
         ids = B.src[B.idx.ravel()]; hd = np.unique(ids[W[ids][:, s.ps['n']['head']] > .7]); s.hd = hd; h = P[hd] / 10; s.c = (h.max(0) + h.min(0)) / 2; s.h = (h.max(0) - h.min(0)) / 2
         n = s.ps['n']['head']; s.hR = s.ps['R'][n]; s.head = lambda q: (np.asarray(q, float) * s.h + s.c - s.ps['H'][n]) @ s.hR.T + s.ps['X'][n]  # face units (-1..1) to the world
         s.un = lambda p: (((np.asarray(p) - s.ps['X'][n]) @ s.hR) + s.ps['H'][n] - s.c) / s.h
+        e = Item('low-poly').fit(P) / 10; e = (e[e[:, 0] > 0].mean(0) - s.c) / s.h; s.eye = abs(e[0]), e[1]
         s.body(); s.dress(); s.brows()
     def bone(s, n): i = s.ps['n'][n]; return s.ps['X'][i], s.ps['R'][i]
 
@@ -63,7 +67,7 @@ class Look:
         if move is not None: V = move(V)
         Q = apply(s.ps, V, it.skin(BASE)); F = it.idx; f = F if drop is None else F[~drop(V[it.src] / 10 - s.o)[F].any(1)]
         lo, hi = it.uv[f].reshape(-1, 2).min(0), it.uv[f].reshape(-1, 2).max(0); lo, hi = np.clip(lo, 0, 1), np.clip(hi, 0, 1); im = im.crop((int(lo[0] * im.width), int(lo[1] * im.height), int(np.ceil(hi[0] * im.width)), int(np.ceil(hi[1] * im.height)))); im = im.resize((size, max(8, int(size * im.height / im.width))) if im.width >= im.height else (max(8, int(size * im.width / im.height)), size), Image.LANCZOS)
-        s.f.add(Q[it.src], f, (it.uv - lo) / (hi - lo), im, normals(Q, it.src[f])[it.src], spec, two=True); return it, V
+        s.f.add(Q[it.src], f, (it.uv - lo) / (hi - lo), im, normals(Q, it.src[f])[it.src], spec(V[it.src] / 10 - s.o) if callable(spec) else spec, two=True); return it, V
 
     # --- clothes: the garment's own folds and stitching, repainted by position
     def dress(s):
@@ -74,12 +78,12 @@ class Look:
             T = np.asarray(tex(it.info['texture'], S).convert('RGBA').resize((S, S)), float) / 255; l = T[..., :3].mean(-1); from scipy.ndimage import gaussian_filter as gf, distance_transform_edt as edt
             i = edt(~m, return_distances=False, return_indices=True); l = l[i[0], i[1]]; mm = gf(m.astype(float), 25) + 1e-3; loc = gf(l * m, 25) / mm; l = np.clip(.5 + (l - loc) * 1.6, .1, 1.1) * 2  # folds only, evenly lit
             x, y, z, nz = PM[..., 0], PM[..., 1], PM[..., 2], PM[..., 5]; sh, el, wr = lm['sh'], lm['el'], lm['wr']; ax = np.abs(x); arm = ax - sh[0] * .92; L1 = np.linalg.norm(el - sh); q = np.stack([ax, y, z], -1); t1 = (q - sh) @ unit(el - sh) / L1; t2 = 1 + (q - el) @ unit(wr - el) / np.linalg.norm(wr - el); t = np.where(t1 > 1, t2, t1); isarm = (ax > sh[0] * .95) & (y > -.12 if slot != 'bottom' else False)
-            t = np.where(isarm, t, -1); C = dict(x=x, y=y, z=z, ax=ax, front=nz > 0, t=t, arm=isarm, n=noise(S, 90, s.f.r), n2=noise(S, 300, s.f.r), S=S, lm=lm, waist=-.0)
+            t = np.where(isarm, t, -1); C = dict(x=x, y=y, z=z, ax=ax, front=nz > 0, nx=PM[..., 3], ny=PM[..., 4], nz=nz, t=t, arm=isarm, n=noise(S, 90, s.f.r), n2=noise(S, 300, s.f.r), S=S, lm=lm, waist=-.0)
             if slot == 'outfit': top = y > a.get('waist', .02); top |= isarm; u = s.paint(a['tc'], C); d = s.paint(a['bc_'], C); c = np.where(top[..., None], u, d)
-            else: c = s.paint(a[{'top': 'tc', 'bottom': 'bc_', 'shoes': 'sc'}[slot]] if slot != 'shoes' or 'sc' in a else '#e8e8ea', C)
+            else: c = s.paint(a[{'top': 'tc', 'bottom': 'bc_', 'shoes': 'sc'}[slot]] if slot != 'shoes' or 'sc' in a and a['sc'] != 'keep' else '#e8e8ea', C)
             if slot == 'shoes': c = np.where((y < y[m].min() + .022)[..., None], hexc(a.get('sole', '#f2f2f2')), c)
-            k = a.get('folds', {}).get(slot, .35 if slot == 'shoes' else .8); im = c * (1 - k + k * l[..., None]); alpha = np.ones((S, S))
-            s.wear(id, img(np.dstack([im, alpha])), a.get('spec', {}).get(slot, .08), 460 if slot == 'outfit' else 340 if slot == 'top' else 250 if slot == 'bottom' else 150, {'top': .006, 'outfit': .003, 'bottom': .002}.get(slot, 0))
+            k = a.get('folds', {}).get(slot, .35 if slot == 'shoes' else .8); im = T[..., :3] if slot == 'shoes' and a.get('sc') == 'keep' else c * (1 - k + k * l[..., None]); alpha = np.ones((S, S))
+            s.wear(id, img(np.dstack([im, alpha])), (lambda v: np.where((v[:, 1] > a.get('waist', .02)) | (np.abs(v[:, 0]) > sh[0]), a['shine'], .1)) if slot == 'outfit' and 'shine' in a else a.get('spec', {}).get(slot, .08), 460 if slot == 'outfit' else 340 if slot == 'top' else 250 if slot == 'bottom' else 150, {'top': .006, 'outfit': .003, 'bottom': .002}.get(slot, 0), drop=(lambda v: v[:, 1] < a['hem']) if slot in ('outfit', 'bottom') and 'hem' in a else None)
     def paint(s, p, C):
         if callable(p): return p(C)
         return np.ones((C['S'], C['S'], 3)) * hexc(p)
@@ -87,4 +91,4 @@ class Look:
         a = s.a; r = lambda im, c, k=.85: (lambda x: img(np.dstack([hexc(c) * np.clip((x[..., :3].mean(-1, keepdims=True) / max(.05, x[..., :3][x[..., 3] > .5].mean())) ** k, .3, 2), x[..., 3]])))(np.asarray(im, float) / 255)
         s.recolor = r; it = Item(a.get('brow', 'eyebrow001')); P0 = s.P; Nr = normals(P0, BASE.src[BASE.idx]); V = it.fit(P0); n = (Nr[it.refs] * it.w[..., None]).sum(1); n /= np.linalg.norm(n, axis=1, keepdims=True); up = np.array([0, 1, 0]) - n * n[:, 1:2]; up /= np.linalg.norm(up, axis=1, keepdims=True); V = V + up * a.get('bh', .8) / 10 * 1 + n * .01; Q = apply(s.ps, V, it.skin(BASE)); lo, hi = it.uv.min(0), it.uv.max(0)
         T = r(tex(it.info['texture'], 512), a.get('browc', a['hc'])); T = T.crop((int(lo[0] * 512), int(lo[1] * 512), int(hi[0] * 512) + 1, int(hi[1] * 512) + 1)); T.thumbnail((160, 160)); s.f.add(Q[it.src], it.idx, (it.uv - lo) / (hi - lo), T, normals(Q, it.src[it.idx])[it.src], .05)
-        for id, im, sz, sp in (('low-poly', tex(BASE.index['eyeColors'][a.get('eyes', 'brown')], 256), 150, .9), ('eyelashes01', tex(J('items/eyelashes01.json')['texture'], 256), 128, 0), ('teeth_front', tex(J('items/teeth_front.json')['texture'], 128), 64, .4)): s.wear(id, im, sp, sz)
+        for id, im, sz, sp in (('low-poly', dim(tex(BASE.index['eyeColors'][a.get('eyes', 'brown')], 256), a.get('eyedark', 1)), 150, .9), ('eyelashes01', tex(J('items/eyelashes01.json')['texture'], 256), 128, 0), ('teeth_front', tex(J('items/teeth_front.json')['texture'], 128), 64, .4)): s.wear(id, im, sp, sz)

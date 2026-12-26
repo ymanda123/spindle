@@ -10,7 +10,7 @@ class Dressed(Look):
     # --- hair
     def strands(s, n, sel, seed=0):
         """Evenly spread points on the scalp with their normals, in face units and world."""
-        F = BASE.src[BASE.idx]; F = F[np.isin(F, s.hd).all(1)]; P = s.un(s.Q); c = P[F].mean(1); hat = any(k in ('cap', 'beanie', 'cowboy', 'fedora', 'bucket', 'durag', 'phones_') for k, _ in s.a.get('extra', [])); F = F[(s.scalp(c) > .5) & sel(c) & ((c[:, 1] < .22) | (not hat))]; A_ = s.Q[F]; ar = np.linalg.norm(np.cross(A_[:, 1] - A_[:, 0], A_[:, 2] - A_[:, 0]), axis=1); r = np.random.default_rng(seed + 5); i = r.choice(len(F), n * 8, p=ar / ar.sum()); u = r.random((n * 8, 2)); u[u.sum(1) > 1] = 1 - u[u.sum(1) > 1]
+        F = BASE.src[BASE.idx]; F = F[np.isin(F, s.hd).all(1)]; P = s.un(s.Q); c = P[F].mean(1); hat = any(k in ('cap', 'beanie', 'cowboy', 'fedora', 'bucket', 'durag', 'phones_') for k, _ in s.a.get('extra', [])); F = F[(s.scalp(c) > .5) & sel(c) & ((c[:, 1] < s.g('hatline', .22) - .25 * (c[:, 2] > .1)) | (not hat))]; A_ = s.Q[F]; ar = np.linalg.norm(np.cross(A_[:, 1] - A_[:, 0], A_[:, 2] - A_[:, 0]), axis=1); r = np.random.default_rng(seed + 5); i = r.choice(len(F), n * 8, p=ar / ar.sum()); u = r.random((n * 8, 2)); u[u.sum(1) > 1] = 1 - u[u.sum(1) > 1]
         X = A_[i, 0] + u[:, :1] * (A_[i, 1] - A_[i, 0]) + u[:, 1:] * (A_[i, 2] - A_[i, 0]); keep = [0]; d = np.linalg.norm(X - X[0], axis=1)
         for _ in range(n - 1): k = int(d.argmax()); keep.append(k); d = np.minimum(d, np.linalg.norm(X - X[k], axis=1))
         N = s.Nq[F[i[keep]]].mean(1); return X[keep], N / np.linalg.norm(N, axis=1, keepdims=True)
@@ -115,7 +115,29 @@ class Dressed(Look):
         for i in range(len(rows) + len(prof) - 1):
             for j in range(n): b = i * m + j; F += [[b, b + 1, b + m], [b + 1, b + m + 1, b + m]]
         s.f.add(V, F, UV, im, None, .1, two=True); s.f.tube([s.head([np.sin(t) * 1.07, .42, np.cos(t) * 1.02]) + s.hR @ np.array([0, .012, 0]) for t in np.linspace(0, 2 * np.pi, 33)], .009, s.f.tile(bandc), 6, 1, .4, caps=False)
-    def x_fedora(s, c='#17171b', bandc='#e8e8ec'): s.x_cowboy(c, bandc, .055)
+    def x_fedora(s, c='#17171b', bandc='#55524f', tip=.10, side=.10, up=0, size=1.06):  # MakeHuman's fedora, tipped over the brow
+        it = Item('fedora01'); V = it.fit(s.P) / 10; o = s.c.copy(); S = 384; x, y, z = (V - V.mean(0)).T; lo = np.percentile(V[:, 1], 25); PM, m = posmap(V[it.src], np.clip(it.uv, 0, 1), it.idx, S); l = np.asarray(tex(it.info['texture'], S).convert('L').resize((S, S)), float) / 255; l = l / l[m].mean()
+        cy = V[np.hypot(x, z) < .06][:, 1]; r = np.hypot(PM[..., 0] - o[0], PM[..., 2] - o[2]); y0 = s.c[1] + s.h[1] * .50; s.hatinfo = (V.min(0), V.max(0), s.c, s.h)
+        b = ((PM[..., 1] > y0) & (PM[..., 1] < y0 + .034) & (r < .118))[..., None]; im = np.where(b, hexc(bandc), hexc(c)) * (.65 + .35 * l[..., None]); s.hatim = img(im)
+        M = rot((1, 0, 0), tip) @ rot((0, 0, 1), side); 
+        def mv(v):  # wider brim, snapped down in front
+            q = v / 10 - o; r = np.hypot(q[:, 0], q[:, 2] * .85); b = np.clip(r - .098, 0, None) * (q[:, 1] < s.h[1] * .62); q[:, [0, 2]] *= (1 + b * 3.2)[:, None]; q[:, 1] -= b * np.clip(q[:, 2] / (r + 1e-6), 0, 1) * 1.1; return ((q * size) @ M.T + o + [0, up, 0]) * 10
+        s.wear('fedora01', img(im), .16, 384, move=mv)
+    def x_collar(s, c='#b01a1c', h=.05, r=(.064, .078), gap=.55, spec=.5, ribs=9, tip=.12):  # a stand-up jacket collar, open at the front
+        x, R = s.bone('neck_01'); S = 128; yy = np.mgrid[0:S, 0:S][0] / S; im = img(np.repeat((hexc(c) * (.62 + .55 * np.abs(np.sin(yy * np.pi * ribs)) ** .5)[..., None]), 1, 1)); V, F, UV = [], [], []; n = 36
+        for k, (th, dh) in enumerate(((0, 0), (.006, 0))):
+            for i, q in enumerate((0, .5, 1)):
+                for j in range(n + 1): t = gap + (2 * np.pi - 2 * gap) * j / n; e = 1 - np.exp(-min(j, n - j) / 2.); rr = r[0] + (r[1] - r[0]) * q + th - .002 * q; V.append(x + R @ np.array([np.sin(t) * rr * 1.04, -.018 + h * q * (.75 + .25 * e) + .012 * (-np.cos(t)), np.cos(t) * rr * 1.05 + .004 + tip * 0])); UV.append([j / n, q])
+        w = n + 1
+        for k in range(2):
+            for i in range(2):
+                for j in range(n): b = (k * 3 + i) * w + j; F += [[b, b + 1, b + w], [b + 1, b + w + 1, b + w]]
+        for j in range(n): b = 2 * w + j; e = 5 * w + j; F += [[b, b + 1, e], [b + 1, e + 1, e]]
+        s.f.add(V, F, UV, im, None, spec, two=True)
+    def x_curls(s, L=(.09, .15), r=.0027, n=7, c=None, spec=.45):  # loose wet curls falling over the forehead and temples
+        T = s.hairtile(c or s.a['hc']); g = np.random.default_rng(8)
+        for i in range(n):
+            q = -1 if i % 2 else 1; k = i // 2; p = s.head([q * (.62 + .09 * (k % 4)), .36 - .02 * k, .74 - .14 * (k % 4)]); f = s.fall(p, unit([q * .5, -.5, .45]), g.uniform(*L), 26, .5, .008, dict(turns=38, r=.005), i * 1.7, body=False); s.f.tube(f, [r * .6, r, r * .8, r * .5, r * .12], T, 5, 1, spec)
     def x_bucket(s, c='#2a2a2e', c2=None):
         im = s.f.tile(c, 48, vary=.12); V, F, UV = [], [], []; n = 36
         for q, (r, y) in enumerate([(1.42, .12), (1.08, .42), (.98, 1.02), (.88, 1.16), (0, 1.2)]):
@@ -196,7 +218,9 @@ class Dressed(Look):
             for f in ('index', 'ring', 'middle')[:2]: p = s.bone(f + '_01_' + h)[0] * .45 + s.bone(f + '_02_' + h)[0] * .55; d = unit(s.bone(f + '_02_' + h)[0] - s.bone(f + '_01_' + h)[0]); m = s.hand(h)[3]; s.f.ball(p - m * .012, .0085, s.f.tile(c, vary=.4), 5, 1); e = unit(np.cross(d, m)); s.f.torus(p, .0105, .0022, s.f.tile(band), np.stack([e, m, d], 1), 12, 4, .9)
     def x_handheld(s, q='r'):
         m, d, a, n = s.hand(q); S = 96; im = Image.new('RGB', (S, S * 9 // 20), '#101014'); D = ImageDraw.Draw(im); D.rectangle((20, 4, 76, 39), fill='#ff7a1a'); D.ellipse((36, 10, 58, 32), fill='#2a1408'); D.ellipse((42, 14, 52, 24), fill='#ffd24a'); D.ellipse((5, 14, 15, 24), fill='#777780'); D.ellipse((81, 14, 91, 24), fill='#777780'); o = m + n * .02 + d * .045; f = unit(np.array([.12, .25, 1])); r = unit(np.cross([0, 1, 0], f)); M = np.stack([r, np.cross(f, r), f], 1); s.f.box(o + f * .012, (.15, .068, .014), im, M, .6, True)
-    def x_glove(s, q='lr', c='#f4f4f6', y=.10): pass
+    def x_glove(s, q='r', c='#c9ccd6', th=.0028, cuff=.05):  # a sparkling glove over the hand and wrist
+        B = BASE; hb = [i for i, b in enumerate(B.rig['bones']) if b['name'].endswith('_' + q) and b['name'].split('_')[0] in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb')]; w = s.W[:, hb].sum(1); x, a = s.bone('hand_' + q)[0], s.bone('lowerarm_' + q)[0]; d = (s.Q - x) @ unit(a - x); on = (w > .4) | ((d > -.03) & (d < cuff) & (np.linalg.norm(s.Q - x, axis=1) < .09)); f = B.src[B.idx]; f = f[on[f].all(1)]; u, inv = np.unique(f, return_inverse=True); f = inv.reshape(-1, 3)
+        S = 96; g = np.random.default_rng(2); im = hexc(c) * (.55 + .75 * g.random((S, S, 1)) ** 1.6); im = np.where(g.random((S, S, 1)) > .93, 1, im); P = s.Q[u]; e = unit(np.cross(unit(a - x), [0, 0, 1])); UV = np.stack([(P @ e * 9) % 1, (P @ unit(a - x) * 9) % 1], 1); s.f.add(P + s.Nq[u] * th, f, UV, img(im), s.Nq[u], .8)
     def x_guitar(s, c='#b8763a'):
         o = s.neckp + [-.02, -.36, .24]; M = rot((0, 0, 1), .32) @ rot((0, 1, 0), -.10); T = s.f.tile(c, 48, streak=.12); D = s.f.tile('#2a1a12'); n = 40; out = [(np.cos(t) * (.165 if np.cos(t) < 0 else .15), np.sin(t) * (.125 - .028 * np.exp(-((np.cos(t) - .12) / .3) ** 2) - .022 * (np.cos(t) > .1))) for t in np.linspace(0, 2 * np.pi, n + 1)]
         V, F, UV = [], [], []
