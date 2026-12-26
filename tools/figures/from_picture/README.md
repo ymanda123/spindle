@@ -1,6 +1,6 @@
 # A figure from one picture
 
-Michael Jackson and Lana Del Rey are made this way instead of with `make.py`. It needs one full-body picture per artist, no graphics card, about 15 GB of memory and about 15 minutes.
+Michael Jackson, Lana Del Rey and Charli xcx are made this way instead of with `make.py`. It needs one full-body picture per artist, no graphics card, about 15 GB of memory and about 15 minutes.
 
 1. Clone [Hunyuan3D-2](https://github.com/Tencent-Hunyuan/Hunyuan3D-2) (Tencent, community license), set `HY3D` to it, and put its `hunyuan3d-dit-v2-0-turbo` weights in `w/turbo` and the `hunyuan3d-paint-v2-0-turbo` and `hunyuan3d-delight-v2-0` weights in `w/tex`.
 2. Cut the person out on a 1024 px transparent square: `<id>_in.png`.
@@ -11,4 +11,5 @@ Michael Jackson and Lana Del Rey are made this way instead of with `make.py`. It
    - `up.py <id>` and `up.py out/<id>_v0.png` to `_v3.png`: sharper versions of the picture and views, with [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) weights at `w/esr/x4.pth` (needs `spandrel`)
    - `bake.py <id> lit`, `comp.py <id> lit`, `bake.py <id>`, `comp.py <id>`: the picture on the front, the painted views elsewhere, one sheet
    - `ship.py <id> ../../figures/<id>.bin`, then `index.py` one folder up
-4. `comp.py` has a few fixes that only apply to `mj` and `lana`.
+4. `comp.py` has a few fixes that only apply to `mj`, `lana` and `charli`.
+5. Charli xcx is a stylised game character: the picture is a repainted render of the `make.py` figure (T-shirt, waist up), not a photo. Instead of `ship.py`, run `bed.py charli <folder> ../../figures/charli.bin`, which adds the bed, pillows and blanket.

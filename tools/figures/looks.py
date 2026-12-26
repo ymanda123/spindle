@@ -2,7 +2,9 @@
 from figure import *
 BASE = Base()
 SEAT = dict(legs=dict(r=dict(to=(-.17, -.02, .50), pole=(-.25, 1, .5), foot=(-.1, -.12, 1)), l=dict(to=(-.10, -.035, .40), pole=(1, .12, .75), foot=(-.75, -.12, .65))))
+RECLINE = dict(legs=dict(r=dict(to=(-.115, .0, .77), pole=(-.2, 1, .1), foot=(-.12, .85, .5)), l=dict(to=(.10, -.015, .64), pole=(.12, 1, .2), foot=(.12, .25, 1))))  # leaning back on pillows, one knee up
 ARMS = {
+ 'film': dict(arms=dict(r=dict(to=(-.27, .43, .06), pole=(-.8, -.8, .1), hand=((.05, .95, .3), (.75, -.1, .6))), l=dict(to=(.13, .58, -.40), pole=(1, .25, .25), hand=((-.8, .35, -.3), (-.2, .1, 1)))), curl=dict(r=.8, l=.4)),
  'cash': dict(arms=dict(l=dict(to=(.075, .37, .33), pole=(.8, -.55, .1), hand=((-.45, .85, .1), (-.55, .1, -.7))), r=dict(to=(-.075, .37, .33), pole=(-.8, -.55, .1), hand=((.45, .85, .1), (.55, .1, -.7)))), curl=dict(l=.75, r=.75)),
  'fist': dict(arms=dict(l=dict(to=(.36, .12, .30), pole=(.7, .1, -.6), hand=((.0, -.15, 1), (0, -1, 0))), r=dict(to=(-.17, .42, .32), pole=(-.8, -.7, 0), hand=((.1, .96, .2), (.6, .0, .7)))), curl=dict(l=.35, r=1.45)),
  'pose': dict(arms=dict(l=dict(to=(.15, .75, -.10), pole=(1, .30, .2), hand=((-.75, .45, -.2), (-.3, -.1, 1))), r=dict(to=(-.22, .44, .33), pole=(-.7, -.8, 0), hand=((.1, .85, .45), (.4, -.3, .8)))), curl=dict(l=.5, r=.7)),
@@ -17,7 +19,7 @@ class Look:
     def __init__(s, a, seed):
         B = BASE; s.a = a; s.f = Fig(seed); g, age, mu, we, af, as_, ca = a['b']; s.male = g > .5; s.g = lambda k, d=None: a.get(k, d)
         P = s.P = B.morph(g, age, mu, we, dict(african=af, asian=as_, caucasian=ca), a.get('face', {}), a.get('expr', {}), a.get('sculpt', {}))
-        sp = {**SEAT, **ARMS[a.get('arms', 'mic')]}; tn = dict(pelvis=[((1, 0, 0), -.12)], spine_01=[((1, 0, 0), .10)], spine_02=[((1, 0, 0), .08)], neck_01=[((1, 0, 0), .03)], head=[((1, 0, 0), a.get('nod', -.02)), ((0, 1, 0), a.get('turn', 0)), ((0, 0, 1), a.get('tilt', 0))])
+        rec = a.get('lean', 0); sp = {**(RECLINE if rec else SEAT), **ARMS[a.get('arms', 'mic')]}; tn = dict(pelvis=[((1, 0, 0), -.12 - rec)], spine_01=[((1, 0, 0), .10)], spine_02=[((1, 0, 0), .08)], neck_01=[((1, 0, 0), .03)], head=[((1, 0, 0), a.get('nod', -.02)), ((0, 1, 0), a.get('turn', 0)), ((0, 0, 1), a.get('tilt', 0))])
         s.ps = pose(B, P, {**sp, 'turns': tn}); W = np.zeros((B.N, len(B.rig['bones'])))
         for j in range(B.J.shape[1]): np.add.at(W, (np.arange(B.N), B.J[:, j]), B.W[:, j])
         s.W = W; s.o = s.ps['o']; s.Q = apply(s.ps, P, W)

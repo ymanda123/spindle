@@ -1312,7 +1312,7 @@ var FIGURES = [
   { "id": "cardi", "name": "Cardi B", "names": ["cardi b"], "v": "a25519", "rain": ["bill", "gem"], "beams": [[1, 0.69, 0.16], [1, 0.23, 0.29], [1, 0.89, 0.54]] },
   { "id": "cench", "name": "Central Cee", "names": ["central cee"], "v": "d16cd7", "rain": ["gem", "flake"], "beams": [[0.54, 0.75, 1], [0.88, 0.91, 0.94], [0.23, 0.35, 0.54]] },
   { "id": "chappell", "name": "Chappell Roan", "names": ["chappell roan"], "v": "b53832", "rain": ["star", "confetti"], "beams": [[1, 0.29, 0.69], [0.29, 0.82, 0.88], [1, 0.88, 0.29]] },
-  { "id": "charli", "name": "Charli xcx", "names": ["charli xcx"], "v": "711b7b", "rain": ["confetti", "star"], "beams": [[0.62, 1, 0.12], [0.75, 0.68, 1], [1, 1, 1]] },
+  { "id": "charli", "name": "Charli xcx", "names": ["charli xcx"], "v": "553679", "rain": ["confetti", "star"], "beams": [[0.62, 1, 0.12], [0.75, 0.68, 1], [1, 1, 1]] },
   { "id": "lonely", "name": "Destroy Lonely", "names": ["destroy lonely"], "v": "7117ee", "rain": ["star", "gem"], "beams": [[0.88, 0.88, 0.96], [0.42, 0.35, 1], [0.63, 0.16, 0.29]] },
   { "id": "djo", "name": "Djo", "names": ["djo"], "v": "cc1e58", "rain": ["star", "bubble"], "beams": [[1, 0.6, 0.35], [0.54, 0.42, 1], [0.94, 0.88, 0.69]] },
   { "id": "doechii", "name": "Doechii", "names": ["doechii"], "v": "93f2e0", "rain": ["petal", "star"], "beams": [[0.42, 0.69, 0.29], [0.96, 0.82, 0.29], [0.94, 0.94, 0.88]] },
@@ -1397,6 +1397,9 @@ function loadFigure(f) {
         return a;
       };
       const d = { n, m, big, p: take(Int16Array, n * 3), nor: take(Int8Array, n * 4), uv: take(Uint16Array, n * 2), ao: take(Uint8Array, n), idx: take(big ? Uint32Array : Uint16Array, m) };
+      let top = 0;
+      for (let i = 1; i < d.p.length; i += 3) top = Math.max(top, d.p[i]);
+      d.tall = top * 104e-6;
       const im = new Image();
       im.src = URL.createObjectURL(new Blob([new Uint8Array(buf, at2)], { type: "image/webp" }));
       await new Promise((ok, no) => {
@@ -2032,7 +2035,7 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
       if (f && body.data) {
         const F = chain2(at2(0, y, 0), RY2(faced - spin), at2(0, 0, 0, SIZE)), holo = mixc([0.22, 0.8, 1], beams[0], 0.22);
         if (H < 1) glow([[0, y + 0.1, 0, 1.4, holo, 0.5 * (1 - H) * shown], [0, y + 0.65, 0, 1.7, holo, 0.16 * (1 - H) * shown]]);
-        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, tall: SIZE * 0.94, t, step: info.step, under });
+        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, tall: SIZE * body.data.tall, t, step: info.step, under });
         if (H < 1) put(bits.beam, chain2(at2(0, y, 0, 0.9, 0.13, 0.9), RX2(Math.PI)), { alpha: 0.6 * (1 - H) * shown, add: 1, tint: holo });
       } else {
         const C = chain2(S3, RY2(faced || 0), at2(0, 0.012, 0, up));

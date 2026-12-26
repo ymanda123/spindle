@@ -14,6 +14,7 @@ export function loadFigure(f) {
     e.wait = fetch(`figures/${f.id}.bin?v=${f.v}`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(async buf => {
       const [, n, m, big] = new Uint32Array(buf, 0, 4); let at = 16; const take = (T, k) => { const a = new T(buf, at, k); at += (a.byteLength + 3) & ~3; return a; };
       const d = { n, m, big, p: take(Int16Array, n * 3), nor: take(Int8Array, n * 4), uv: take(Uint16Array, n * 2), ao: take(Uint8Array, n), idx: take(big ? Uint32Array : Uint16Array, m) };
+      let top = 0; for (let i = 1; i < d.p.length; i += 3) top = Math.max(top, d.p[i]); d.tall = top * 1.04e-4;
       const im = new Image(); im.src = URL.createObjectURL(new Blob([new Uint8Array(buf, at)], { type: 'image/webp' }));
       await new Promise((ok, no) => { im.onload = ok; im.onerror = no; });
       const c = document.createElement('canvas'); c.width = c.height = im.width > 2048 && typeof WebGL2RenderingContext !== 'undefined' ? im.width : im.width > 1024 ? 2048 : 1024; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src);

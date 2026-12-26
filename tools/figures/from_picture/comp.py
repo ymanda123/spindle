@@ -27,9 +27,10 @@ lo=cv2.GaussianBlur(nd.minimum_filter(dep,19).astype(np.float32),(0,0),3); front
 if n.startswith('lana'): fy0=(X[:,1].max()-X[:,1])/np.ptp(X[:,1]); a0=a0+.16*np.clip((.15-fy0)/.03,0,1)
 far=dep.copy(); far[far>8]=0; hi=cv2.GaussianBlur(nd.maximum_filter(far,7).astype(np.float32),(0,0),2); back=np.clip(1-(sample(hi,u)-own-.07)/.06,0,1)
 fy=(X[:,1].max()-X[:,1])/np.ptp(X[:,1]); hz=X[(fy>.16)&(fy<.215),2].max(); face=np.clip((fy-.12)/.02,0,1)*np.clip((.31-fy)/.02,0,1)*np.clip((X[:,2]-(hz-.34))/.06,0,1)*(X[:,2]<hz+.02)
+if n=='charli': fa=fy*.72; hz=X[(fa>.2)&(fa<.26)&(np.abs(X[:,0]-X[fy<.1][:,0].mean())<.12),2].max(); face=np.clip((fa-.12)/.02,0,1)*np.clip((.31-fa)/.02,0,1)*np.clip((X[:,2]-(hz-.34))/.06,0,1)
 soft=np.clip(1-(own-sample(lo,u)-.13)/.05,0,1); mk=np.zeros(S*S,np.uint8); yy=(X[:,1].max()-P[:,1])/np.ptp(X[:,1]); mk[h]=((P[:,2]>hz+.03)&(yy>.21)&(yy<.36)) if n=='mj' else 0; mk=cv2.GaussianBlur(cv2.dilate(mk.reshape(S,S)*255,np.ones((25,25))),(0,0),3).astype(np.float32)/255; soft=soft*(1-sample(mk,u)); front=front*(1-face)+soft*face; a0=a0*(1-face)+.05*face; a1=a1*(1-face)+.08*face
 wp=front*back*np.where(vis,np.clip((cs-a0)/a1,0,1)*np.clip((ins-1.5)/6,0,1),0).astype(np.float32)
-if n!='mj': lb=lab(pc); wp[(lb[:,2]<-.5)&(ins<30)]=0  # the violet stage light along the outline
+if n.startswith('lana'): lb=lab(pc); wp[(lb[:,2]<-.5)&(ins<30)]=0  # the violet stage light along the outline
 if n=='mj': red=lab(pc)[:,1]>12; wp[(X[:,2]>hz+.03)&(fy>.2)&(fy<.36)&red]=0  # the jacket behind the microphone does not belong on it
 # soften the join on the sheet, always towards the inside
 WI=np.zeros((TS,TS),np.float32); WM=WI.copy(); WI[y,x]=wp; WM[y,x]=1; bl=cv2.GaussianBlur(WI,(0,0),14)/np.maximum(cv2.GaussianBlur(WM,(0,0),14),1e-3); wp=wp*np.clip(bl[y,x]*(1.8+1.7*face)-.6,0,1); del WI,WM
@@ -70,6 +71,12 @@ if n.startswith('lana'):  # strands for the hair the picture does not show
     def strands(freq,wob,seed):
         g=np.random.default_rng(seed).normal(size=(freq,14)); g=nd.gaussian_filter(g,(.7,.8),mode=('wrap','nearest')); g/=g.std(); s=(an+wob*np.sin(yy*.9+an*3))/(2*np.pi)*freq; return nd.map_coordinates(np.vstack([g,g[:2]]),[np.mod(s,freq),np.clip(fy/.46*13,0,13)],order=1)
     st=strands(420,.05,1)*.55+strands(150,.07,2)*.7+strands(40,.09,3)*.8; sheen=np.exp(-((fy-.09)/.035)**2)*5+np.exp(-((fy-.27)/.05)**2)*4; L[:,0]=np.clip(L[:,0]+hair*(st*4.2+sheen*(1+.35*st)+3),2,100); L[:,1:]*=(1+hair*.10*np.clip(st,-1,2))[:,None]; col=(np.clip(cv2.cvtColor(L[None].astype(np.float32),cv2.COLOR_LAB2RGB)[0],0,1)*255).astype(np.float32); o('hair')
+if n=='charli':  # strands and blonde ends for the hair behind, which the picture does not show
+    L=lab(col); hx=X[(fy<.15)&(L[:,0]<25)][:,[0,2]].mean(0); hair=(L[:,0]<34)&(np.hypot(X[:,0]-hx[0],X[:,2]-hx[1])<.80)&(X[:,2]<hx[1]+.10); an=np.arctan2(X[:,0]-hx[0],X[:,2]-hx[1])
+    def strands(freq,wob,seed):
+        g=np.random.default_rng(seed).normal(size=(freq,14)); g=nd.gaussian_filter(g,(.7,.8),mode=('wrap','nearest')); g/=g.std(); s=(an+wob*np.sin(fy*26+an*3))/(2*np.pi)*freq; return nd.map_coordinates(np.vstack([g,g[:2]]),[np.mod(s,freq),np.clip(fy/.8*13,0,13)],order=1)
+    st=strands(420,.05,1)*.5+strands(150,.07,2)*.7+strands(40,.09,3)*.8; tip=np.clip((fy+.03*strands(60,.05,7)-.45)/.16,0,1)*hair; sheen=np.exp(-((fy-.12)/.05)**2)*6+np.exp(-((fy-.33)/.07)**2)*4
+    T=np.stack([np.clip(10+st*3.2+sheen*(1+.4*st),3,60),2+0*st,4+.8*st],1); B=np.stack([np.clip(52+st*7,20,80),8+0*st,38+st*2],1); H=T*(1-tip[:,None])+B*tip[:,None]; L=np.where(hair[:,None],H,L); col=(np.clip(cv2.cvtColor(L[None].astype(np.float32),cv2.COLOR_LAB2RGB)[0],0,1)*255).astype(np.float32); o('hair',round(float(hair.mean()),2))
 out=pc*wp[:,None]+col*(1-wp[:,None]); good=has|(wp>.5)
 b=np.nonzero(~good)[0]; gi=np.nonzero(good)[0][::5]; _,i=cKDTree(np.hstack([X[gi],.06*NN[gi]])).query(np.hstack([X[b],.06*NN[b]]),k=6,workers=4); out[b]=out[gi[i]].mean(1); o('filled',len(b)/len(X))
 T=np.zeros((TS,TS,3),np.uint8); T[y,x]=np.clip(out,0,255); full=np.zeros((TS,TS),bool); full[y,x]=1; ix=nd.distance_transform_edt(~full,return_distances=False,return_indices=True); T=T[ix[0],ix[1]]; Image.fromarray(T).save(f'out/{n}_sheet.png'); o('sheet')

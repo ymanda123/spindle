@@ -58,8 +58,8 @@ LOOKS = {
  'dua': dict(names='dua lipa', rain=['star', 'confetti'], beams=['#ff66bf', '#7380ff', '#ffbf66'], moon=True, ball=True, b=[0, .46, .55, .42, 0, .05, .95], tone=.10, face=dict(cheekbones=.7, lips=.8, noseSize=-.25, noseWidth=-.3, eyeSize=.3, headWidth=-.1), hc='#dcb878', browc='#4a2f1c', brow='eyebrow010', bh=.6, mk=(.6, '#4a3030', .75, '#b0504c'), top='toigo_fisherman_sweater', bottom='toigo_wool_pants', arms='fist', nod=.06, turn=.12,
    tc=lambda C: layer(C, '#ea86b4', (smooth(.05, .16, C['n'] - .42) * smooth(1.05, 1.25, C['t']), '#f4f2f6'), (C['t'] > 1.45, '#f4f2f6'), ((C['y'] > C['lm']['neck'][1] - .015), '#f6d2e2'), (C['y'] < C['y'].min() + .03, '#f6d2e2')), bc_='#2b3f74', sc='#f4f0f4',
    hair=[('item', dict(id='faydaen_hair_1'))], extra=[('hoops', dict(r=.012))]),
- 'charli': dict(names='charli xcx', rain=['confetti', 'star'], beams=['#9eff1f', '#bfadff', '#ffffff'], b=[0, .47, .55, .42, .05, .25, .70], tone=.16, face=dict(lips=.6, cheekbones=.4, eyeSize=.35), hc='#17100e', brow='eyebrow002', bh=.6, mk=(.5, '#4a3a3a', .45, '#a85450'), outfit='female_sportsuit01', waist=.10, tc=lambda C: layer(C, '#f0f0ee', (C['front'] & (C['ax'] < .05) & (np.abs(C['y'] - .33) < .014), '#c22a2a')), bc_='#85888f', sc='#f4f4f4', sole='#8ace00', arms='pose', turn=-.2, tilt=.08,
-   hair=[('shell', dict(flow=(0, .95, -.3))), ('bun', dict(at=(0, 1.25, -.35), r=.058, n=150, L=.13, loose=1.1, th=.0065)), ('front', dict(L=.13, r=.006, n=3, curl=dict(turns=14, r=.008)))], extra=[('handheld', {})]),
+ 'charli': dict(names='charli xcx', rain=['confetti', 'star'], beams=['#9eff1f', '#bfadff', '#ffffff'], b=[0, .47, .55, .42, .05, .25, .70], tone=.16, face=dict(lips=.6, cheekbones=.4, eyeSize=.35), hc='#17100e', brow='eyebrow002', bh=.6, mk=(.45, '#6a4238', .5, '#b85a50'), top='toigo_basic_tucked_t-shirt', bottom='toigo_wool_pants', tc='#f1f0f2', bc_='#8f939c', sc='#f6f6f6', sole='#f0f0f0', arms='film', lean=.52, nod=.30, turn=-.22, tilt=.05,
+   hair=[('long', dict(n=230, L=(.22, .34), r=.0105, tip='#e0b468', curl=dict(turns=5, r=.013), part=.1, spec=.12, vol=.022))], extra=[('camcorder', {}), ('bed', {})]),
 }
 
 LOOKS.update({

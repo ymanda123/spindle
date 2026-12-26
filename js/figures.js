@@ -11,7 +11,7 @@ export const FIGURES = [
   {"id": "cardi", "name": "Cardi B", "names": ["cardi b"], "v": "a25519", "rain": ["bill", "gem"], "beams": [[1.0, 0.69, 0.16], [1.0, 0.23, 0.29], [1.0, 0.89, 0.54]]},
   {"id": "cench", "name": "Central Cee", "names": ["central cee"], "v": "d16cd7", "rain": ["gem", "flake"], "beams": [[0.54, 0.75, 1.0], [0.88, 0.91, 0.94], [0.23, 0.35, 0.54]]},
   {"id": "chappell", "name": "Chappell Roan", "names": ["chappell roan"], "v": "b53832", "rain": ["star", "confetti"], "beams": [[1.0, 0.29, 0.69], [0.29, 0.82, 0.88], [1.0, 0.88, 0.29]]},
-  {"id": "charli", "name": "Charli xcx", "names": ["charli xcx"], "v": "711b7b", "rain": ["confetti", "star"], "beams": [[0.62, 1.0, 0.12], [0.75, 0.68, 1.0], [1.0, 1.0, 1.0]]},
+  {"id": "charli", "name": "Charli xcx", "names": ["charli xcx"], "v": "553679", "rain": ["confetti", "star"], "beams": [[0.62, 1.0, 0.12], [0.75, 0.68, 1.0], [1.0, 1.0, 1.0]]},
   {"id": "lonely", "name": "Destroy Lonely", "names": ["destroy lonely"], "v": "7117ee", "rain": ["star", "gem"], "beams": [[0.88, 0.88, 0.96], [0.42, 0.35, 1.0], [0.63, 0.16, 0.29]]},
   {"id": "djo", "name": "Djo", "names": ["djo"], "v": "cc1e58", "rain": ["star", "bubble"], "beams": [[1.0, 0.6, 0.35], [0.54, 0.42, 1.0], [0.94, 0.88, 0.69]]},
   {"id": "doechii", "name": "Doechii", "names": ["doechii"], "v": "93f2e0", "rain": ["petal", "star"], "beams": [[0.42, 0.69, 0.29], [0.96, 0.82, 0.29], [0.94, 0.94, 0.88]]},
