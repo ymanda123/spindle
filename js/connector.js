@@ -25,7 +25,7 @@ async function call(tool, input) {
 }
 
 const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-const byTempo = (bpm, h) => { const s = !bpm ? Object.keys(SCENES) : bpm > 126 ? ['drive', 'ember', 'disco'] : bpm > 104 ? ['disco', 'drive', 'coast'] : bpm > 88 ? ['coast', 'meadow', 'smoke'] : ['smoke', 'rain', 'aurora']; return s[h % s.length]; };
+const byTempo = (bpm, h) => { const s = !bpm ? Object.keys(INKS) : bpm > 126 ? ['drive', 'ember', 'disco'] : bpm > 104 ? ['disco', 'drive', 'coast'] : bpm > 88 ? ['coast', 'meadow', 'smoke'] : ['smoke', 'rain', 'aurora']; return s[h % s.length]; };
 const INKS = {
   drive: ['#e23a6e', '#ffc64a', '#3a1650'], rain: ['#2c4474', '#e8b860', '#131d36'], coast: ['#f0864c', '#1c7078', '#ffe5b0'], smoke: ['#6b2848', '#efa79c', '#2a1020'],
   ember: ['#d8431f', '#ffc23d', '#24130f'], aurora: ['#0f4d57', '#8fe0c8', '#f4e6bb'], disco: ['#3450d4', '#e4e9ff', '#f26fa5'], meadow: ['#eecb3a', '#3f7d35', '#7a4522'],

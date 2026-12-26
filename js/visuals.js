@@ -58,8 +58,8 @@ export function createVisuals(canvas) {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
   const progs = {}, still = matchMedia('(prefers-reduced-motion: reduce)');
   let cur, cols = [[1, .4, .3], [1, .8, .4], [.2, .1, .3]], raf = 0, t = 30, prev = 0, scale = 1, slow = 0;
-  if (!gl) return { ok: false, show() {}, stop() {}, frame() {} };
-  let tri, world;
+  if (!gl) return { ok: false, show() {}, tell() {}, stop() {}, frame() {} };
+  let tri, world, info = {};
   const setup = () => { world = null; tri = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tri); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); };
   setup();
   function prog(name) {
@@ -76,7 +76,7 @@ export function createVisuals(canvas) {
   function draw() {
     const k = Math.min(devicePixelRatio || 1, 1.5) * scale, w = Math.max(2, canvas.clientWidth * k | 0), hh = Math.max(2, canvas.clientHeight * k | 0);
     if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; }
-    if (PS2.includes(cur)) return (world ||= createPS2(gl)).draw(cur, t, cols, w, hh);
+    if (PS2.includes(cur)) return (world ||= createPS2(gl)).draw(cur, t, cols, w, hh, still.matches ? { age: 9, spin: 0, ...info } : info);
     const { p, u } = prog(cur);
     for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
     gl.disable(gl.DEPTH_TEST); gl.bindBuffer(gl.ARRAY_BUFFER, tri); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -108,6 +108,8 @@ export function createVisuals(canvas) {
       cancelAnimationFrame(raf); raf = 0;
       if (still.matches) draw(); else { prev = performance.now(); raf = requestAnimationFrame(loop); }
     },
+    // What the figure on the disc needs to know: artist, medium, label, mood, playing, key.
+    tell(o) { info = { ...info, ...o }; },
     stop() { cancelAnimationFrame(raf); raf = 0; },
     frame(name, rgb, time) { this.stop(); cur = name; cols = rgb.map(c => c.map(v => v / 255)); t = time; draw(); },
   };

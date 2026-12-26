@@ -1,3 +1,4 @@
+import { statueKit, createStatue } from './statue.js';
 // Real-time 3D worlds in the style of early-2000s console games: low-poly models, per-vertex light,
 // small textures, fake chrome, fog and bloom, drawn small and stretched to the screen.
 const VS = `attribute vec3 p;attribute vec3 n;attribute vec4 c;attribute vec2 w;attribute float s;
@@ -157,14 +158,16 @@ const BUILD = {
   },
 };
 
-export const PS2 = ['racer', 'fighter', 'temple', 'cubes', 'ride'];
-const NEEDS = { racer: ['car', 'city'], fighter: ['space'], temple: ['temple'], cubes: ['cubes'], ride: ['ride'] };
+const KIT = statueKit({ model, paint, noise, rng, norm, sub, cross }); Object.assign(TEX, KIT.TEX);
+export const PS2 = ['statue', 'racer', 'fighter', 'temple', 'cubes', 'ride'];
+const NEEDS = { statue: [], racer: ['car', 'city'], fighter: ['space'], temple: ['temple'], cubes: ['cubes'], ride: ['ride'] };
 export function createPS2(gl) {
   const made = {}, tex = {}, buf = new Map(), pr = {}; let fb = null, V, K = [0, 0], cx = {};
   const compile = (vs, fs) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error('ps2', gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
     ['p', 'n', 'c', 'w', 's'].forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p, u }; };
   const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const T = n => { if (tex[n]) return tex[n]; const c = TEX[n](), t = tex[n] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, n === 'stars' ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR); return t; };
+  const drawn = new Map();
+  const T = n => { const own = typeof n !== 'string'; if (own ? drawn.has(n) : tex[n]) return own ? drawn.get(n) : tex[n]; const c = own ? n : TEX[n](), t = gl.createTexture(); if (own) { drawn.forEach(o => gl.deleteTexture(o)); drawn.clear(); drawn.set(n, t); } else tex[n] = t; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, n === 'stars' ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR); return t; };
   const G = n => made[n] ||= BUILD[n]();
   const bind = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
   const attr = n => { for (let i = 0; i < 5; i++) i < n ? gl.enableVertexAttribArray(i) : gl.disableVertexAttribArray(i); };
@@ -247,15 +250,16 @@ export function createPS2(gl) {
       for (let i = 0; i < 40; i++) { const z = 34 - ((t * 17 + hash(i + 90) * 40) % 38), y = 8 - ((t * 1.5 + hash(i) * 9) % 9); gl_.push([(hash(i + 31) - .5) * 22 + Math.sin(t + i), y, z, .075, [1, 1, 1], .75]); } glow(gl_);
     },
   };
+  const statue = createStatue(KIT, { put, glow, begin, sky, at, chain, RX, RY, RZ, hash, mixc, sc }); W.statue = (t, info) => statue(t, cx, info);
   return {
     warm(name) { NEEDS[name].forEach(G); },
-    draw(name, t, cols, w, h) {
+    draw(name, t, cols, w, h, info) {
       pr.main ||= compile(VS, FS); pr.glow ||= compile(GV, GF); pr.sky ||= compile(QV, SKY); pr.blur ||= compile(QV, BLUR); pr.post ||= compile(QV, POST);
       // About the lines a console of the time drew, a little sharper.
-      const k = Math.min(1, 520 / Math.min(w, h)), iw = Math.max(2, w * k | 0), ih = Math.max(2, h * k | 0);
+      const k = Math.min(1, (name === 'statue' ? 720 : 520) / Math.min(w, h)), iw = Math.max(2, w * k | 0), ih = Math.max(2, h * k | 0);
       if (!fb || fb[0].w !== iw || fb[0].h !== ih) { fb?.forEach(f => { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); f.d && gl.deleteRenderbuffer(f.d); }); fb = [target(iw, ih, 1), target(iw >> 2 || 1, ih >> 2 || 1), target(iw >> 2 || 1, ih >> 2 || 1)]; }
       const br = c => { const m = Math.max(...c, .15); return c.map(v => .12 + .88 * v / m); }; cx = { asp: w / h, A: br(cols[0]), B: br(cols[1]), w: iw, h: ih };
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fb[0].f); gl.viewport(0, 0, iw, ih); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); W[name](t); gl.disable(gl.DEPTH_TEST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb[0].f); gl.viewport(0, 0, iw, ih); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); W[name](t, info); gl.disable(gl.DEPTH_TEST);
       let u = use(pr.blur); gl.uniform1i(u.X, 0); for (const [a, b, x, y, th] of [[0, 1, 1, 0, .5], [1, 2, 0, 1, 0]]) { gl.bindFramebuffer(gl.FRAMEBUFFER, fb[b].f); gl.viewport(0, 0, fb[b].w, fb[b].h); bind(0, fb[a].t); gl.uniform2f(u.D, x * 1.4 / fb[1].w, y * 1.4 / fb[1].h); gl.uniform1f(u.H, th); full(); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); u = use(pr.post); bind(1, fb[2].t); bind(0, fb[0].t); gl.uniform1i(u.X, 0); gl.uniform1i(u.Y, 1); gl.uniform2f(u.R, iw, ih); full();
     },

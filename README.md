@@ -1,6 +1,6 @@
 # Spindle
 
-A record-player app for Spotify. Songs appear as vinyl or DVDs. Tap one and it drops on the deck, then a matching scene fills the screen.
+A record-player app for Spotify. Songs appear as vinyl or DVDs. Tap one and it drops on the deck, then it tips flat with a small 3D figure of the artist turning on it, until you pause.
 
 No server is needed: `index.html` holds the whole app. To change it, edit `page.html`, `style.css`, `config.js` or `js/`, then run `npm install --no-save esbuild && node build.mjs`.
 
@@ -27,4 +27,4 @@ Paste a link to a song, playlist or profile and it plays through SoundCloud's ow
 - Covers are shown whole and unaltered. Disc labels are drawn from the cover's colours.
 
 ## Files
-`js/spotify.js` sign-in, library, playback · `js/audius.js` free songs · `js/soundcloud.js` SoundCloud links · `js/mood.js` choosing a scene · `js/visuals.js`, `js/scenes.js` and `js/ps2.js` the visuals (the last is the 3D game worlds) · `js/demo.js` sample records · `js/main.js` the interface
+`js/spotify.js` sign-in, library, playback · `js/audius.js` free songs · `js/soundcloud.js` SoundCloud links · `js/mood.js` choosing a scene · `js/visuals.js`, `js/scenes.js` and `js/ps2.js` the visuals (the last is the 3D game worlds) · `js/statue.js` the disc and the artist figures (add an artist in `FIGURES` and `FIG`) · `js/demo.js` sample records · `js/main.js` the interface

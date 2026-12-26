@@ -1,18 +1,13 @@
-// Picks a scene for a song from its artist's genres, its words and its cover colours.
+// The scenes, and the mood of a song from its artist's genres, its words and its cover colours.
+// Songs open on the spinning figure. The mood picks what drifts around it.
 export const SCENES = {
+  statue: 'Spinning figure',
   racer: 'Game: Night racer', fighter: 'Game: Star fighter', temple: 'Game: Moon temple', cubes: 'Game: Crystal city', ride: 'Game: Snowboard run',
   warp: 'Space travel', plasma: 'Static energy', lens: 'Black hole', worlds: 'Distant worlds', tunnel: 'Light tunnel',
   orb: 'Energy orb', whirl: 'Sky whirl', frost: 'Moonlit snow', halo: 'Ice halo',
   drive: 'Sunset drive', rain: 'Rainy window', coast: 'Open water', smoke: 'Slow smoke',
   ember: 'Embers', aurora: 'Northern lights', disco: 'Mirrorball', meadow: 'Golden field',
 };
-// Each mood opens on one of these. Which one is fixed per song, so a song keeps its look and a playlist stays varied.
-const LOOKS = {
-  drive: ['racer', 'fighter'], disco: ['racer', 'cubes'], ember: ['fighter', 'racer'], smoke: ['cubes', 'racer', 'temple'],
-  rain: ['temple', 'cubes'], aurora: ['temple', 'fighter', 'cubes'], coast: ['ride', 'temple'], meadow: ['ride', 'temple'],
-  warp: ['fighter'], frost: ['ride'],
-};
-const look = (mood, track) => { const l = LOOKS[mood]; if (!l) return mood; let n = 7; for (const c of track.uri || track.title) n = (n * 31 + c.charCodeAt(0)) >>> 0; return l[n % l.length]; };
 const GENRES = [
   ['ember', /metal|punk|grunge|hard rock|hardcore|emo|garage rock|industrial|shoegaze/],
   ['drive', /synthwave|retrowave|new wave|synth ?pop|electro|techno|trance|dubstep|drum and bass|hyperpop|phonk|k-?pop|edm|rave/],
@@ -38,8 +33,7 @@ const WORDS = [
   ['smoke', /\b(smoke|high|money|slow|velvet|ghost|devil)\b/i],
 ];
 export const sceneFromWords = s => WORDS.find(([, re]) => re.test(s))?.[0];
-export const pickScene = (track, genres, pal) => look(mood(track, genres, pal), track);
-function mood(track, genres = [], pal) {
+export function mood(track, genres = [], pal) {
   for (const [s, re] of WORDS.slice(0, 3)) if (re.test(track.title)) return s;
   if (track.mood) return track.mood;
   // The most specific genre rule wins, so "k-pop" beats "pop".

@@ -3,7 +3,7 @@ import * as sc from './soundcloud.js';
 import * as link_ from './connector.js';
 import * as au from './audius.js';
 import * as demo from './demo.js';
-import { palette, pickScene, SCENES } from './mood.js';
+import { palette, mood, SCENES } from './mood.js';
 import { createVisuals } from './visuals.js';
 import { paintDiscs, label, ARM, ARM_SHADOW, BASE } from './disc.js';
 
@@ -33,7 +33,7 @@ function toast(msg, ms = 5000) { $('toast').textContent = msg; $('toast').classL
 
 // ---------- collection ----------
 function setMedium(m) {
-  S.medium = m; store.set('spindle.medium', m);
+  S.medium = m; store.set('spindle.medium', m); visuals.tell({ medium: m });
   $('grid').className = $('stage').dataset.m = m; $('stage').classList.toggle('dvd', m === 'dvd');
   press($('medium'), 'm', m);
 }
@@ -245,7 +245,8 @@ async function dress() {
   if (turn !== S.turn) return;
   $('bigdisc').style.setProperty('--label', `url(${label(420, t, pal.c).toDataURL('image/jpeg', .9)})`);
   S.pal = pal; tint($('deck'), pal); $('deck').style.setProperty('--g', `rgb(${pal.c[0].map(v => Math.round(v * .55))})`);
-  setScene((store.get('spindle.scenes') || {})[t.uri] || pickScene(t, g, pal));
+  visuals.tell({ artist: t.artist, mood: mood(t, g, pal), label: label(256, t, pal.c), key: turn });
+  setScene((store.get('spindle.scenes') || {})[t.uri] || 'statue');
 }
 function setScene(s) { S.scene = s; $('scenes').textContent = SCENES[s]; if (S.view === 'visuals') visuals.show(s, S.pal?.c); }
 function setView(v) {
@@ -270,7 +271,7 @@ function paint() {
   const paused = S.engine.state.paused;
   const pos = S.engine.position(), dur = S.engine.state.dur || cur()?.dur || 0;
   $('toggle').firstChild.firstChild.setAttribute('href', paused ? '#play' : '#pause'); $('toggle').ariaLabel = paused ? 'Play' : 'Pause';
-  $('bigdisc').classList.toggle('halt', paused);
+  $('bigdisc').classList.toggle('halt', paused); visuals.tell({ playing: !paused });
   if (!dragging) { $('seek').value = dur ? pos / dur * 1000 : 0; $('t0').textContent = mmss(pos); $('seek').style.setProperty('--p', $('seek').value / 10 + '%'); }
   $('t1').textContent = mmss(dur);
   $('deck').style.setProperty('--at', dur ? Math.min(1, pos / dur).toFixed(3) : 0);
