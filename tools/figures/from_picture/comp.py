@@ -74,9 +74,9 @@ if n.startswith('lana'):  # strands for the hair the picture does not show
 if n=='charli':  # strands and blonde ends for the hair behind, which the picture does not show
     L=lab(col); hx=X[(fy<.15)&(L[:,0]<25)][:,[0,2]].mean(0); hair=(L[:,0]<34)&(np.hypot(X[:,0]-hx[0],X[:,2]-hx[1])<.80)&(X[:,2]<hx[1]+.10); an=np.arctan2(X[:,0]-hx[0],X[:,2]-hx[1])
     def strands(freq,wob,seed):
-        g=np.random.default_rng(seed).normal(size=(freq,14)); g=nd.gaussian_filter(g,(.7,.8),mode=('wrap','nearest')); g/=g.std(); s=(an+wob*np.sin(fy*26+an*3))/(2*np.pi)*freq; return nd.map_coordinates(np.vstack([g,g[:2]]),[np.mod(s,freq),np.clip(fy/.8*13,0,13)],order=1)
-    st=strands(420,.05,1)*.5+strands(150,.07,2)*.7+strands(40,.09,3)*.8; tip=np.clip((fy+.03*strands(60,.05,7)-.45)/.16,0,1)*hair; sheen=np.exp(-((fy-.12)/.05)**2)*6+np.exp(-((fy-.33)/.07)**2)*4
-    T=np.stack([np.clip(10+st*3.2+sheen*(1+.4*st),3,60),2+0*st,4+.8*st],1); B=np.stack([np.clip(52+st*7,20,80),8+0*st,38+st*2],1); H=T*(1-tip[:,None])+B*tip[:,None]; L=np.where(hair[:,None],H,L); col=(np.clip(cv2.cvtColor(L[None].astype(np.float32),cv2.COLOR_LAB2RGB)[0],0,1)*255).astype(np.float32); o('hair',round(float(hair.mean()),2))
+        g=np.random.default_rng(seed).normal(size=(freq,14)); g=nd.gaussian_filter(g,(.7,.8),mode=('wrap','nearest')); g/=g.std(); s=(an+wob*np.sin(fy*62+an*5)+wob*.6*np.sin(fy*101-an*9))/(2*np.pi)*freq; return nd.map_coordinates(np.vstack([g,g[:2]]),[np.mod(s,freq),np.clip(fy/.8*13,0,13)],order=1)
+    st=strands(420,.10,1)*.5+strands(150,.13,2)*.9+strands(56,.16,3)*1.1; tip=np.clip((fy+.03*strands(60,.05,7)-.45)/.16,0,1)*hair; sheen=np.exp(-((fy-.12)/.05)**2)*3+np.exp(-((fy-.33)/.07)**2)*3
+    T=np.stack([np.clip(9+st*4.2+sheen*(1+.4*st),3,60),1.5+0*st,1.5+.5*st],1); B=np.stack([np.clip(60+st*9,20,88),5+0*st,24+st*2],1); H=T*(1-tip[:,None])+B*tip[:,None]; L=np.where(hair[:,None],H,L); col=(np.clip(cv2.cvtColor(L[None].astype(np.float32),cv2.COLOR_LAB2RGB)[0],0,1)*255).astype(np.float32); o('hair',round(float(hair.mean()),2))
 out=pc*wp[:,None]+col*(1-wp[:,None]); good=has|(wp>.5)
 b=np.nonzero(~good)[0]; gi=np.nonzero(good)[0][::5]; _,i=cKDTree(np.hstack([X[gi],.06*NN[gi]])).query(np.hstack([X[b],.06*NN[b]]),k=6,workers=4); out[b]=out[gi[i]].mean(1); o('filled',len(b)/len(X))
 T=np.zeros((TS,TS,3),np.uint8); T[y,x]=np.clip(out,0,255); full=np.zeros((TS,TS),bool); full[y,x]=1; ix=nd.distance_transform_edt(~full,return_distances=False,return_indices=True); T=T[ix[0],ix[1]]; Image.fromarray(T).save(f'out/{n}_sheet.png'); o('sheet')

@@ -13,7 +13,7 @@ z = np.load(f'{d}/out/{id}_bake.npz'); V, N, F, uv = z['P'].astype(float), z['N'
 # line the model up with the posed figure it was drawn from: size, turn and place
 r = np.random.default_rng(1); S = V[r.choice(len(V), 3000)]; T = T[r.choice(len(T), 14000)]; kd = cKDTree(T); c0 = (V.max(0) + V.min(0)) / 2; c1 = (T.max(0) + T.min(0)) / 2; k0 = np.ptp(T[:, 1]) / np.ptp(V[:, 1])
 E = lambda p: rot((0, 1, 0), p[0]) @ rot((1, 0, 0), p[1]) @ rot((0, 0, 1), p[2]); mv = lambda X, p: (X - c0) @ E(p).T * k0 * p[3] + c1 + np.array(p[4:])
-def cost(p): q = mv(S, p); return np.minimum(kd.query(q)[0], .08).mean() + np.minimum(cKDTree(q).query(T[::9])[0], .08).mean()
+def cost(p): q = mv(S, p); return np.minimum(kd.query(q)[0], .08).mean() + np.minimum(cKDTree(q).query(T[::9])[0], .08).mean() + .5 * max(0, abs(p[1]) - .08) + .5 * max(0, .9 - p[3])  # big hair must not make it shrink or tip over
 best = min((minimize(cost, [y, 0, 0, 1, 0, 0, 0], method='Nelder-Mead', options=dict(maxiter=900, initial_simplex=np.vstack([[y, 0, 0, 1, 0, 0, 0]] + [np.array([y, 0, 0, 1, 0, 0, 0]) + np.eye(7)[i] * s for i, s in enumerate((.2, .2, .1, .08, .04, .04, .04))]))) for y in (-.4, 0, .4)), key=lambda r: r.fun); print('fit', round(best.fun, 4), best.x.round(3))
 V = mv(V, best.x) @ R; N = N @ E(best.x).T @ R
 # white cloth in the picture is made a little darker, so it doesn't glare in the app
