@@ -1,6 +1,7 @@
 // Full-screen ambient scenes, one small shader each, tinted with the cover's colours.
 // They drift on their own clock and are deliberately not timed to the recording.
 import { MORE } from './scenes.js';
+import { PS2, createPS2 } from './ps2.js';
 const HEAD = `precision highp float;uniform vec2 R;uniform float T;uniform vec3 A,B,C;
 float h1(float n){return fract(sin(n)*43758.5453);}
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -58,8 +59,9 @@ export function createVisuals(canvas) {
   const progs = {}, still = matchMedia('(prefers-reduced-motion: reduce)');
   let cur, cols = [[1, .4, .3], [1, .8, .4], [.2, .1, .3]], raf = 0, t = 30, prev = 0, scale = 1, slow = 0;
   if (!gl) return { ok: false, show() {}, stop() {}, frame() {} };
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  let tri, world;
+  const setup = () => { world = null; tri = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tri); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); };
+  setup();
   function prog(name) {
     if (progs[name]) return progs[name];
     const p = gl.createProgram();
@@ -68,13 +70,16 @@ export function createVisuals(canvas) {
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(name, gl.getShaderInfoLog(s));
       gl.attachShader(p, s);
     }
-    gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
     return progs[name] = { p, u: Object.fromEntries(['R', 'T', 'A', 'B', 'C'].map(k => [k, gl.getUniformLocation(p, k)])) };
   }
   function draw() {
     const k = Math.min(devicePixelRatio || 1, 1.5) * scale, w = Math.max(2, canvas.clientWidth * k | 0), hh = Math.max(2, canvas.clientHeight * k | 0);
     if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; }
+    if (PS2.includes(cur)) return (world ||= createPS2(gl)).draw(cur, t, cols, w, hh);
     const { p, u } = prog(cur);
+    for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
+    gl.disable(gl.DEPTH_TEST); gl.bindBuffer(gl.ARRAY_BUFFER, tri); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.viewport(0, 0, w, hh); gl.useProgram(p);
     gl.uniform2f(u.R, w, hh); gl.uniform1f(u.T, t);
     ['A', 'B', 'C'].forEach((c, i) => gl.uniform3fv(u[c], cols[i]));
@@ -91,14 +96,14 @@ export function createVisuals(canvas) {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; });
   canvas.addEventListener('webglcontextrestored', () => {
     for (const k in progs) delete progs[k];
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    setup();
     if (cur) api.show(cur);
   });
   addEventListener('resize', () => { if (cur && still.matches && !canvas.hidden) draw(); });
   const api = {
     ok: true,
     show(name, rgb) {
-      cur = S[name] ? name : 'aurora';
+      cur = S[name] || PS2.includes(name) ? name : 'aurora';
       if (rgb) cols = rgb.map(c => c.map(v => v / 255));
       cancelAnimationFrame(raf); raf = 0;
       if (still.matches) draw(); else { prev = performance.now(); raf = requestAnimationFrame(loop); }

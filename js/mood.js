@@ -1,5 +1,6 @@
 // Picks a scene for a song from its artist's genres, its words and its cover colours.
 export const SCENES = {
+  racer: 'Game: Night racer', fighter: 'Game: Star fighter', temple: 'Game: Moon temple', cubes: 'Game: Crystal city', ride: 'Game: Snowboard run',
   warp: 'Space travel', plasma: 'Static energy', lens: 'Black hole', worlds: 'Distant worlds', tunnel: 'Light tunnel',
   orb: 'Energy orb', whirl: 'Sky whirl', frost: 'Moonlit snow', halo: 'Ice halo',
   drive: 'Sunset drive', rain: 'Rainy window', coast: 'Open water', smoke: 'Slow smoke',
@@ -7,8 +8,9 @@ export const SCENES = {
 };
 // Each mood opens on one of these. Which one is fixed per song, so a song keeps its look and a playlist stays varied.
 const LOOKS = {
-  drive: ['warp', 'tunnel', 'plasma'], disco: ['orb', 'tunnel', 'plasma'], ember: ['lens', 'plasma'], smoke: ['orb', 'lens', 'worlds'],
-  rain: ['worlds', 'tunnel', 'frost'], aurora: ['worlds', 'warp', 'frost'], coast: ['whirl', 'halo'], meadow: ['halo', 'whirl', 'frost'],
+  drive: ['racer', 'fighter'], disco: ['racer', 'cubes'], ember: ['fighter', 'racer'], smoke: ['cubes', 'racer', 'temple'],
+  rain: ['temple', 'cubes'], aurora: ['temple', 'fighter', 'cubes'], coast: ['ride', 'temple'], meadow: ['ride', 'temple'],
+  warp: ['fighter'], frost: ['ride'],
 };
 const look = (mood, track) => { const l = LOOKS[mood]; if (!l) return mood; let n = 7; for (const c of track.uri || track.title) n = (n * 31 + c.charCodeAt(0)) >>> 0; return l[n % l.length]; };
 const GENRES = [

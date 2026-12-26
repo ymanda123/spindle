@@ -27,4 +27,4 @@ Paste a link to a song, playlist or profile and it plays through SoundCloud's ow
 - Covers are shown whole and unaltered. Disc labels are drawn from the cover's colours.
 
 ## Files
-`js/spotify.js` sign-in, library, playback · `js/audius.js` free songs · `js/soundcloud.js` SoundCloud links · `js/mood.js` choosing a scene · `js/visuals.js` and `js/scenes.js` the seventeen scenes · `js/demo.js` sample records · `js/main.js` the interface
+`js/spotify.js` sign-in, library, playback · `js/audius.js` free songs · `js/soundcloud.js` SoundCloud links · `js/mood.js` choosing a scene · `js/visuals.js`, `js/scenes.js` and `js/ps2.js` the visuals (the last is the 3D game worlds) · `js/demo.js` sample records · `js/main.js` the interface
