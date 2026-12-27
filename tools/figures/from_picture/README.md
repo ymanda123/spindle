@@ -14,4 +14,4 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
 4. `comp.py` has a few fixes that only apply to `mj`, `lana` and `charli`.
 5. Charli xcx is a stylised game character: the picture is a repainted render of the `make.py` figure (T-shirt, waist up), not a photo. Instead of `ship.py`, run `bed.py charli <folder> ../../figures/charli.bin`, which adds the bed, pillows and blanket.
 6. Last, for any new or changed figure: `python tools/figures/slim.py figures/<id>.bin` (smaller download and memory), then `index.py`.
-7. Kanye West: `ship.py ye raw.bin 0.80`, then `ye_finish.py raw.bin ../../figures/ye.bin 15.5` (one even black cloth, smooth face covering, white letters), then step 6. The `marble` flag in `artists.py` gives the vinyl its marble label.
+7. Kanye West for Donda (`donda`; the everyday `ye` figure comes from `make.py`): `ship.py ye raw.bin 0.80`, then `ye_finish.py raw.bin ../../figures/donda.bin 15.5` (one even black cloth, smooth face covering, white letters), then step 6. The `marble` flag in `artists.py` gives the vinyl its marble label.

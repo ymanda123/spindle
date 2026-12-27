@@ -3,7 +3,7 @@ import bpy, sys, os, time, json, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from artists import *
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../figures')); os.makedirs(OUT, exist_ok=True)
-pv = '--preview' in sys.argv; ids = [i for i in sys.argv[1:] if i[0] != '-'] or [i for i in LOOKS if i not in ('mj', 'lana', 'charli')]  # those come from pictures, see from_picture/
+pv = '--preview' in sys.argv; ids = [i for i in sys.argv[1:] if i[0] != '-'] or [i for i in LOOKS if i not in ('mj', 'lana', 'charli', 'donda')]  # those come from pictures, see from_picture/
 for id in ids:
     t = time.time(); a = dict(LOOKS[id]); L = Dressed(a, zlib.crc32(id.encode()) % 9999); m = L.f.finish(); V = m['V']; V[:, 1] -= V[:, 1].min() if a.get('lean') else np.percentile(V[:, 1], .2); V[:, 2] -= .19 if a.get('lean') else .16
     if '--draft' in sys.argv: m['AO'] = np.ones(len(V))

@@ -336,7 +336,7 @@ function onEngine(s) {
 // ---------- stage ----------
 async function dress() {
   const t = cur(), turn = S.turn, figure = store.get('spindle.figure')?.[t.uri];
-  const f = figure == null ? figureFor(t.artist, t.title) : FIGURES.find(q => q.id === figure); if (f && visuals.ok && !$('stage').hidden) loadFigure(f);
+  const f = figure == null ? figureFor(t.artist, t.title, t.album) : FIGURES.find(q => q.id === figure); if (f && visuals.ok && !$('stage').hidden) loadFigure(f);
   visuals.tell({ cover: null }); cover([t.art, ...(t.arts || [])]).then(c => { if (turn === S.turn) visuals.tell({ cover: c }); });
   $('title').textContent = t.title; $('artist').textContent = [t.artist, t.album].filter(Boolean).join(', ');
   for (const [im, a, b] of [['art'], ['miniArt', 'miniTitle', 'miniArtist']]) { t.art ? $(im).src = t.art : $(im).removeAttribute('src'); $(im).hidden = !t.art; if (a) { $(a).textContent = t.title; $(b).textContent = t.artist; } }
@@ -348,7 +348,7 @@ async function dress() {
   if (turn !== S.turn) return;
   $('bigdisc').style.setProperty('--label', `url(${label(420, t, pal.c).toDataURL('image/jpeg', .9)})`);
   S.pal = pal; tint($('deck'), pal); $('deck').style.setProperty('--g', `rgb(${pal.c[0].map(v => Math.round(v * .55))})`);
-  visuals.tell({ artist: t.artist, title: t.title, figure, mood: mood(t, g, pal), label: label(512, t, pal.c), key: turn });
+  visuals.tell({ artist: t.artist, title: t.title, album: t.album, figure, mood: mood(t, g, pal), label: label(512, t, pal.c), key: turn });
   setScene((store.get('spindle.scene') || {})[t.uri] || 'statue');
 }
 function setScene(s) { S.scene = s; $('scenes').textContent = SCENES[s]; if (S.view === 'visuals') look(); }
@@ -364,7 +364,7 @@ function setView(v) {
 $('views').onclick = e => { const v = e.target.dataset.v; if (!v || !cur()) return; S.want = v; store.set('spindle.view', v); setView(v); };
 const keep = (k, uri, v) => store.set(k, { ...store.get(k), [uri]: v });
 $('scenes').onclick = () => {
-  const t = cur(), pick = store.get('spindle.figure')?.[t.uri], auto = figureFor(t.artist, t.title);
+  const t = cur(), pick = store.get('spindle.figure')?.[t.uri], auto = figureFor(t.artist, t.title, t.album);
   const choose = k => { keep('spindle.scene', t.uri, k); if (cur() === t) setScene(k); $('dlg').close(); };
   const who = el('select', { onchange: () => {
     const v = who.value === 'auto' ? undefined : who.value; keep('spindle.figure', t.uri, v); if (cur() === t) visuals.tell({ figure: v }); choose('statue');

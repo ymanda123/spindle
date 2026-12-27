@@ -1461,7 +1461,8 @@ var FIGURES = [
   { "id": "harlow", "name": "Jack Harlow", "names": ["jack harlow"], "v": "56d004", "rain": ["petal", "star"], "beams": [[0.96, 0.63, 0.29], [0.82, 0.32, 0.23], [0.96, 0.89, 0.75]] },
   { "id": "juice", "name": "Juice WRLD", "names": ["juice wrld"], "v": "f4fd0e", "rain": ["star", "gem"], "beams": [[0.54, 0.29, 1], [1, 0.29, 0.35], [0.29, 0.75, 1]] },
   { "id": "bieber", "name": "Justin Bieber", "names": ["justin bieber"], "v": "e18bf7", "rain": ["petal", "star"], "beams": [[1, 0.63, 0.75], [0.63, 0.82, 1], [0.96, 0.91, 0.82]] },
-  { "id": "ye", "name": "Kanye West", "names": ["kanye west", "ye", "kanye", "¥$"], "v": "d4e63f", "rain": ["star", "confetti"], "beams": [[0.42, 0.57, 1], [1, 0.35, 0.33], [0.93, 0.83, 0.7]], "marble": 1 },
+  { "id": "ye", "name": "Kanye West", "names": ["kanye west", "ye", "kanye", "¥$"], "v": "5457b7", "rain": ["star", "petal"], "beams": [[1, 0.54, 0.42], [0.54, 0.42, 1], [0.96, 0.88, 0.78]] },
+  { "id": "donda", "name": "Kanye West (Donda)", "names": [], "v": "d4e63f", "rain": ["star", "confetti"], "beams": [[0.42, 0.57, 1], [1, 0.35, 0.33], [0.93, 0.83, 0.7]], "marble": 1, "of": "ye", "album": "Donda", "songs": ["Donda Chant", "Jail", "God Breathed", "Off the Grid", "Hurricane", "Praise God", "Jonah", "Ok Ok", "Junya", "Believe What I Say", "24", "Remote Control", "Moon", "Heaven and Hell", "Donda", "Keep My Spirit Alive", "Jesus Lord", "New Again", "Tell the Vision", "Lord I Need You", "Pure Souls", "Come to Life", "No Child Left Behind", "Life of the Party", "Up from the Ashes", "Never Abandon Your Family"] },
   { "id": "karol", "name": "Karol G", "names": ["karol g"], "v": "307e6a", "rain": ["petal", "confetti"], "beams": [[1, 0.42, 0.69], [0.29, 0.78, 1], [1, 0.82, 0.29]] },
   { "id": "ken", "name": "Ken Carson", "names": ["ken carson"], "v": "ea3e51", "rain": ["ember", "gem"], "beams": [[1, 0.16, 0.23], [0.48, 0.23, 1], [0.82, 0.82, 0.88]] },
   { "id": "kendrick", "name": "Kendrick Lamar", "names": ["kendrick lamar"], "v": "b54dd5", "rain": ["star", "confetti"], "beams": [[0.23, 0.42, 1], [0.94, 0.94, 0.94], [0.82, 0.16, 0.16]] },
@@ -1511,7 +1512,12 @@ var first = (s) => {
   }
   return best;
 };
-var figureFor = (artist, title) => first(artist || "") || (/ [-–—] /.test(title || "") ? first(title.split(/ [-–—] /)[0]) : void 0);
+var whose = (artist, title) => first(artist || "") || (/ [-–—] /.test(title || "") ? first(title.split(/ [-–—] /)[0]) : void 0);
+var ALBUMS = FIGURES.filter((f) => f.of).map((f) => [f, new RegExp(`(?:^|[^\\w])${esc(f.album)}(?![\\w]|\\s*(?:2|ii)\\b)`, "i"), new RegExp(`(?:^|\\s[-–—]\\s*)(?:${f.songs.map(esc).join("|")})(?:\\s*,?\\s*(?:pt|part)\\.?\\s*2)?\\s*(?:$|[([]|[-–—]\\s|(?:feat|ft)\\b)`, "i")]);
+var figureFor = (artist, title, album) => {
+  const f = whose(artist, title);
+  return f && ALBUMS.find(([o, a, s]) => o.of === f.id && (a.test(album || "") || a.test(title || "") || s.test((title || "").trim())))?.[0] || f;
+};
 var loaded = /* @__PURE__ */ new Map();
 function unpack(d) {
   const run = (a, k, out = new a.constructor(a.length)) => {
@@ -2146,7 +2152,7 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
       }
       was = info;
     }
-    const f = info.figure ? FIGURES.find((q) => q.id === info.figure) : info.figure === "" ? null : figureFor(info.artist, info.title), body = f && loadFigure(f), A = cx.A, B = cx.B, disc = G("disc"), bits = G("bits"), dvd2 = info.medium === "dvd";
+    const f = info.figure ? FIGURES.find((q) => q.id === info.figure) : info.figure === "" ? null : figureFor(info.artist, info.title, info.album), body = f && loadFigure(f), A = cx.A, B = cx.B, disc = G("disc"), bits = G("bits"), dvd2 = info.medium === "dvd";
     const dt = clamp(t - last, 0, 0.1);
     last = t;
     if (key !== info.key) {
@@ -4199,7 +4205,7 @@ function onEngine(s) {
 }
 async function dress() {
   const t = cur(), turn = S2.turn, figure = store2.get("spindle.figure")?.[t.uri];
-  const f = figure == null ? figureFor(t.artist, t.title) : FIGURES.find((q) => q.id === figure);
+  const f = figure == null ? figureFor(t.artist, t.title, t.album) : FIGURES.find((q) => q.id === figure);
   if (f && visuals.ok && !$("stage").hidden) loadFigure(f);
   visuals.tell({ cover: null });
   cover2([t.art, ...t.arts || []]).then((c) => {
@@ -4231,7 +4237,7 @@ async function dress() {
   S2.pal = pal;
   tint($("deck"), pal);
   $("deck").style.setProperty("--g", `rgb(${pal.c[0].map((v) => Math.round(v * 0.55))})`);
-  visuals.tell({ artist: t.artist, title: t.title, figure, mood: mood(t, g, pal), label: label(512, t, pal.c), key: turn });
+  visuals.tell({ artist: t.artist, title: t.title, album: t.album, figure, mood: mood(t, g, pal), label: label(512, t, pal.c), key: turn });
   setScene((store2.get("spindle.scene") || {})[t.uri] || "statue");
 }
 function setScene(s) {
@@ -4260,7 +4266,7 @@ $("views").onclick = (e) => {
 };
 var keep = (k, uri, v) => store2.set(k, { ...store2.get(k), [uri]: v });
 $("scenes").onclick = () => {
-  const t = cur(), pick = store2.get("spindle.figure")?.[t.uri], auto = figureFor(t.artist, t.title);
+  const t = cur(), pick = store2.get("spindle.figure")?.[t.uri], auto = figureFor(t.artist, t.title, t.album);
   const choose = (k) => {
     keep("spindle.scene", t.uri, k);
     if (cur() === t) setScene(k);

@@ -5,7 +5,10 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const FIND = FIGURES.flatMap(f => f.names.map(n => [f, new RegExp(`(?:^|[,&/+]|\\b(?:feat|ft|with|x|and|vs)\\b\\.?)\\s*${esc(n)}\\s*(?:$|[,&/+)\\]]|\\s(?:feat|ft|with|x|and|vs)\\b)`, 'i')]));
 const first = s => { let best, at = 1e9; for (const [f, re] of FIND) { const m = re.exec(s); if (m && (m.index < at)) { best = f; at = m.index; } } return best; };
 // The artist decides. Uploads often carry the artist in the title instead: "Dua Lipa - Levitating (remix)".
-export const figureFor = (artist, title) => first(artist || '') || (/ [-–—] /.test(title || '') ? first(title.split(/ [-–—] /)[0]) : undefined);
+const whose = (artist, title) => first(artist || '') || (/ [-–—] /.test(title || '') ? first(title.split(/ [-–—] /)[0]) : undefined);
+// Some figures belong to one album of an artist: its name, or one of its songs, brings them out. "Donda 2" is another album.
+const ALBUMS = FIGURES.filter(f => f.of).map(f => [f, new RegExp(`(?:^|[^\\w])${esc(f.album)}(?![\\w]|\\s*(?:2|ii)\\b)`, 'i'), new RegExp(`(?:^|\\s[-–—]\\s*)(?:${f.songs.map(esc).join('|')})(?:\\s*,?\\s*(?:pt|part)\\.?\\s*2)?\\s*(?:$|[([]|[-–—]\\s|(?:feat|ft)\\b)`, 'i')]);
+export const figureFor = (artist, title, album) => { const f = whose(artist, title); return f && ALBUMS.find(([o, a, s]) => o.of === f.id && (a.test(album || '') || a.test(title || '') || s.test((title || '').trim())))?.[0] || f; };
 
 const loaded = new Map();
 // The numbers are stored as steps from one to the next, one axis after the other.
