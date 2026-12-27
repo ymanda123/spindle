@@ -79,6 +79,10 @@ vec3 c=al*(1.-me)*d*(1.-f1)+sp+room(reflect(-v,n),ro)*f1*mix(.45,1.,ao)*(1.+2.*m
 c*=.62;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.86)*.95;
 // A figure made from a picture carries the picture's own light, so the room only shades it a little and rims it.
 if(ph>.5){float k=.70+.36*smoothstep(-.5,.9,nl)*mix(.55,1.,sh);k*=mix(.80,1.03,A.x);vec3 q=pow(t.rgb,vec3(1.04));c=q*k*mix(vec3(1.),vec3(1.03,1.,.96),.6)+(CA*pow(max(dot(n,la),0.),2.)+CB*pow(max(dot(n,lb),0.),2.))*(.10+.45*pow(1.-nv,2.5))*(lum*.8+.2)*A.x;}
+// Strands of hair: N runs along the strand, so the shine slides over the waves as the disc turns.
+if(A.y<-.9){vec3 h=normalize(N);float sn=sqrt(max(0.,1.-pow(dot(h,L),2.))),sj=fract(U.y*91.7+U.x*571.3)*.12-.06;vec3 hv=normalize(L+v);float a1=dot(h,hv)+.06+sj,a2=dot(h,hv)-.12+sj;
+float s1=pow(max(0.,1.-a1*a1),90.),s2=pow(max(0.,1.-a2*a2),26.);vec3 q=pow(t.rgb,vec3(1.04));c=q*(.42+.62*sn*mix(.45,1.,sh))*A.x+(vec3(1.,.86,.74)*s1*.12+q*s2*.55)*sh*A.x*A.x;
+c+=(CA*pow(max(0.,1.-pow(dot(h,normalize(la+v)),2.)),30.)*max(0.,dot(-v,la)+.6)+CB*pow(max(0.,1.-pow(dot(h,normalize(lb+v)),2.)),30.)*max(0.,dot(-v,lb)+.6))*.10*A.x;}
 float a=clamp((t.a-.42)/max(fwidth(t.a),.02)+.5,0.,1.);if(H<1.){float y=(P.y-B.x)/B.y+.035*(vn(P.xz*9.+P.y*5.)-.5),f=H*1.14-.07,s=smoothstep(f+.012,f-.012,y),e=exp(-pow((y-f)/.022,2.))*smoothstep(0.,.05,H);
 float rim=pow(1.-nv,1.6),ln=.72+.28*sin(P.y*190.-T*5.),bd=smoothstep(.93,1.,sin(P.y*2.2-T*1.7));vec3 o=mix(HC,vec3(lum)*1.1+HC*.25,.35)*(.16+lum*.75)*ln+HC*(rim*1.05+.16*bd+.05);
 c=mix(o,c,s)+(HC*.8+.35)*e;a=mix(clamp(.34+rim*.6+lum*.35,0.,.92)*F,1.,s);}
