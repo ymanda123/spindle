@@ -2,7 +2,7 @@
 import sys; sys.path[:0]=['/tmp/lh','/tmp/g3d']
 from strands import *; from scipy.spatial import cKDTree; import struct,os,trimesh
 SRC='/tmp/lh/lana_before.bin'; OUT=sys.argv[1]; R=np.random.default_rng(11)
-V,N,mt,uv,ao,F,T=load(SRC); hair=np.load('hair2.npy'); fh=hair[F].sum(1)>=2
+V,N,mt,uv,ao,F,T=load(SRC); T=np.load('face_sheet.npy'); hair=np.load('hair2.npy'); fh=hair[F].sum(1)>=2
 def dots(f,n):
     ar=np.linalg.norm(np.cross(V[f[:,1]]-V[f[:,0]],V[f[:,2]]-V[f[:,0]]),axis=1); i=R.choice(len(f),n,p=ar/ar.sum()); a=R.random((n,2)); a=np.where(a.sum(1,keepdims=True)>1,1-a,a); b=np.c_[1-a.sum(1),a]; m=lambda x:(x[f[i]]*b[...,None]).sum(1); return m(V),m(N),m(uv)
 nz=lambda x:x/(np.linalg.norm(x,axis=-1,keepdims=True)+1e-9)
@@ -46,15 +46,17 @@ s=np.linspace(0,1,K); lift=R.uniform(.0008,.0045,n)+fly*R.uniform(.003,.008,n); 
 C=C+nn*(lift[:,None]*arch+relief[idx]*.0025*(1-far))[...,None]
 tn=nz(np.gradient(C,axis=1)); side=nz(np.cross(tn,nn)+tn*0); tilt=R.uniform(-.35,.35,n)[:,None,None]; side=nz(side+nn*tilt)
 wd=np.where(fly,.0007,R.uniform(.0010,.0019,n))[:,None]*np.clip(np.minimum(s*5+.15,(1-s)*2.6+.12),0,1)
-tone=Lt[idx]; bad=onface(C).any(1); d_,i_=cKDTree(V).query(C,workers=4); skin=(~hair[i_])&(C[...,1]>.70)&(C[...,2]>-.02); bad|=skin.sum(1)>1; print('dropped',bad.mean()); wd=wd*(~bad)[:,None];  tone=cv2.blur(tone.astype(np.float32),(3,1)); tone=np.clip(tone*(1+R.normal(0,.13,n)[:,None])+R.normal(0,1.5,n)[:,None]+(lift[:,None]-.002)*900,3,58)
+tone=Lt[idx]; bad=onface(C).any(1); d_,i_=cKDTree(V).query(C,workers=4); skin=(~hair[i_])&(C[...,1]>.70)&(C[...,2]>-.02); bad|=skin.sum(1)>1; print('dropped',bad.mean()); frn=(nn[...,2]>.25)&(C[...,2]>-.005)&(C[...,1]>.775); sweep=np.maximum(np.clip((C[...,2]-.04)/.02,0,1)*np.clip((C[...,1]-.735)/.02,0,1),frn); chk=(C[...,1]>.69)&(C[...,1]<.80)&(C[...,2]>.0)&(np.abs(C[...,0])<.075); bad|=chk.sum(1)>1; low=(C[...,1]<.725)&(C[...,1]>.56)&(C[...,0]>-.08)&(C[...,0]<.055)&(C[...,2]>-.03); bad|=(sweep.mean(1)>.25)&(R.random(n)<.88)|(low.sum(1)>1); print('front',bad.mean()); wd=wd*(~bad)[:,None];  tone=cv2.blur(tone.astype(np.float32),(3,1)); tone=np.clip(tone*(1+R.normal(0,.13,n)[:,None])+R.normal(0,1.5,n)[:,None]+(lift[:,None]-.002)*900,3,58)
 sv=np.stack([C-side*wd[...,None],C+side*wd[...,None]],2).reshape(-1,3); sn=np.repeat(tn.reshape(-1,3),2,0)
 Z=3072; W=3200; tu=np.repeat(((Z+20+R.uniform(0,60,n))[:,None]+0*tone).ravel(),2)/W; tv=np.repeat((40+tone/60*1000).ravel(),2)/W
 a=np.arange(n)[:,None]*K*2+np.arange(K-1)[None]*2; a=a[~bad].ravel(); sf=np.stack([a,a+1,a+2,a+1,a+3,a+2],1).reshape(-1,3)
 # the painted hair stays underneath, darker, a little further in, in the same auburn
 B=np.zeros((Z,Z),np.uint8); tri=(uv[F[fh]]*Z).astype(np.float32)
 for t in tri: cv2.fillConvexPoly(B,np.int32(np.round(t*8)),255,cv2.LINE_8,3)
-B=cv2.dilate(B,np.ones((5,5),np.uint8)); M=cv2.GaussianBlur(B,(0,0),1.2)[...,None]/255.; TL=cv2.cvtColor(T.astype(np.float32)/255,cv2.COLOR_RGB2LAB); h=B>0; l=TL[h]
-white=np.clip((l[:,0]-48)/10,0,1)*np.clip((20-np.hypot(l[:,1],l[:,2]))/6,0,1); nl=np.minimum(l[:,0],44)*.80; TL[h]=np.c_[nl,hue(nl)]*(1-white[:,None])+white[:,None]*np.c_[nl*.4+8,hue(nl*.4+8)]
+B=cv2.dilate(B,np.ones((5,5),np.uint8)); TL=cv2.cvtColor(T.astype(np.float32)/255,cv2.COLOR_RGB2LAB); Ls=cv2.GaussianBlur(TL,(0,0),2); skn=np.clip((Ls[...,0]-46)/9,0,1)*np.clip((np.hypot(Ls[...,1],Ls[...,2])-12)/4,0,1)*np.clip((27-Ls[...,1])/4,0,1); skn=np.maximum(skn,np.clip((Ls[...,0]-34)/9,0,1)*np.clip((19-Ls[...,1])/3,0,1)); fz=np.zeros((Z,Z),np.float32); tf=F[fh]; wf=np.clip((N[tf].mean(1)[:,2]-.1)/.25,0,1)*np.clip((V[tf].mean(1)[:,2]+.02)/.04,0,1); cz=V[tf].mean(1); nearf=(cz[:,2]>-.02)&(cz[:,1]>.62)&(cz[:,1]<.85)&(np.abs(cz[:,0])<np.where(cz[:,1]>.80,.05,.085)); nm=np.zeros((Z,Z),np.float32)
+for t,w_,nf in zip(tri,wf,nearf): cv2.fillConvexPoly(fz,np.int32(np.round(t*8)),float(w_),cv2.LINE_8,3); cv2.fillConvexPoly(nm,np.int32(np.round(t*8)),float(nf),cv2.LINE_8,3)
+fd=cv2.GaussianBlur(cv2.morphologyEx(np.load('face_done.npy').astype(np.float32),cv2.MORPH_CLOSE,np.ones((9,9))),(0,0),2); nm=cv2.dilate(nm,np.ones((25,25))); skn=np.maximum(skn,fd); fz=cv2.GaussianBlur(fz,(0,0),8); M=(cv2.GaussianBlur(B,(0,0),1.2)/255.*(1-skn*nm))[...,None]; wm=(TL[...,0]>46)&(np.hypot(TL[...,1],TL[...,2])<17)&(B>0)&(nm<.5); wm=cv2.GaussianBlur(cv2.dilate(wm.astype(np.float32),np.ones((23,23))),(0,0),4); Le=cv2.GaussianBlur(cv2.erode(TL[...,0],np.ones((61,61))),(0,0),12); TL[...,0]=TL[...,0]*(1-wm)+Le*wm; h=B>0; l=TL[h]
+white=np.clip((l[:,0]-48)/10,0,1)*np.clip((20-np.hypot(l[:,1],l[:,2]))/6,0,1); nl=np.minimum(l[:,0],44)*(.80+.18*fz[h]); TL[h]=np.c_[nl,hue(nl)]*(1-white[:,None])+white[:,None]*np.c_[nl*.4+8,hue(nl*.4+8)]
 T2=T*(1-M)+np.clip(cv2.cvtColor(TL,cv2.COLOR_LAB2RGB),0,1)*255*M
 # purple and grey marks on the skin of the arms take the skin colour beside them
 L2=cv2.cvtColor(T2.astype(np.float32)/255,cv2.COLOR_RGB2LAB); lav=np.clip((-L2[...,2]-0.5)/3,0,1)*np.clip((L2[...,0]-25)/10,0,1); lav=cv2.GaussianBlur(lav,(0,0),3)[...,None]*[1,1]; L2[...,1:]=L2[...,1:]*(1-lav)+lav*np.float32([1.2,4.5])  # violet stage light on the dress
@@ -66,6 +68,7 @@ V2=V.copy(); V2[hair]-=N[hair]*.0012
 Vs=[V2,sv]; Ns=[N,sn]; Us=[uv*Z/W,np.c_[tu,tv]]; Ss=[mt,np.full(len(sv),-1.)]; Fs=[F,sf+len(V)]
 exec(open('flowers.py').read()) if os.path.exists('flowers.py') else None
 V3,N3,U3,S3_,F3=np.vstack(Vs),np.vstack(Ns),np.vstack(Us),np.concatenate(Ss),np.vstack(Fs)
+exec(open('headup.py').read())
 # shade between the strands: how deep a point lies under the others
 AO=np.concatenate([ao,np.ones(len(V3)-len(V))]); deep=cKDTree(C.reshape(-1,3)); sp_=sv; m=len(sp_); outw=np.repeat(nn.reshape(-1,3),2,0); cnt=np.array([len(x) for x in deep.query_ball_point(sp_+outw*.008,.007,workers=4)]); AO[len(V):len(V)+m]=np.clip(1.08-cnt/np.percentile(cnt,92)*.5,.45,1)
 im=Image.fromarray(np.clip(sheet,0,255).astype(np.uint8)); b=io.BytesIO(); im.save(b,'WEBP',quality=87,method=6)
