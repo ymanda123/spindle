@@ -1,5 +1,5 @@
 """Cloth, webbing, rubber and a studio around the figure; used for looking and for baking."""
-import os; W=os.path.join(os.path.abspath(os.environ.get('WORK','work')),'')
+import os; WK=os.path.join(os.path.abspath(os.environ.get('WORK','work')),'')
 import bpy,math,numpy as np
 from mathutils import Vector
 def setup(samples=48):
@@ -20,11 +20,16 @@ def setup(samples=48):
             a=N.new('ShaderNodeTexWave'); a.inputs['Scale'].default_value=130 if b=='weave' else 150; a.bands_direction='Z' if b=='ribs' else 'DIAGONAL'; L.new(co.outputs['Object'],a.inputs['Vector']); h=a.outputs['Fac']; bump.inputs['Strength'].default_value=.30
         if h: L.new(h,bump.inputs['Height']); L.new(bump.outputs['Normal'],p.inputs['Normal'])
         if n=='body':      # keep the folds and seams the picture gave us, as creases in one even cloth
-            im=N.new('ShaderNodeTexImage'); im.image=bpy.data.images.load(W+'detail.png'); im.image.colorspace_settings.name='Non-Color'; u=N.new('ShaderNodeUVMap'); u.uv_map='old'; L.new(u.outputs[0],im.inputs[0])
+            im=N.new('ShaderNodeTexImage'); im.image=bpy.data.images.load(WK+'detail.png'); im.image.colorspace_settings.name='Non-Color'; u=N.new('ShaderNodeUVMap'); u.uv_map='old'; L.new(u.outputs[0],im.inputs[0])
             f=N.new('ShaderNodeAttribute'); f.attribute_name='flat'; bt=N.new('ShaderNodeAttribute'); bt.attribute_name='boot'
             mx=N.new('ShaderNodeMix'); mx.data_type='FLOAT'; L.new(f.outputs['Fac'],mx.inputs[0]); L.new(im.outputs[0],mx.inputs[2]); mx.inputs[3].default_value=.5
             mu=N.new('ShaderNodeMath'); mu.operation='MULTIPLY'; mu.inputs[1].default_value=2*c; L.new(mx.outputs[0],mu.inputs[0]); L.new(mu.outputs[0],p.inputs['Base Color'])
             b2=N.new('ShaderNodeBump'); b2.inputs['Distance'].default_value=.009; b2.inputs['Strength'].default_value=.55; L.new(mx.outputs[0],b2.inputs['Height']); L.new(bump.outputs['Normal'],b2.inputs['Normal']); L.new(b2.outputs['Normal'],p.inputs['Normal'])
+            mp=N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1.0,.75,1.7); mp.inputs['Rotation'].default_value=(.5,.3,.4); L.new(co.outputs['Object'],mp.inputs['Vector'])
+            w1=N.new('ShaderNodeTexNoise'); w1.noise_type='RIDGED_MULTIFRACTAL'; w1.inputs['Scale'].default_value=9; w1.inputs['Detail'].default_value=2.5; w1.inputs['Distortion'].default_value=.9; L.new(mp.outputs[0],w1.inputs['Vector'])
+            sx=N.new('ShaderNodeSeparateXYZ'); L.new(co.outputs['Object'],sx.inputs[0]); mr=N.new('ShaderNodeMapRange'); mr.inputs[1].default_value=.245; mr.inputs[2].default_value=.265; mr.inputs[3].default_value=.24; mr.inputs[4].default_value=0; L.new(sx.outputs['Z'],mr.inputs[0])
+            cb=N.new('ShaderNodeMath'); cb.operation='MULTIPLY'; inv=N.new('ShaderNodeMath'); inv.operation='SUBTRACT'; inv.inputs[0].default_value=1; L.new(bt.outputs['Fac'],inv.inputs[1]); L.new(inv.outputs[0],cb.inputs[0]); L.new(mr.outputs[0],cb.inputs[1])
+            b3=N.new('ShaderNodeBump'); b3.inputs['Distance'].default_value=.02; L.new(cb.outputs[0],b3.inputs['Strength']); L.new(w1.outputs[0],b3.inputs['Height']); L.new(b2.outputs['Normal'],b3.inputs['Normal']); L.new(b3.outputs['Normal'],p.inputs['Normal'])
             r2=N.new('ShaderNodeMapRange'); r2.inputs[3].default_value=r; r2.inputs[4].default_value=.46; L.new(bt.outputs['Fac'],r2.inputs[0]); L.new(r2.outputs[0],p.inputs['Roughness'])
     def area(at,size,e,col=(1,1,1)):
         l=bpy.data.lights.new('a','AREA'); l.shape='DISK'; l.size=size; l.energy=e; l.color=col; o=bpy.data.objects.new('a',l); S.collection.objects.link(o); o.location=at; o.rotation_euler=(Vector((0,0,.4))-Vector(at)).to_track_quat('-Z','Y').to_euler()

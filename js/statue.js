@@ -17,7 +17,7 @@ export function statueKit({ model, paint, noise, rng, norm, sub, cross }) {
     // White marble with grey veins, for a figure whose picture has a marble label.
     marble: () => paint(512, 512, x => {
       const r = rng(77), g = x.createImageData(512, 512); for (let i = 0; i < 512; i++) for (let j = 0; j < 512; j++) { const v = 236 - 26 * noise(j * .012 + 3, i * .012) * noise(j * .03, i * .03 + 9) - 5 * noise(j * .3, i * .3), k = (i * 512 + j) * 4; g.data[k] = v; g.data[k + 1] = v - 1; g.data[k + 2] = v - 3; g.data[k + 3] = 255; } x.putImageData(g, 0, 0);
-      const vein = (px, py, a, w, n, ink) => { for (let i = 0; i < n; i++) { a += (r() - .5) * .75; const qx = px + Math.cos(a) * 11, qy = py + Math.sin(a) * 11, l = w * (1 - i / n) * (.5 + r()); x.strokeStyle = `rgba(96,94,100,${ink})`; x.lineWidth = l; x.beginPath(); x.moveTo(px, py); x.lineTo(qx, qy); x.stroke(); x.strokeStyle = `rgba(120,118,126,${ink * .22})`; x.lineWidth = l * 6; x.stroke(); px = qx; py = qy; if (w > 1.2 && r() < .13) vein(px, py, a + (r() < .5 ? -.8 : .8), w * .55, 14, ink * .8); } };
+      const vein = (px, py, a, w, n, ink) => { for (let i = 0; i < n; i++) { a += (r() - .5) * .75; const qx = px + Math.cos(a) * 11, qy = py + Math.sin(a) * 11, l = w * (1 - i / n) * (.5 + r()); x.strokeStyle = `rgba(96,94,100,${ink})`; x.lineWidth = l; x.beginPath(); x.moveTo(px, py); x.lineTo(qx, qy); x.stroke(); x.strokeStyle = `rgba(120,118,126,${ink * .13})`; x.lineWidth = l * 6; x.stroke(); px = qx; py = qy; if (w > 1.2 && r() < .13) vein(px, py, a + (r() < .5 ? -.8 : .8), w * .55, 14, ink * .8); } };
       x.lineCap = 'round'; for (let i = 0; i < 7; i++) vein(r() * 512, r() * 512, r() * 6.3, 1.8 + r() * 2.6, 30, .8);
       x.fillStyle = '#17161a'; x.beginPath(); x.arc(256, 256, 11, 0, 7); x.fill();
     }),
@@ -37,7 +37,9 @@ export function statueKit({ model, paint, noise, rng, norm, sub, cross }) {
       const Q = .82, plate = model().quad([-Q, .03, .026], [Q, .03, .026], [Q, .03 + 2 * Q, .026], [-Q, .03 + 2 * Q, .026], [1, 1, 1, 1], [0, 1, -9]);
       return {
         front: plate, sleeve: model().box(0, .01, 0, 2 * Q + .05, 2 * Q + .05, .045, [.09, .09, .1]),
-        vinyl: edge([.05, .05, .06], model().lathe(rows, 200, [.15, .15, .17], 0, 0, 0, 1, 1)), label: flat(model(), .02, .63, 120, () => [1, 1, 1, .15], true), pin: model().lathe([[.03, 0], [.03, .05], [.012, .07]], 10, [.8, .8, .85]),
+        vinyl: edge([.05, .05, .06], model().lathe(rows, 200, [.15, .15, .17], 0, 0, 0, 1, 1)), label: flat(model(), .02, .63, 120, () => [1, 1, 1, .15], true),
+        // Deep black vinyl around a softly lit marble label.
+        black: edge([.03, .03, .036], model().lathe(rows, 200, [.05, .05, .058], 0, 0, 0, 1, 1)), stone: flat(model(), .02, .63, 120, () => [.95, .945, .89, .04], true), pin: model().lathe([[.03, 0], [.03, .05], [.012, .07]], 10, [.8, .8, .85]),
         dvd: edge([.7, .74, .8], model().lathe(rows.map(([r]) => [lerp(.42, 1.86, (r - .6) / 1.26), 0]), 200, [.5, .52, .58])), hub: flat(model(), .16, .42, 96, () => [.62, .68, .78, .1]),
         shineV: wedge(a => { const v = .5 * bell(near(a, 1.1), .16) + .22 * bell(near(a, 2.3), .1); return [v, v, v * 1.08, 1]; }), shineD: wedge(a => { let o = [0, 0, 0]; for (const [c, w, k] of [[1.15, .5, .62], [2.45, .34, .4]]) { const d = near(a, c); if (Math.abs(d) < w) { const z = hue(.78 * (d / w * .5 + .5)), q = k * Math.cos(d / w * 1.57); o = o.map((v, i) => v + z[i] * q); } } return [...o, 1]; }),
       };
@@ -99,17 +101,17 @@ export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX
     // The disc starts face-on, then tips flat; the figure rises out of the middle and turns with it.
     const float = .03 * Math.sin(t * .8), D = chain(at(0, lerp(.55, 0, tip) + float, 0, lerp(.86, 1, tip)), RX((1 - tip) * 1.5), RZ(.012 * Math.sin(t * .5))), S = chain(D, RY(-spin));
     glow([[0, -.35, 0, 3.1, beams[0], .16]]);
-    if (dvd) { put(disc.dvd, S, { tex: 'white', shine: .4 }); put(disc.hub, chain(S, at(0, .001, 0)), { alpha: .5, shine: .4 }); } else { put(disc.vinyl, S, { tex: 'groove', shine: .13 }); put(disc.label, chain(S, at(0, lerp(.03, .006, tip), 0)), { tex: f?.marble ? 'marble' : info.label || 'white' }); put(disc.pin, S, { shine: .6 }); }
-    put(dvd ? disc.shineD : disc.shineV, chain(D, at(0, lerp(.045, .009, tip), 0)), { alpha: dvd ? .8 : .7, add: 1 });
+    if (dvd) { put(disc.dvd, S, { tex: 'white', shine: .4 }); put(disc.hub, chain(S, at(0, .001, 0)), { alpha: .5, shine: .4 }); } else { put(f?.marble ? disc.black : disc.vinyl, S, { tex: 'groove', shine: f?.marble ? .07 : .13 }); put(f?.marble ? disc.stone : disc.label, chain(S, at(0, lerp(.03, .006, tip), 0)), { tex: f?.marble ? 'marble' : info.label || 'white' }); put(disc.pin, S, { shine: .6 }); }
+    put(dvd ? disc.shineD : disc.shineV, chain(D, at(0, lerp(.045, .009, tip), 0)), { alpha: dvd ? .8 : f?.marble ? .5 : .7, add: 1 });
     // A fainter gleam that is part of the disc itself, so you can see it turn under the figure.
-    put(dvd ? disc.shineD : disc.shineV, chain(S, at(0, lerp(.047, .011, tip), 0)), { alpha: dvd ? .45 : .4, add: 1 });
+    put(dvd ? disc.shineD : disc.shineV, chain(S, at(0, lerp(.047, .011, tip), 0)), { alpha: dvd ? .45 : f?.marble ? .26 : .4, add: 1 });
     const under = () => put(dvd ? disc.dvd : disc.vinyl, S);
     if (shown > .01) {
       const y = lerp(.55, 0, tip) + float + .004;
       if (f && body.data) {
-        const F = chain(at(0, y, 0), RY(faced - spin), at(0, 0, 0, SIZE)), holo = mixc([.22, .80, 1], beams[0], .22);
+        const F = chain(at(0, y, 0), RY(faced - spin), at(0, 0, 0, SIZE * (f.size || 1))), holo = mixc([.22, .80, 1], beams[0], .22);
         if (H < 1) glow([[0, y + .1, 0, 1.4, holo, .5 * (1 - H) * shown], [0, y + .65, 0, 1.7, holo, .16 * (1 - H) * shown]]);
-        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, tall: SIZE * body.data.tall, t, step: info.step, under });
+        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, tall: SIZE * (f.size || 1) * body.data.tall, mirror: f.marble && !dvd ? .52 : .30, matte: f.marble && !dvd ? .63 * lerp(.86, 1, tip) : 0, t, step: info.step, under });
         if (H < 1) put(bits.beam, chain(at(0, y, 0, .9, .13, .9), RX(Math.PI)), { alpha: .6 * (1 - H) * shown, add: 1, tint: holo });
       } else {
         const C = chain(S, RY(faced || 0), at(0, .012, 0, up));

@@ -17,6 +17,9 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
 7. Kanye West for Donda (`donda`; the everyday `ye` figure comes from `make.py`): `ship.py ye raw.bin 0.80`, then `ye_finish.py raw.bin ../../figures/donda.bin 15.5` (one even black cloth, smooth face covering, white letters), then step 6. The `marble` flag in `artists.py` gives the vinyl its marble label.
 8. The Donda figure is then rebuilt in Blender next to the picture (`blender/`, with Blender as the Python module `bpy`; `WORK` is the working folder):
    - `base.py <step 7 result, before slim.py> -0.32228`, then `detail.py`: the starting shape and its folds
-   - `model.py`: new head (cloth over a face), vest, webbing, raised letters, belt, boots with soles. `view.py` renders it from five sides to compare with the picture
-   - `bake.py 24`: cloth and soft studio light into one sheet; `overlap.py` must say `shared 0`
-   - `ship.py ../../../figures/donda.bin 1.45 2.0`, then step 6
+   - `camera.py`: where the picture was taken from (needs `ye_in.png` in `WORK`)
+   - `model.py`: new head (cloth over a face), vest, webbing, belt, boots with soles. `view.py` renders it from five sides
+   - `quick.py`, `warp.py`, then `warp3d.py`: moves the model until its outline and seams sit on the picture's (overlap should be about .99)
+   - `bake.py 32`: cloth and soft studio light into one sheet; `overlap.py` must say `shared 0`
+   - `paint.py 1.25`: the picture itself wherever it can be seen, the studio cloth matched to its tones everywhere else
+   - `ship.py ../../../figures/donda.bin`, then step 6. `size` and `marble` in `artists.py` set the figure's size, the marble label and the blacker vinyl

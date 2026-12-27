@@ -5,8 +5,8 @@ R = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')); T = dict(
 rows = []
 for id, a in LOOKS.items():
     n = [x for x in a['names'].split('|') if x]; b = open(f'{R}/figures/{id}.bin', 'rb').read(); r = dict(id=id, name=T.get(id) or n[0].title(), names=n, v=hashlib.md5(b).hexdigest()[:6], rain=a['rain'], beams=[[round(int(c[i:i + 2], 16) / 255, 2) for i in (1, 3, 5)] for c in a['beams']])
-    for k in ('moon', 'ball', 'marble'):
-        if a.get(k): r[k] = 1
+    for k in ('moon', 'ball', 'marble', 'size'):
+        if a.get(k): r[k] = a[k]
     if a.get('of'): r.update(of=a['of'], album=a['album'], songs=a['songs'].split('|'))
     rows.append(r)
 rows.sort(key=lambda r: r['name'].lower()); open(R + '/js/figures.js', 'w').write('// Made by tools/figures/index.py.\nexport const FIGURES = [\n' + ''.join('  ' + json.dumps(r, ensure_ascii=False) + ',\n' for r in rows) + '];\n'); print(len(rows))

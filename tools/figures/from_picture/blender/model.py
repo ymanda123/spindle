@@ -1,9 +1,9 @@
 """Blender: rebuilds the Kanye figure's head, vest, belt and boots by hand-placed parts, next to the picture. model.py -> $WORK/scene.blend"""
-import os; W=os.path.join(os.path.abspath(os.environ.get('WORK','work')),'')
+import os; WK=os.path.join(os.path.abspath(os.environ.get('WORK','work')),'')
 import bpy,bmesh,numpy as np,math
 from mathutils import Vector,Matrix
 from mathutils.bvhtree import BVHTree
-D=np.load(W+'base.npz'); P=D['P'].copy(); F=D['F']; UV=D['uv']
+D=np.load(WK+'base.npz'); P=D['P'].copy(); F=D['F']; UV=D['uv']
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 B=lambda p:np.stack([p[...,0],-p[...,2],p[...,1]],-1)      # figure (y up) -> Blender (z up)
 def mesh(name,v,f,mat):
@@ -54,7 +54,7 @@ flat=np.maximum(flat,(P[:,0]<-.12)*ss(.075,.060,np.hypot(P[:,1]-.118,P[:,2]+.045
 boot=np.zeros(len(P)); soles=[]
 for s in(1,-1):
     k=(P[:,0]*s>.01)&(P[:,2]<-.10)&(P[:,1]<.2); e=k&(P[:,2]<-.215); x0=(P[e,0].min()+P[e,0].max())/2; q=ss(-.125,-.20,P[:,2])*k; h=np.clip(P[:,1]/.16,0,1)
-    fx=.80-.16*ss(.35,1,h)-.05*ss(.3,0,h); P[:,0]=P[:,0]+(x0+(P[:,0]-x0)*fx-P[:,0])*q; P[:,1]=P[:,1]*(1+.17*q); boot=np.maximum(boot,ss(-.150,-.153,P[:,2])*k); soles.append((x0,P[e]))
+    fx=(.80-.16*ss(.35,1,h)-.05*ss(.3,0,h))*(s>0)+(s<0)*1.0; P[:,0]=P[:,0]+(x0+(P[:,0]-x0)*fx-P[:,0])*q; P[:,1]=P[:,1]*(1+(.17 if s>0 else 0)*q); boot=np.maximum(boot,ss(-.150,-.153,P[:,2])*k); soles.append((x0,P[e]))
 hx,hz=-.036,-.014; cut=(np.hypot((P[:,0]-hx),(P[:,2]-hz))<.13)&((P[:,1]>.655)|((P[:,1]>.628)&(np.hypot((P[:,0]-hx)/.068,(P[:,2]-hz)/.088)<1)))
 keep=~cut[F].any(1); ids=np.unique(F[keep]); re=-np.ones(len(P),int); re[ids]=np.arange(len(ids)); f=re[F[keep]]
 body=mesh('body',P[ids],f,'body'); L=body.data.uv_layers.new(name='old'); L.data.foreach_set('uv',np.c_[UV[ids][f.ravel()][:,0],1-UV[ids][f.ravel()][:,1]].ravel())
@@ -74,12 +74,12 @@ bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=1,depth=1); nk=bpy.contex
 head.name='head'; mod(head,'REMESH',mode='VOXEL',voxel_size=.0032,use_smooth_shade=True); mod(head,'SMOOTH',factor=.5,iterations=84); bpy.ops.object.modifier_apply(modifier='REMESH'); bpy.ops.object.modifier_apply(modifier='SMOOTH')
 v=np.empty(len(head.data.vertices)*3); head.data.vertices.foreach_get('co',v); v=v.reshape(-1,3); n=np.empty_like(v).ravel(); head.data.vertices.foreach_get('normal',n); n=n.reshape(-1,3); a=np.arctan2(v[:,0]+.036,-(v[:,1]-.014)); z=v[:,2]
 nw=ss(.572,.586,z)*ss(.660,.624,z-.022*(a*a>2.2)); fold=np.sin((z+.010*np.cos(a)+.006*np.sin(2*a+1)+.0025*np.sin(5*a))*2*math.pi/.0175); fold=np.sign(fold)*np.abs(fold)**.7
-v+=n*(nw*((.0021+.0010*np.sin(1.7*a+z*95+.6))*fold+.003)+ss(.640,.600,z)*(.009+.009*ss(1.6,2.4,np.abs(a))))[:,None]*(np.abs(n[:,2])<.8)[:,None]
+v+=n*(nw*((.0011+.0005*np.sin(1.7*a+z*95+.6))*np.where(np.abs(a)>1.7,1.7,1)*fold+.003)+ss(.640,.600,z)*(.009+.009*ss(1.6,2.4,np.abs(a))))[:,None]*(np.abs(n[:,2])<.8)[:,None]
 head.data.vertices.foreach_set('co',v.ravel()); head.data.update(); head.data.materials.clear(); head['mat']='mask'; bpy.data.materials.new('mask'); head.data.materials.append(bpy.data.materials['mask'])
 # ---- vest front
 T=3.2
 patch('plate',R1,-.142,.078,.428,.548,.0016,.0022,tilt=T,rad=.010); patch('name_patch',R1,-.132,.064,.492,.540,.003,.0035,'velcro',tilt=T,rad=.003)
-for i,y in enumerate((.4735,.4555,.4375)): patch(f'molle{i}',R1,-.128,.061,y-.0068,y+.0068,.003,.0012,'web',tilt=T*.7,rad=.001,bow=(.0315,.0022),n=54,bev=.0005)
+for i,y in enumerate((.4735,.4555,.4375)): patch(f'molle{i}',R1,-.128,.061,y-.0068,y+.0068,.003,.0012,'web',tilt=T*.7,rad=.001,bow=(.0315,.0009),n=54,bev=.0005)
 ring('hem',R1,.312,.330,.001,.0035,'web'); ring('cummer',R1,.329,.418,.0035,.003)
 patch('cum_front',R1,-.122,.058,.333,.415,.0062,.0022,'velcro',rad=.004,tilt=.5)
 patch('flapL',R1,ang(R1,-.112,.37,False)-.95,ang(R1,-.112,.37,False),.328,.420,.0068,.0034,byang=True,rad=.006); patch('flapR',R1,ang(R1,.046,.37,False),ang(R1,.046,.37,False)+.95,.328,.420,.0068,.0034,byang=True,rad=.012)
@@ -89,9 +89,6 @@ for i,y in enumerate((.497,.479,.461,.443)): patch(f'bmolle{i}',R1,-.128,.062,y-
 patch('back_cum',R1,-.090,.024,.333,.415,.0062,.003,back=True,rad=.006)
 for i,y in enumerate((.395,.374,.353)): patch(f'cmolle{i}',R1,-.084,.018,y-.0062,y+.0062,.009,.0012,'web',back=True,rad=.001,bow=(.034,.002),n=33,bev=.0005)
 patch('handle',R1,-.066,.000,.553,.566,.004,.002,'web',back=True,rad=.004,bow=(.066,.011),n=30)
-# letters, cut out of white cloth and laid on the patch
-c=bpy.data.curves.new('t','FONT'); c.body='DONDA'; c.font=bpy.data.fonts.load('/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf'); c.size=1; c.space_character=.98; to=bpy.data.objects.new('t',c); S.collection.objects.link(to); bpy.context.view_layer.update(); m=bpy.data.meshes.new_from_object(to.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(to)
-q=np.array([x.co[:2] for x in m.vertices]); q=(q-(q.min(0)+q.max(0))/2)/np.ptp(q,axis=0); X=-.034+q[:,0]*.134; Y=.516+q[:,1]*.034+math.tan(math.radians(T))*(X+.034); TH=np.array([ang(R1,x,y,False) for x,y in zip(X,Y)]); l=mesh('letters',surf(R1,TH,Y,.0085),[p.vertices for p in m.polygons],'white'); bm=bmesh.new(); bm.from_mesh(l.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-6); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(l.data); bm.free(); mod(l,'SOLIDIFY',thickness=.0032,offset=0); mod(l,'BEVEL',width=.0004,segments=1,limit_method='ANGLE',angle_limit=.9)
 # ---- belt with a real buckle and loops
 ring('belt',R2,.271,.299,.0015,.0035,'web'); patch('buckle',R2,-.0535,-.0105,.267,.303,.005,.0042,'metal',rad=.004,n=12); patch('buckle_in',R2,-.046,-.018,.273,.297,.0093,.0016,'web',rad=.002)
 for i,x in enumerate((-.118,.036)): patch(f'loop{i}',R2,x-.006,x+.006,.264,.307,.004,.0022,'cloth',rad=.002)
@@ -119,4 +116,4 @@ for o in list(S.objects):
     bm=bmesh.new(); bm.from_mesh(o.data)
     if o.name!='body': bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
     bmesh.ops.triangulate(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons)); tot+=len(o.data.polygons); print(o.name,len(o.data.polygons),end='  ')
-print('\ntotal',tot); bpy.ops.wm.save_as_mainfile(filepath=W+'scene.blend')
+print('\ntotal',tot); bpy.ops.wm.save_as_mainfile(filepath=WK+'scene.blend')
