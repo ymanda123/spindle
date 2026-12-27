@@ -60,6 +60,9 @@ export function createVisuals(canvas) {
   let cur, cols = [[1, .4, .3], [1, .8, .4], [.2, .1, .3]], raf = 0, t = 30, prev = 0;
   // How much a slow phone gives up, step by step. The disc scene stays sharp and gives up shadows and mirroring first.
   const STEPS = [{ dpr: 3, scale: 1 }, { dpr: 2.5, scale: .8 }, { dpr: 2, scale: .65 }, { dpr: 2, scale: .5 }];
+  // Phones draw 30 pictures a second: these scenes move slowly, and it halves the work.
+  const touch = matchMedia('(pointer: coarse)').matches, GAP = touch ? 30 : 0, SLOW = touch ? 42 : 36, FAST = touch ? 35.5 : 21;
+  let pausedAt = 0, rate = 1, frozen = false, busy = false, freeT = 0;
   let step = 0, sum = 0, count = 0, calm = 0, wait = 6000, settle = 0;
   if (!gl) return { ok: false, show() {}, tell() {}, stop() {}, frame() {} };
   let tri, world, info = {};
@@ -77,9 +80,10 @@ export function createVisuals(canvas) {
     return progs[name] = { p, u: Object.fromEntries(['R', 'T', 'A', 'B', 'C'].map(k => [k, gl.getUniformLocation(p, k)])) };
   }
   function draw() {
+    busy = false;
     const k = Math.min(devicePixelRatio || 1, PS2.includes(cur) ? STEPS[step].dpr : 1.5) * (PS2.includes(cur) ? 1 : STEPS[step].scale), w = Math.max(2, canvas.clientWidth * k | 0), hh = Math.max(2, canvas.clientHeight * k | 0);
     if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; }
-    if (PS2.includes(cur)) return (world ||= createPS2(gl)).draw(cur, t, cols, w, hh, still.matches ? { age: 9, spin: 0, step, ...info } : { step, ...info });
+    if (PS2.includes(cur)) return busy = !!(world ||= createPS2(gl)).draw(cur, t, cols, w, hh, still.matches ? { age: 9, spin: 0, step, ...info } : { step, ...info });
     const { p, u } = prog(cur);
     for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
     gl.disable(gl.DEPTH_TEST); gl.bindBuffer(gl.ARRAY_BUFFER, tri); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -93,35 +97,42 @@ export function createVisuals(canvas) {
     if (now < settle || dt > 500) { sum = count = calm = 0; return; }
     sum += dt; if (++count < 45) return;
     const mean = sum / count; sum = count = 0;
-    if (mean > 36 && step < STEPS.length - 1) { step++; calm = 0; wait = Math.min(wait * 2, 120000); settle = now + 800; }
-    else if (mean < 21 && step) { calm += mean * 45; if (calm > wait) { step--; calm = 0; settle = now + 800; } } else calm = 0;
+    if (mean > SLOW && step < STEPS.length - 1) { step++; calm = 0; wait = Math.min(wait * 2, 120000); settle = now + 800; }
+    else if (mean < FAST && step) { calm += mean * 45; if (calm > wait) { step--; calm = 0; settle = now + 800; } } else calm = 0;
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);
-    const dt = now - prev; prev = now;
-    if (dt < 500) t += dt / 1000;
+    const dt = now - prev; if (dt < GAP) return; prev = now;
+    // A few seconds after a pause the scene glides to a stop and nothing is drawn until something changes.
+    const rest = pausedAt && now - pausedAt > (busy ? 20000 : 3000); rate = Math.max(0, Math.min(1, rate + (rest ? -dt : dt) / 1500));
+    if (rest && !rate) { cancelAnimationFrame(raf); raf = 0; frozen = true; return; }
+    if (dt < 500) t += dt / 1000 * rate;
     pace(now, dt);
-    draw();
+    draw(); delete info.thaw;
   }
+  function thaw() { if (!frozen) return; frozen = false; rate = 0; prev = performance.now(); if (pausedAt) pausedAt = prev; info.thaw = true; raf = requestAnimationFrame(loop); }
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; });
   canvas.addEventListener('webglcontextrestored', () => {
     for (const k in progs) delete progs[k];
     setup();
     if (cur) api.show(cur);
   });
-  addEventListener('resize', () => { if (cur && still.matches && !canvas.hidden) draw(); });
+  addEventListener('resize', () => { if (cur && (still.matches || frozen) && !canvas.hidden) draw(); });
   const api = {
     ok: true,
     show(name, rgb) {
       cur = S[name] || PS2.includes(name) ? name : 'aurora';
       if (rgb) cols = rgb.map(c => c.map(v => v / 255));
-      cancelAnimationFrame(raf); raf = 0;
+      cancelAnimationFrame(raf); raf = 0; clearTimeout(freeT); if (frozen) info.thaw = true; frozen = false; rate = 1; if (pausedAt) pausedAt = performance.now();
       if (still.matches) draw(); else { prev = performance.now(); settle = prev + 4000; raf = requestAnimationFrame(loop); }
     },
     // What the figure on the disc needs to know: artist, medium, label, mood, playing, key.
-    tell(o) { if (o.key != null && o.key !== info.key) settle = performance.now() + 4000; info = { ...info, ...o }; },
-    stop() { cancelAnimationFrame(raf); raf = 0; },
-    frame(name, rgb, time) { this.stop(); cur = name; cols = rgb.map(c => c.map(v => v / 255)); t = time; draw(); },
+    tell(o) { if (o.key != null && o.key !== info.key) settle = performance.now() + 4000; const news = Object.keys(o).some(k => k !== 'left' && o[k] !== info[k]);
+      info = { ...info, ...o }; if ('playing' in o) { if (o.playing) pausedAt = 0; else pausedAt ||= performance.now(); } if (news) thaw(); },
+    // Out of sight: stop at once, and soon after hand the memory back to the phone.
+    stop() { cancelAnimationFrame(raf); raf = 0; frozen = false; clearTimeout(freeT); freeT = setTimeout(() => { if (raf || gl.isContextLost()) return; world?.free(); canvas.width = canvas.height = 2; }, 5000); },
+    state: () => ({ drawing: !!raf, frozen, step }),
+    frame(name, rgb, time) { this.stop(); clearTimeout(freeT); cur = name; cols = rgb.map(c => c.map(v => v / 255)); t = time; draw(); },
   };
   return api;
 }

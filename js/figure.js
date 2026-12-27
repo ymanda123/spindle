@@ -8,17 +8,29 @@ const first = s => { let best, at = 1e9; for (const [f, re] of FIND) { const m =
 export const figureFor = (artist, title) => first(artist || '') || (/ [-–—] /.test(title || '') ? first(title.split(/ [-–—] /)[0]) : undefined);
 
 const loaded = new Map();
+// The numbers are stored as steps from one to the next, one axis after the other.
+function unpack(d) {
+  const run = (a, k, out = new a.constructor(a.length)) => { const n = a.length / k; for (let j = 0, q = 0; j < k; j++) for (let i = 0, v = 0; i < n; i++) out[i * k + j] = v = v + a[q++] | 0; return out; };
+  d.p = run(d.p, 3); d.nor = run(d.nor, 4); d.uv = run(d.uv, 2); d.ao = run(d.ao, 1); d.idx = run(d.idx, 1);
+}
+// The picture is unpacked only until the graphics chip has it; only the small file is kept.
+async function openSheet(d) {
+  if (d.sheet || d.opening) return; d.opening = true;
+  const im = new Image(); im.src = URL.createObjectURL(d.pic);
+  try {
+    await new Promise((ok, no) => { im.onload = ok; im.onerror = no; });
+    const c = document.createElement('canvas'); c.width = c.height = im.width > 1024 ? 2048 : 1024; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); d.sheet = c;
+  } finally { URL.revokeObjectURL(im.src); d.opening = false; }
+}
 export function loadFigure(f) {
   if (!loaded.has(f.id)) {
     const e = { id: f.id, data: null, failed: false };
     e.wait = fetch(`figures/${f.id}.bin?v=${f.v}`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(async buf => {
-      const [, n, m, big] = new Uint32Array(buf, 0, 4); let at = 16; const take = (T, k) => { const a = new T(buf, at, k); at += (a.byteLength + 3) & ~3; return a; };
+      const [tag, n, m, big] = new Uint32Array(buf, 0, 4); let at = 16; const take = (T, k) => { const a = new T(buf, at, k); at += (a.byteLength + 3) & ~3; return a; };
       const d = { n, m, big, p: take(Int16Array, n * 3), nor: take(Int8Array, n * 4), uv: take(Uint16Array, n * 2), ao: take(Uint8Array, n), idx: take(big ? Uint32Array : Uint16Array, m) };
+      if (tag === 0x32474946) unpack(d); // 'FIG2', made by tools/figures/slim.py
       let top = 0; for (let i = 1; i < d.p.length; i += 3) top = Math.max(top, d.p[i]); d.tall = top * 1.04e-4;
-      const im = new Image(); im.src = URL.createObjectURL(new Blob([new Uint8Array(buf, at)], { type: 'image/webp' }));
-      await new Promise((ok, no) => { im.onload = ok; im.onerror = no; });
-      const c = document.createElement('canvas'); c.width = c.height = im.width > 2048 && typeof WebGL2RenderingContext !== 'undefined' ? im.width : im.width > 1024 ? 2048 : 1024; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src);
-      d.sheet = c; e.data = d; return e;
+      d.pic = new Blob([new Uint8Array(buf, at)], { type: 'image/webp' }); await openSheet(d); e.data = d; return e;
     }).catch(() => { e.failed = true; setTimeout(() => loaded.delete(f.id), 20000); return e; });
     loaded.set(f.id, e);
     if (loaded.size > 4) loaded.delete(loaded.keys().next().value);
@@ -101,16 +113,18 @@ export function figureRenderer(gl, scene) {
   };
   const upload = d => {
     const b = [d.p, d.nor, d.uv, d.ao].map(a => { const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); return q; }), i = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, d.idx, gl.STATIC_DRAW);
-    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, d.sheet); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, d.sheet); gl.generateMipmap(gl.TEXTURE_2D); d.sheet.width = d.sheet.height = 0; d.sheet = null; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const x = gl.getExtension('EXT_texture_filter_anisotropic'); if (x) gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, 4); return { b, i, t };
   };
   const mapTarget = () => { const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SZ, SZ); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); return { t, f }; };
   // The key light's own view of the disc and whoever sits on it.
   const lightView = (L, y) => { const n = v => { const l = Math.hypot(...v); return v.map(a => a / l); }, x = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], f = n(L), r = n(x([0, 1, 0], f)), u = x(f, r), c = [0, y + .9, 0], k = 1 / 2.35, d = v => -(v[0] * c[0] + v[1] * c[1] + v[2] * c[2]) * k; return new Float32Array([r[0] * k, u[0] * k, -f[0] * k, 0, r[1] * k, u[1] * k, -f[1] * k, 0, r[2] * k, u[2] * k, -f[2] * k, 0, d(r), d(u), -d(f), 1]); };
   /** o: eye, light, a, b, floor (colours), y (height of the disc), holo (colour), tall (height), solid 0..1, fade 0..1, t, step 0..3 (how much a slow phone leaves out), under() redraws the disc for depth only */
-  return function (d, M, V, o) {
+  const drop = () => { kept.forEach(o => { o.b.forEach(q => gl.deleteBuffer(q)); gl.deleteBuffer(o.i); gl.deleteTexture(o.t); }); kept.clear(); };
+  const free = () => { drop(); if (map) { gl.deleteTexture(map.t); gl.deleteFramebuffer(map.f); map = null; } };
+  return Object.assign(function (d, M, V, o) {
     pr ||= build(VS, FS); let g = kept.get(d);
-    if (!g) { kept.forEach(o => { o.b.forEach(q => gl.deleteBuffer(q)); gl.deleteBuffer(o.i); gl.deleteTexture(o.t); }); kept.clear(); kept.set(d, g = upload(d)); }
+    if (!g) { if (!d.sheet) { openSheet(d).catch(() => {}); return; } drop(); kept.set(d, g = upload(d)); }
     const taps = [16, 9, 6, 4][o.step || 0], u = pr.u, SV = lightView(o.light, o.y), mesh = () => { [[3, gl.SHORT, false], [4, gl.BYTE, true], [2, gl.UNSIGNED_SHORT, true], [1, gl.UNSIGNED_BYTE, true]].forEach(([n, t, z], i) => { gl.enableVertexAttribArray(i); gl.bindBuffer(gl.ARRAY_BUFFER, g.b[i]); gl.vertexAttribPointer(i, n, t, z, 0, 0); }); gl.disableVertexAttribArray(4); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); };
     const go = () => gl.drawElements(gl.TRIANGLES, d.m, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0), hide = f => { gl.colorMask(false, false, false, false); f(); gl.colorMask(true, true, true, true); };
     const set = (M, V, R) => { gl.useProgram(pr.p); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R < 0 ? null : map?.t || null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.t); gl.uniform1i(u.X, 0); gl.uniform1i(u.Z, 1); gl.uniformMatrix4fv(u.M, false, M); gl.uniformMatrix4fv(u.V, false, V); gl.uniformMatrix4fv(u.S, false, SV); gl.uniform3f(u.E, ...o.eye); gl.uniform3f(u.L, ...o.light); gl.uniform3f(u.CA, ...o.a); gl.uniform3f(u.CB, ...o.b); gl.uniform3f(u.G, ...o.floor); gl.uniform3f(u.HC, ...o.holo); gl.uniform4f(u.B, o.y, o.tall, 0, 0); gl.uniform1f(u.H, o.solid); gl.uniform1f(u.F, o.fade); gl.uniform1f(u.T, o.t); gl.uniform1f(u.R, R > 0 ? R : 0); gl.uniform1f(u.Q, taps); mesh(); };
@@ -121,5 +135,5 @@ export function figureRenderer(gl, scene) {
     const I = new Float32Array(M); for (const i of [1, 5, 9]) I[i] *= -1; I[13] = 2 * o.y - M[13]; if (!(o.step > 1)) { set(I, V, 1 + o.y); hide(go); blend(); go(); } blend();
     if (two && o.solid > 0) { gr ||= build(...GROUND); quad ||= (() => { const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), gl.STATIC_DRAW); return q; })(); gl.disable(gl.DEPTH_TEST); gl.useProgram(gr.p); for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i); gl.enableVertexAttribArray(0); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(gr.u.V, false, V); gl.uniformMatrix4fv(gr.u.S, false, SV); gl.uniform1i(gr.u.Z, 1); gl.uniform1f(gr.u.Y, o.y + .012); gl.uniform1f(gr.u.H, o.solid); gl.uniform1f(gr.u.Q, taps); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST); }
     gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); hide(o.under); set(M, V, 0); if (o.solid < 1) { hide(go); blend(); } else if (two) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); go(); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
-  };
+  }, { free });
 }

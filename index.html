@@ -1432,69 +1432,69 @@ function createAudioEngine({ onState, onProblem: onProblem2, onEnded: onEnded2, 
 
 // js/figures.js
 var FIGURES = [
-  { "id": "savage", "name": "21 Savage", "names": ["21 savage"], "v": "29f445", "rain": ["bill", "ember"], "beams": [[1, 0.13, 0.19], [0.94, 0.94, 0.94], [0.44, 0.06, 0.09]] },
-  { "id": "rocky", "name": "A$AP Rocky", "names": ["a$ap rocky", "asap rocky"], "v": "e891d4", "rain": ["petal", "gem"], "beams": [[1, 0.69, 0.23], [0.82, 0.2, 0.16], [0.35, 0.54, 0.35]] },
-  { "id": "addison", "name": "Addison Rae", "names": ["addison rae"], "v": "26dce4", "rain": ["bubble", "star"], "beams": [[0.35, 0.85, 1], [1, 0.54, 0.82], [1, 0.91, 0.63]] },
-  { "id": "ariana", "name": "Ariana Grande", "names": ["ariana grande"], "v": "20b1ff", "rain": ["star", "bubble"], "beams": [[1, 0.69, 0.85], [0.75, 0.63, 1], [1, 0.89, 0.94]], "moon": 1 },
-  { "id": "badbunny", "name": "Bad Bunny", "names": ["bad bunny"], "v": "5d5323", "rain": ["petal", "confetti"], "beams": [[1, 0.6, 0.23], [0.23, 0.82, 0.63], [1, 0.29, 0.42]] },
-  { "id": "beyonce", "name": "Beyoncé", "names": ["beyonce", "beyoncé"], "v": "70fc9b", "rain": ["gem", "confetti"], "beams": [[0.88, 0.89, 0.96], [1, 0.82, 0.44], [0.42, 0.54, 1]], "ball": 1 },
-  { "id": "billie", "name": "Billie Eilish", "names": ["billie eilish"], "v": "e174cb", "rain": ["flake", "bubble"], "beams": [[0.23, 0.42, 1], [0.48, 0.82, 1], [0.1, 0.16, 0.42]] },
-  { "id": "bruno", "name": "Bruno Mars", "names": ["bruno mars"], "v": "6b7a61", "rain": ["confetti", "star"], "beams": [[1, 0.69, 0.23], [1, 0.29, 0.23], [1, 0.88, 0.54]], "ball": 1 },
-  { "id": "cardi", "name": "Cardi B", "names": ["cardi b"], "v": "a25519", "rain": ["bill", "gem"], "beams": [[1, 0.69, 0.16], [1, 0.23, 0.29], [1, 0.89, 0.54]] },
-  { "id": "cench", "name": "Central Cee", "names": ["central cee"], "v": "d16cd7", "rain": ["gem", "flake"], "beams": [[0.54, 0.75, 1], [0.88, 0.91, 0.94], [0.23, 0.35, 0.54]] },
-  { "id": "chappell", "name": "Chappell Roan", "names": ["chappell roan"], "v": "b53832", "rain": ["star", "confetti"], "beams": [[1, 0.29, 0.69], [0.29, 0.82, 0.88], [1, 0.88, 0.29]] },
-  { "id": "charli", "name": "Charli xcx", "names": ["charli xcx"], "v": "7f612d", "rain": ["confetti", "star"], "beams": [[0.62, 1, 0.12], [0.75, 0.68, 1], [1, 1, 1]] },
-  { "id": "lonely", "name": "Destroy Lonely", "names": ["destroy lonely"], "v": "7117ee", "rain": ["star", "gem"], "beams": [[0.88, 0.88, 0.96], [0.42, 0.35, 1], [0.63, 0.16, 0.29]] },
-  { "id": "djo", "name": "Djo", "names": ["djo"], "v": "cc1e58", "rain": ["star", "bubble"], "beams": [[1, 0.6, 0.35], [0.54, 0.42, 1], [0.94, 0.88, 0.69]] },
-  { "id": "doechii", "name": "Doechii", "names": ["doechii"], "v": "93f2e0", "rain": ["petal", "star"], "beams": [[0.42, 0.69, 0.29], [0.96, 0.82, 0.29], [0.94, 0.94, 0.88]] },
-  { "id": "doja", "name": "Doja Cat", "names": ["doja cat"], "v": "18c433", "rain": ["ember", "petal"], "beams": [[1, 0.16, 0.29], [1, 0.54, 0.82], [0.63, 0.06, 0.19]] },
-  { "id": "drake", "name": "Drake", "names": ["drake"], "v": "ab8d83", "rain": ["gem", "star"], "beams": [[0.95, 0.69, 0.29], [0.54, 0.36, 1], [0.91, 0.88, 0.82]] },
-  { "id": "dua", "name": "Dua Lipa", "names": ["dua lipa"], "v": "dfff43", "rain": ["star", "confetti"], "beams": [[1, 0.4, 0.75], [0.45, 0.5, 1], [1, 0.75, 0.4]], "moon": 1, "ball": 1 },
-  { "id": "sheeran", "name": "Ed Sheeran", "names": ["ed sheeran"], "v": "538ecd", "rain": ["petal", "flake"], "beams": [[1, 0.63, 0.29], [0.29, 0.6, 1], [0.96, 0.88, 0.63]] },
-  { "id": "langley", "name": "Ella Langley", "names": ["ella langley"], "v": "6955a9", "rain": ["petal", "ember"], "beams": [[1, 0.69, 0.35], [0.91, 0.48, 0.35], [0.54, 0.75, 0.88]] },
-  { "id": "eminem", "name": "Eminem", "names": ["eminem"], "v": "67e61b", "rain": ["ember", "star"], "beams": [[0.88, 0.89, 0.94], [0.35, 0.42, 0.63], [0.82, 0.19, 0.19]] },
-  { "id": "frank", "name": "Frank Ocean", "names": ["frank ocean"], "v": "7c43ee", "rain": ["petal", "bubble"], "beams": [[1, 0.54, 0.23], [0.42, 0.88, 0.69], [0.96, 0.94, 0.82]] },
-  { "id": "future", "name": "Future", "names": ["future"], "v": "673b60", "rain": ["bill", "bill", "gem"], "beams": [[0.62, 0.3, 1], [0.2, 0.9, 0.55], [1, 0.3, 0.6]] },
-  { "id": "gunna", "name": "Gunna", "names": ["gunna"], "v": "34fd5c", "rain": ["gem", "petal"], "beams": [[0.48, 0.88, 0.63], [0.23, 0.48, 1], [0.94, 0.94, 0.88]] },
-  { "id": "harry", "name": "Harry Styles", "names": ["harry styles"], "v": "9eb549", "rain": ["petal", "bubble"], "beams": [[1, 0.54, 0.6], [1, 0.88, 0.42], [0.42, 0.75, 1]] },
-  { "id": "cole", "name": "J. Cole", "names": ["j. cole", "j cole"], "v": "c581d6", "rain": ["petal", "flake"], "beams": [[0.54, 0.82, 1], [0.96, 0.85, 0.54], [0.42, 0.63, 0.42]] },
-  { "id": "harlow", "name": "Jack Harlow", "names": ["jack harlow"], "v": "b809d6", "rain": ["petal", "star"], "beams": [[0.96, 0.63, 0.29], [0.82, 0.32, 0.23], [0.96, 0.89, 0.75]] },
-  { "id": "juice", "name": "Juice WRLD", "names": ["juice wrld"], "v": "25ee8b", "rain": ["star", "gem"], "beams": [[0.54, 0.29, 1], [1, 0.29, 0.35], [0.29, 0.75, 1]] },
-  { "id": "bieber", "name": "Justin Bieber", "names": ["justin bieber"], "v": "eaa891", "rain": ["petal", "star"], "beams": [[1, 0.63, 0.75], [0.63, 0.82, 1], [0.96, 0.91, 0.82]] },
-  { "id": "ye", "name": "Kanye West", "names": ["kanye west", "ye"], "v": "e270ae", "rain": ["star", "petal"], "beams": [[1, 0.54, 0.42], [0.54, 0.42, 1], [0.96, 0.88, 0.78]] },
-  { "id": "karol", "name": "Karol G", "names": ["karol g"], "v": "b15c99", "rain": ["petal", "confetti"], "beams": [[1, 0.42, 0.69], [0.29, 0.78, 1], [1, 0.82, 0.29]] },
-  { "id": "ken", "name": "Ken Carson", "names": ["ken carson"], "v": "13acff", "rain": ["ember", "gem"], "beams": [[1, 0.16, 0.23], [0.48, 0.23, 1], [0.82, 0.82, 0.88]] },
-  { "id": "kendrick", "name": "Kendrick Lamar", "names": ["kendrick lamar"], "v": "204070", "rain": ["star", "confetti"], "beams": [[0.23, 0.42, 1], [0.94, 0.94, 0.94], [0.82, 0.16, 0.16]] },
-  { "id": "gaga", "name": "Lady Gaga", "names": ["lady gaga"], "v": "99c9e7", "rain": ["petal", "ember"], "beams": [[0.82, 0.06, 0.16], [0.88, 0.88, 0.94], [0.35, 0.1, 0.54]] },
-  { "id": "lana", "name": "Lana Del Rey", "names": ["lana del rey"], "v": "e0e90b", "rain": ["petal", "star"], "beams": [[0.54, 0.69, 1], [1, 0.54, 0.54], [0.96, 0.89, 0.82]] },
-  { "id": "laufey", "name": "Laufey", "names": ["laufey"], "v": "7f4a0e", "rain": ["petal", "flake"], "beams": [[0.63, 0.75, 1], [1, 0.85, 0.88], [0.94, 0.91, 0.82]], "moon": 1 },
-  { "id": "lilbaby", "name": "Lil Baby", "names": ["lil baby"], "v": "746851", "rain": ["bill", "gem"], "beams": [[0.23, 0.63, 1], [0.23, 0.88, 0.54], [0.94, 0.94, 0.94]] },
-  { "id": "durk", "name": "Lil Durk", "names": ["lil durk"], "v": "3646ad", "rain": ["gem", "star"], "beams": [[0.23, 0.48, 1], [0.54, 0.82, 1], [0.94, 0.94, 0.94]] },
-  { "id": "uzi", "name": "Lil Uzi Vert", "names": ["lil uzi vert"], "v": "7a82d3", "rain": ["gem", "star"], "beams": [[1, 0.29, 0.82], [0.42, 0.24, 1], [0.29, 0.85, 1]] },
-  { "id": "wayne", "name": "Lil Wayne", "names": ["lil wayne"], "v": "add8d2", "rain": ["bill", "star"], "beams": [[1, 0.23, 0.23], [1, 0.88, 0.29], [0.54, 0.23, 1]] },
-  { "id": "megan", "name": "Megan Thee Stallion", "names": ["megan thee stallion"], "v": "2dbc5b", "rain": ["bill", "ember"], "beams": [[1, 0.54, 0.16], [1, 0.23, 0.42], [1, 0.82, 0.29]] },
-  { "id": "metro", "name": "Metro Boomin", "names": ["metro boomin"], "v": "0d7e9b", "rain": ["ember", "star"], "beams": [[1, 0.19, 0.13], [1, 0.69, 0.25], [0.54, 0.06, 0.06]] },
-  { "id": "mj", "name": "Michael Jackson", "names": ["michael jackson"], "v": "f67a61", "rain": ["star", "gem"], "beams": [[1, 0.82, 0.29], [0.75, 0.16, 0.23], [0.91, 0.93, 1]] },
-  { "id": "wallen", "name": "Morgan Wallen", "names": ["morgan wallen"], "v": "c06128", "rain": ["ember", "petal"], "beams": [[1, 0.63, 0.29], [0.85, 0.38, 0.23], [0.94, 0.85, 0.63]] },
-  { "id": "nicki", "name": "Nicki Minaj", "names": ["nicki minaj"], "v": "00530e", "rain": ["gem", "star"], "beams": [[1, 0.29, 0.66], [1, 0.69, 0.86], [0.54, 0.29, 1]] },
-  { "id": "dean", "name": "Olivia Dean", "names": ["olivia dean"], "v": "0c7890", "rain": ["petal", "bubble"], "beams": [[1, 0.54, 0.29], [1, 0.82, 0.54], [0.82, 0.29, 0.35]] },
-  { "id": "rodrigo", "name": "Olivia Rodrigo", "names": ["olivia rodrigo"], "v": "187816", "rain": ["star", "petal"], "beams": [[0.54, 0.23, 1], [1, 0.29, 0.54], [0.75, 0.63, 1]] },
-  { "id": "peso", "name": "Peso Pluma", "names": ["peso pluma"], "v": "803f57", "rain": ["gem", "bill"], "beams": [[1, 0.82, 0.29], [0.23, 0.88, 0.54], [0.94, 0.94, 0.94]] },
-  { "id": "pink", "name": "PinkPantheress", "names": ["pinkpantheress"], "v": "a8619b", "rain": ["star", "bubble"], "beams": [[1, 0.54, 0.72], [0.54, 0.75, 1], [0.82, 0.29, 0.35]] },
-  { "id": "carti", "name": "Playboi Carti", "names": ["playboi carti"], "v": "3e762b", "rain": ["ember", "petal"], "beams": [[1, 0.1, 0.18], [0.54, 0, 0.06], [0.96, 0.94, 0.94]] },
-  { "id": "post", "name": "Post Malone", "names": ["post malone"], "v": "1c3d44", "rain": ["star", "ember"], "beams": [[0.54, 0.75, 1], [1, 0.54, 0.54], [0.96, 0.85, 0.54]] },
-  { "id": "rihanna", "name": "Rihanna", "names": ["rihanna"], "v": "ac914d", "rain": ["gem", "petal"], "beams": [[1, 0.23, 0.23], [1, 0.69, 0.29], [0.88, 0.25, 0.42]] },
-  { "id": "sabrina", "name": "Sabrina Carpenter", "names": ["sabrina carpenter"], "v": "4791cb", "rain": ["petal", "star"], "beams": [[1, 0.6, 0.75], [1, 0.88, 0.69], [0.66, 0.78, 1]] },
-  { "id": "snoop", "name": "Snoop Dogg", "names": ["snoop dogg"], "v": "77659b", "rain": ["star", "bill"], "beams": [[0.23, 0.42, 1], [0.42, 0.88, 0.54], [0.96, 0.78, 0.29]] },
-  { "id": "sza", "name": "SZA", "names": ["sza"], "v": "2bdcbd", "rain": ["drop", "bubble"], "beams": [[0.29, 0.6, 1], [0.54, 0.94, 0.88], [0.94, 0.96, 1]] },
-  { "id": "tate", "name": "Tate McRae", "names": ["tate mcrae"], "v": "cf905e", "rain": ["ember", "star"], "beams": [[1, 0.29, 0.29], [1, 0.69, 0.63], [0.35, 0.42, 1]] },
-  { "id": "taylor", "name": "Taylor Swift", "names": ["taylor swift"], "v": "98c777", "rain": ["star", "confetti"], "beams": [[0.75, 0.54, 1], [1, 0.6, 0.78], [0.54, 0.78, 1]], "ball": 1 },
-  { "id": "weeknd", "name": "The Weeknd", "names": ["the weeknd"], "v": "689395", "rain": ["ember", "star"], "beams": [[1, 0.1, 0.16], [1, 0.48, 0.1], [0.29, 0.1, 1]] },
-  { "id": "travis", "name": "Travis Scott", "names": ["travis scott"], "v": "5452db", "rain": ["ember", "bill"], "beams": [[1, 0.48, 0.16], [0.54, 0.24, 1], [1, 0.82, 0.54]] },
-  { "id": "tyler", "name": "Tyler, The Creator", "names": ["tyler, the creator", "tyler the creator"], "v": "b5f0af", "rain": ["petal", "star"], "beams": [[0.48, 0.82, 0.54], [0.96, 0.69, 0.78], [0.96, 0.85, 0.42]] },
-  { "id": "yeat", "name": "Yeat", "names": ["yeat"], "v": "dcd03d", "rain": ["gem", "ember"], "beams": [[0.69, 1, 0.23], [0.42, 0.23, 1], [0.94, 0.94, 0.94]] },
-  { "id": "thug", "name": "Young Thug", "names": ["young thug"], "v": "1af499", "rain": ["gem", "star"], "beams": [[0.29, 1, 0.54], [1, 0.29, 0.6], [1, 0.88, 0.29]] },
-  { "id": "youngboy", "name": "YoungBoy Never Broke Again", "names": ["youngboy never broke again", "nba youngboy"], "v": "469107", "rain": ["bill", "star"], "beams": [[0.23, 0.88, 0.42], [0.94, 0.94, 0.94], [0.1, 0.42, 0.23]] }
+  { "id": "savage", "name": "21 Savage", "names": ["21 savage"], "v": "0cf814", "rain": ["bill", "ember"], "beams": [[1, 0.13, 0.19], [0.94, 0.94, 0.94], [0.44, 0.06, 0.09]] },
+  { "id": "rocky", "name": "A$AP Rocky", "names": ["a$ap rocky", "asap rocky"], "v": "e46b0d", "rain": ["petal", "gem"], "beams": [[1, 0.69, 0.23], [0.82, 0.2, 0.16], [0.35, 0.54, 0.35]] },
+  { "id": "addison", "name": "Addison Rae", "names": ["addison rae"], "v": "e6e177", "rain": ["bubble", "star"], "beams": [[0.35, 0.85, 1], [1, 0.54, 0.82], [1, 0.91, 0.63]] },
+  { "id": "ariana", "name": "Ariana Grande", "names": ["ariana grande"], "v": "e7c102", "rain": ["star", "bubble"], "beams": [[1, 0.69, 0.85], [0.75, 0.63, 1], [1, 0.89, 0.94]], "moon": 1 },
+  { "id": "badbunny", "name": "Bad Bunny", "names": ["bad bunny"], "v": "2ead5b", "rain": ["petal", "confetti"], "beams": [[1, 0.6, 0.23], [0.23, 0.82, 0.63], [1, 0.29, 0.42]] },
+  { "id": "beyonce", "name": "Beyoncé", "names": ["beyonce", "beyoncé"], "v": "e27907", "rain": ["gem", "confetti"], "beams": [[0.88, 0.89, 0.96], [1, 0.82, 0.44], [0.42, 0.54, 1]], "ball": 1 },
+  { "id": "billie", "name": "Billie Eilish", "names": ["billie eilish"], "v": "1402df", "rain": ["flake", "bubble"], "beams": [[0.23, 0.42, 1], [0.48, 0.82, 1], [0.1, 0.16, 0.42]] },
+  { "id": "bruno", "name": "Bruno Mars", "names": ["bruno mars"], "v": "7a7beb", "rain": ["confetti", "star"], "beams": [[1, 0.69, 0.23], [1, 0.29, 0.23], [1, 0.88, 0.54]], "ball": 1 },
+  { "id": "cardi", "name": "Cardi B", "names": ["cardi b"], "v": "a0b570", "rain": ["bill", "gem"], "beams": [[1, 0.69, 0.16], [1, 0.23, 0.29], [1, 0.89, 0.54]] },
+  { "id": "cench", "name": "Central Cee", "names": ["central cee"], "v": "1bcd81", "rain": ["gem", "flake"], "beams": [[0.54, 0.75, 1], [0.88, 0.91, 0.94], [0.23, 0.35, 0.54]] },
+  { "id": "chappell", "name": "Chappell Roan", "names": ["chappell roan"], "v": "2911a5", "rain": ["star", "confetti"], "beams": [[1, 0.29, 0.69], [0.29, 0.82, 0.88], [1, 0.88, 0.29]] },
+  { "id": "charli", "name": "Charli xcx", "names": ["charli xcx"], "v": "f0e491", "rain": ["confetti", "star"], "beams": [[0.62, 1, 0.12], [0.75, 0.68, 1], [1, 1, 1]] },
+  { "id": "lonely", "name": "Destroy Lonely", "names": ["destroy lonely"], "v": "0f1981", "rain": ["star", "gem"], "beams": [[0.88, 0.88, 0.96], [0.42, 0.35, 1], [0.63, 0.16, 0.29]] },
+  { "id": "djo", "name": "Djo", "names": ["djo"], "v": "ca708b", "rain": ["star", "bubble"], "beams": [[1, 0.6, 0.35], [0.54, 0.42, 1], [0.94, 0.88, 0.69]] },
+  { "id": "doechii", "name": "Doechii", "names": ["doechii"], "v": "df776e", "rain": ["petal", "star"], "beams": [[0.42, 0.69, 0.29], [0.96, 0.82, 0.29], [0.94, 0.94, 0.88]] },
+  { "id": "doja", "name": "Doja Cat", "names": ["doja cat"], "v": "91f074", "rain": ["ember", "petal"], "beams": [[1, 0.16, 0.29], [1, 0.54, 0.82], [0.63, 0.06, 0.19]] },
+  { "id": "drake", "name": "Drake", "names": ["drake"], "v": "2601e9", "rain": ["gem", "star"], "beams": [[0.95, 0.69, 0.29], [0.54, 0.36, 1], [0.91, 0.88, 0.82]] },
+  { "id": "dua", "name": "Dua Lipa", "names": ["dua lipa"], "v": "d760a5", "rain": ["star", "confetti"], "beams": [[1, 0.4, 0.75], [0.45, 0.5, 1], [1, 0.75, 0.4]], "moon": 1, "ball": 1 },
+  { "id": "sheeran", "name": "Ed Sheeran", "names": ["ed sheeran"], "v": "6d58e6", "rain": ["petal", "flake"], "beams": [[1, 0.63, 0.29], [0.29, 0.6, 1], [0.96, 0.88, 0.63]] },
+  { "id": "langley", "name": "Ella Langley", "names": ["ella langley"], "v": "a7936b", "rain": ["petal", "ember"], "beams": [[1, 0.69, 0.35], [0.91, 0.48, 0.35], [0.54, 0.75, 0.88]] },
+  { "id": "eminem", "name": "Eminem", "names": ["eminem"], "v": "5addb5", "rain": ["ember", "star"], "beams": [[0.88, 0.89, 0.94], [0.35, 0.42, 0.63], [0.82, 0.19, 0.19]] },
+  { "id": "frank", "name": "Frank Ocean", "names": ["frank ocean"], "v": "327ea6", "rain": ["petal", "bubble"], "beams": [[1, 0.54, 0.23], [0.42, 0.88, 0.69], [0.96, 0.94, 0.82]] },
+  { "id": "future", "name": "Future", "names": ["future"], "v": "b809d3", "rain": ["bill", "bill", "gem"], "beams": [[0.62, 0.3, 1], [0.2, 0.9, 0.55], [1, 0.3, 0.6]] },
+  { "id": "gunna", "name": "Gunna", "names": ["gunna"], "v": "2f74d2", "rain": ["gem", "petal"], "beams": [[0.48, 0.88, 0.63], [0.23, 0.48, 1], [0.94, 0.94, 0.88]] },
+  { "id": "harry", "name": "Harry Styles", "names": ["harry styles"], "v": "06b1d8", "rain": ["petal", "bubble"], "beams": [[1, 0.54, 0.6], [1, 0.88, 0.42], [0.42, 0.75, 1]] },
+  { "id": "cole", "name": "J. Cole", "names": ["j. cole", "j cole"], "v": "b91cfa", "rain": ["petal", "flake"], "beams": [[0.54, 0.82, 1], [0.96, 0.85, 0.54], [0.42, 0.63, 0.42]] },
+  { "id": "harlow", "name": "Jack Harlow", "names": ["jack harlow"], "v": "56d004", "rain": ["petal", "star"], "beams": [[0.96, 0.63, 0.29], [0.82, 0.32, 0.23], [0.96, 0.89, 0.75]] },
+  { "id": "juice", "name": "Juice WRLD", "names": ["juice wrld"], "v": "f4fd0e", "rain": ["star", "gem"], "beams": [[0.54, 0.29, 1], [1, 0.29, 0.35], [0.29, 0.75, 1]] },
+  { "id": "bieber", "name": "Justin Bieber", "names": ["justin bieber"], "v": "e18bf7", "rain": ["petal", "star"], "beams": [[1, 0.63, 0.75], [0.63, 0.82, 1], [0.96, 0.91, 0.82]] },
+  { "id": "ye", "name": "Kanye West", "names": ["kanye west", "ye"], "v": "5457b7", "rain": ["star", "petal"], "beams": [[1, 0.54, 0.42], [0.54, 0.42, 1], [0.96, 0.88, 0.78]] },
+  { "id": "karol", "name": "Karol G", "names": ["karol g"], "v": "307e6a", "rain": ["petal", "confetti"], "beams": [[1, 0.42, 0.69], [0.29, 0.78, 1], [1, 0.82, 0.29]] },
+  { "id": "ken", "name": "Ken Carson", "names": ["ken carson"], "v": "ea3e51", "rain": ["ember", "gem"], "beams": [[1, 0.16, 0.23], [0.48, 0.23, 1], [0.82, 0.82, 0.88]] },
+  { "id": "kendrick", "name": "Kendrick Lamar", "names": ["kendrick lamar"], "v": "b54dd5", "rain": ["star", "confetti"], "beams": [[0.23, 0.42, 1], [0.94, 0.94, 0.94], [0.82, 0.16, 0.16]] },
+  { "id": "gaga", "name": "Lady Gaga", "names": ["lady gaga"], "v": "548222", "rain": ["petal", "ember"], "beams": [[0.82, 0.06, 0.16], [0.88, 0.88, 0.94], [0.35, 0.1, 0.54]] },
+  { "id": "lana", "name": "Lana Del Rey", "names": ["lana del rey"], "v": "082060", "rain": ["petal", "star"], "beams": [[0.54, 0.69, 1], [1, 0.54, 0.54], [0.96, 0.89, 0.82]] },
+  { "id": "laufey", "name": "Laufey", "names": ["laufey"], "v": "354f42", "rain": ["petal", "flake"], "beams": [[0.63, 0.75, 1], [1, 0.85, 0.88], [0.94, 0.91, 0.82]], "moon": 1 },
+  { "id": "lilbaby", "name": "Lil Baby", "names": ["lil baby"], "v": "fa801e", "rain": ["bill", "gem"], "beams": [[0.23, 0.63, 1], [0.23, 0.88, 0.54], [0.94, 0.94, 0.94]] },
+  { "id": "durk", "name": "Lil Durk", "names": ["lil durk"], "v": "fd62fd", "rain": ["gem", "star"], "beams": [[0.23, 0.48, 1], [0.54, 0.82, 1], [0.94, 0.94, 0.94]] },
+  { "id": "uzi", "name": "Lil Uzi Vert", "names": ["lil uzi vert"], "v": "ef3546", "rain": ["gem", "star"], "beams": [[1, 0.29, 0.82], [0.42, 0.24, 1], [0.29, 0.85, 1]] },
+  { "id": "wayne", "name": "Lil Wayne", "names": ["lil wayne"], "v": "b50791", "rain": ["bill", "star"], "beams": [[1, 0.23, 0.23], [1, 0.88, 0.29], [0.54, 0.23, 1]] },
+  { "id": "megan", "name": "Megan Thee Stallion", "names": ["megan thee stallion"], "v": "ab123d", "rain": ["bill", "ember"], "beams": [[1, 0.54, 0.16], [1, 0.23, 0.42], [1, 0.82, 0.29]] },
+  { "id": "metro", "name": "Metro Boomin", "names": ["metro boomin"], "v": "99a4e1", "rain": ["ember", "star"], "beams": [[1, 0.19, 0.13], [1, 0.69, 0.25], [0.54, 0.06, 0.06]] },
+  { "id": "mj", "name": "Michael Jackson", "names": ["michael jackson"], "v": "8a0d91", "rain": ["star", "gem"], "beams": [[1, 0.82, 0.29], [0.75, 0.16, 0.23], [0.91, 0.93, 1]] },
+  { "id": "wallen", "name": "Morgan Wallen", "names": ["morgan wallen"], "v": "d72361", "rain": ["ember", "petal"], "beams": [[1, 0.63, 0.29], [0.85, 0.38, 0.23], [0.94, 0.85, 0.63]] },
+  { "id": "nicki", "name": "Nicki Minaj", "names": ["nicki minaj"], "v": "95d979", "rain": ["gem", "star"], "beams": [[1, 0.29, 0.66], [1, 0.69, 0.86], [0.54, 0.29, 1]] },
+  { "id": "dean", "name": "Olivia Dean", "names": ["olivia dean"], "v": "289ccc", "rain": ["petal", "bubble"], "beams": [[1, 0.54, 0.29], [1, 0.82, 0.54], [0.82, 0.29, 0.35]] },
+  { "id": "rodrigo", "name": "Olivia Rodrigo", "names": ["olivia rodrigo"], "v": "149aa7", "rain": ["star", "petal"], "beams": [[0.54, 0.23, 1], [1, 0.29, 0.54], [0.75, 0.63, 1]] },
+  { "id": "peso", "name": "Peso Pluma", "names": ["peso pluma"], "v": "0ee79a", "rain": ["gem", "bill"], "beams": [[1, 0.82, 0.29], [0.23, 0.88, 0.54], [0.94, 0.94, 0.94]] },
+  { "id": "pink", "name": "PinkPantheress", "names": ["pinkpantheress"], "v": "f3e8ae", "rain": ["star", "bubble"], "beams": [[1, 0.54, 0.72], [0.54, 0.75, 1], [0.82, 0.29, 0.35]] },
+  { "id": "carti", "name": "Playboi Carti", "names": ["playboi carti"], "v": "7e4703", "rain": ["ember", "petal"], "beams": [[1, 0.1, 0.18], [0.54, 0, 0.06], [0.96, 0.94, 0.94]] },
+  { "id": "post", "name": "Post Malone", "names": ["post malone"], "v": "9bba5a", "rain": ["star", "ember"], "beams": [[0.54, 0.75, 1], [1, 0.54, 0.54], [0.96, 0.85, 0.54]] },
+  { "id": "rihanna", "name": "Rihanna", "names": ["rihanna"], "v": "4a6dbf", "rain": ["gem", "petal"], "beams": [[1, 0.23, 0.23], [1, 0.69, 0.29], [0.88, 0.25, 0.42]] },
+  { "id": "sabrina", "name": "Sabrina Carpenter", "names": ["sabrina carpenter"], "v": "2db307", "rain": ["petal", "star"], "beams": [[1, 0.6, 0.75], [1, 0.88, 0.69], [0.66, 0.78, 1]] },
+  { "id": "snoop", "name": "Snoop Dogg", "names": ["snoop dogg"], "v": "d9512f", "rain": ["star", "bill"], "beams": [[0.23, 0.42, 1], [0.42, 0.88, 0.54], [0.96, 0.78, 0.29]] },
+  { "id": "sza", "name": "SZA", "names": ["sza"], "v": "dcd500", "rain": ["drop", "bubble"], "beams": [[0.29, 0.6, 1], [0.54, 0.94, 0.88], [0.94, 0.96, 1]] },
+  { "id": "tate", "name": "Tate McRae", "names": ["tate mcrae"], "v": "4b46dc", "rain": ["ember", "star"], "beams": [[1, 0.29, 0.29], [1, 0.69, 0.63], [0.35, 0.42, 1]] },
+  { "id": "taylor", "name": "Taylor Swift", "names": ["taylor swift"], "v": "f6afa2", "rain": ["star", "confetti"], "beams": [[0.75, 0.54, 1], [1, 0.6, 0.78], [0.54, 0.78, 1]], "ball": 1 },
+  { "id": "weeknd", "name": "The Weeknd", "names": ["the weeknd"], "v": "610ce2", "rain": ["ember", "star"], "beams": [[1, 0.1, 0.16], [1, 0.48, 0.1], [0.29, 0.1, 1]] },
+  { "id": "travis", "name": "Travis Scott", "names": ["travis scott"], "v": "9dea0f", "rain": ["ember", "bill"], "beams": [[1, 0.48, 0.16], [0.54, 0.24, 1], [1, 0.82, 0.54]] },
+  { "id": "tyler", "name": "Tyler, The Creator", "names": ["tyler, the creator", "tyler the creator"], "v": "1e382e", "rain": ["petal", "star"], "beams": [[0.48, 0.82, 0.54], [0.96, 0.69, 0.78], [0.96, 0.85, 0.42]] },
+  { "id": "yeat", "name": "Yeat", "names": ["yeat"], "v": "1b03c9", "rain": ["gem", "ember"], "beams": [[0.69, 1, 0.23], [0.42, 0.23, 1], [0.94, 0.94, 0.94]] },
+  { "id": "thug", "name": "Young Thug", "names": ["young thug"], "v": "e1fb9c", "rain": ["gem", "star"], "beams": [[0.29, 1, 0.54], [1, 0.29, 0.6], [1, 0.88, 0.29]] },
+  { "id": "youngboy", "name": "YoungBoy Never Broke Again", "names": ["youngboy never broke again", "nba youngboy"], "v": "bdda47", "rain": ["bill", "star"], "beams": [[0.23, 0.88, 0.42], [0.94, 0.94, 0.94], [0.1, 0.42, 0.23]] }
 ];
 
 // js/figure.js
@@ -1513,6 +1513,39 @@ var first = (s) => {
 };
 var figureFor = (artist, title) => first(artist || "") || (/ [-–—] /.test(title || "") ? first(title.split(/ [-–—] /)[0]) : void 0);
 var loaded = /* @__PURE__ */ new Map();
+function unpack(d) {
+  const run = (a, k, out = new a.constructor(a.length)) => {
+    const n = a.length / k;
+    for (let j = 0, q = 0; j < k; j++) for (let i = 0, v = 0; i < n; i++) out[i * k + j] = v = v + a[q++] | 0;
+    return out;
+  };
+  d.p = run(d.p, 3);
+  d.nor = run(d.nor, 4);
+  d.uv = run(d.uv, 2);
+  d.ao = run(d.ao, 1);
+  d.idx = run(d.idx, 1);
+}
+async function openSheet(d) {
+  if (d.sheet || d.opening) return;
+  d.opening = true;
+  const im = new Image();
+  im.src = URL.createObjectURL(d.pic);
+  try {
+    await new Promise((ok, no) => {
+      im.onload = ok;
+      im.onerror = no;
+    });
+    const c = document.createElement("canvas");
+    c.width = c.height = im.width > 1024 ? 2048 : 1024;
+    const x = c.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    x.drawImage(im, 0, 0, c.width, c.height);
+    d.sheet = c;
+  } finally {
+    URL.revokeObjectURL(im.src);
+    d.opening = false;
+  }
+}
 function loadFigure(f) {
   if (!loaded.has(f.id)) {
     const e = { id: f.id, data: null, failed: false };
@@ -1520,7 +1553,7 @@ function loadFigure(f) {
       if (!r.ok) throw new Error(r.status);
       return r.arrayBuffer();
     }).then(async (buf) => {
-      const [, n, m, big] = new Uint32Array(buf, 0, 4);
+      const [tag, n, m, big] = new Uint32Array(buf, 0, 4);
       let at2 = 16;
       const take = (T, k) => {
         const a = new T(buf, at2, k);
@@ -1528,22 +1561,12 @@ function loadFigure(f) {
         return a;
       };
       const d = { n, m, big, p: take(Int16Array, n * 3), nor: take(Int8Array, n * 4), uv: take(Uint16Array, n * 2), ao: take(Uint8Array, n), idx: take(big ? Uint32Array : Uint16Array, m) };
+      if (tag === 843532614) unpack(d);
       let top = 0;
       for (let i = 1; i < d.p.length; i += 3) top = Math.max(top, d.p[i]);
       d.tall = top * 104e-6;
-      const im = new Image();
-      im.src = URL.createObjectURL(new Blob([new Uint8Array(buf, at2)], { type: "image/webp" }));
-      await new Promise((ok, no) => {
-        im.onload = ok;
-        im.onerror = no;
-      });
-      const c = document.createElement("canvas");
-      c.width = c.height = im.width > 2048 && typeof WebGL2RenderingContext !== "undefined" ? im.width : im.width > 1024 ? 2048 : 1024;
-      const x = c.getContext("2d");
-      x.imageSmoothingQuality = "high";
-      x.drawImage(im, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(im.src);
-      d.sheet = c;
+      d.pic = new Blob([new Uint8Array(buf, at2)], { type: "image/webp" });
+      await openSheet(d);
       e.data = d;
       return e;
     }).catch(() => {
@@ -1657,6 +1680,8 @@ function figureRenderer(gl, scene) {
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, d.sheet);
     gl.generateMipmap(gl.TEXTURE_2D);
+    d.sheet.width = d.sheet.height = 0;
+    d.sheet = null;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -1682,16 +1707,32 @@ function figureRenderer(gl, scene) {
     }, x = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], f = n(L), r = n(x([0, 1, 0], f)), u = x(f, r), c = [0, y + 0.9, 0], k = 1 / 2.35, d = (v) => -(v[0] * c[0] + v[1] * c[1] + v[2] * c[2]) * k;
     return new Float32Array([r[0] * k, u[0] * k, -f[0] * k, 0, r[1] * k, u[1] * k, -f[1] * k, 0, r[2] * k, u[2] * k, -f[2] * k, 0, d(r), d(u), -d(f), 1]);
   };
-  return function(d, M, V, o) {
+  const drop = () => {
+    kept.forEach((o) => {
+      o.b.forEach((q) => gl.deleteBuffer(q));
+      gl.deleteBuffer(o.i);
+      gl.deleteTexture(o.t);
+    });
+    kept.clear();
+  };
+  const free = () => {
+    drop();
+    if (map) {
+      gl.deleteTexture(map.t);
+      gl.deleteFramebuffer(map.f);
+      map = null;
+    }
+  };
+  return Object.assign(function(d, M, V, o) {
     pr ||= build(VS, FS);
     let g = kept.get(d);
     if (!g) {
-      kept.forEach((o2) => {
-        o2.b.forEach((q) => gl.deleteBuffer(q));
-        gl.deleteBuffer(o2.i);
-        gl.deleteTexture(o2.t);
-      });
-      kept.clear();
+      if (!d.sheet) {
+        openSheet(d).catch(() => {
+        });
+        return;
+      }
+      drop();
       kept.set(d, g = upload(d));
     }
     const taps = [16, 9, 6, 4][o.step || 0], u = pr.u, SV = lightView(o.light, o.y), mesh = () => {
@@ -1799,7 +1840,7 @@ function figureRenderer(gl, scene) {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.activeTexture(gl.TEXTURE0);
-  };
+  }, { free });
 }
 
 // js/scenes.js
@@ -2060,7 +2101,7 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
   return function(t, cx, info = {}) {
     const now = performance.now(), gap = now - wall;
     wall = now;
-    if (was && info.age == null && info.key !== was.key && leaving == null && shown > 0.05 && gap < 400) leaving = t;
+    if (was && info.age == null && info.key !== was.key && leaving == null && shown > 0.05 && (gap < 400 || info.thaw)) leaving = t;
     if (leaving != null && t - leaving < 0.9) info = { ...was, playing: false, left: 0 };
     else {
       if (leaving != null) {
@@ -2180,6 +2221,7 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
       }
     }
     glow(sprites);
+    return leaving != null || (f && !body.failed ? !body.data : !info.cover) || t - seen2 < 4 || age < 4;
   };
 }
 
@@ -2945,6 +2987,16 @@ function createPS2(gl) {
     gl.viewport(0, 0, fb[0].w, fb[0].h);
   }, person = figureRenderer(gl, scene), statue = createStatue(KIT, { put, glow, begin, sky, person: (d, M, o) => person(d, M, V, o), at, chain, RX, RY, RZ, hash: hash2, mixc, sc });
   W.statue = (t, info) => statue(t, cx, info);
+  const clear = () => {
+    fb?.forEach((f) => {
+      gl.deleteTexture(f.t);
+      gl.deleteFramebuffer(f.f);
+      f.d && gl.deleteRenderbuffer(f.d);
+      f.c && gl.deleteRenderbuffer(f.c);
+      f.m && gl.deleteFramebuffer(f.m);
+    });
+    fb = null;
+  };
   return {
     warm(name) {
       NEEDS[name].forEach(G);
@@ -2958,13 +3010,7 @@ function createPS2(gl) {
       const k = Math.min(1, (name === "statue" ? 1300 : 900) / Math.min(w, h)), iw = Math.max(2, w * k | 0), ih = Math.max(2, h * k | 0);
       const most = info?.step > 1 ? 2 : 4;
       if (!fb || fb[0].w !== iw || fb[0].h !== ih || (fb[0].most || most) !== most) {
-        fb?.forEach((f) => {
-          gl.deleteTexture(f.t);
-          gl.deleteFramebuffer(f.f);
-          f.d && gl.deleteRenderbuffer(f.d);
-          f.c && gl.deleteRenderbuffer(f.c);
-          f.m && gl.deleteFramebuffer(f.m);
-        });
+        clear();
         fb = [target(iw, ih, 1, most), target(iw >> 2 || 1, ih >> 2 || 1), target(iw >> 2 || 1, ih >> 2 || 1)];
       }
       const br = (c) => {
@@ -2976,7 +3022,7 @@ function createPS2(gl) {
       gl.depthMask(true);
       gl.clearColor(0, 0, 0, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      W[name](t, info);
+      const busy = W[name](t, info);
       gl.disable(gl.DEPTH_TEST);
       if (fb[0].m) {
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb[0].m);
@@ -3002,6 +3048,12 @@ function createPS2(gl) {
       gl.uniform1i(u.Y, 1);
       gl.uniform1f(u.S, name === "statue" ? 0.7 : 0.95);
       full();
+      return busy;
+    },
+    // Give the big buffers back; the next draw makes them again.
+    free() {
+      clear();
+      person.free();
     }
   };
 }
@@ -3065,6 +3117,8 @@ function createVisuals(canvas) {
   const progs = {}, still2 = matchMedia("(prefers-reduced-motion: reduce)");
   let cur2, cols = [[1, 0.4, 0.3], [1, 0.8, 0.4], [0.2, 0.1, 0.3]], raf = 0, t = 30, prev = 0;
   const STEPS = [{ dpr: 3, scale: 1 }, { dpr: 2.5, scale: 0.8 }, { dpr: 2, scale: 0.65 }, { dpr: 2, scale: 0.5 }];
+  const touch = matchMedia("(pointer: coarse)").matches, GAP = touch ? 30 : 0, SLOW = touch ? 42 : 36, FAST = touch ? 35.5 : 21;
+  let pausedAt = 0, rate = 1, frozen = false, busy = false, freeT = 0;
   let step3 = 0, sum = 0, count = 0, calm = 0, wait = 6e3, settle = 0;
   if (!gl) return { ok: false, show() {
   }, tell() {
@@ -3094,12 +3148,13 @@ function createVisuals(canvas) {
     return progs[name] = { p: p2, u: Object.fromEntries(["R", "T", "A", "B", "C"].map((k) => [k, gl.getUniformLocation(p2, k)])) };
   }
   function draw() {
+    busy = false;
     const k = Math.min(devicePixelRatio || 1, PS2.includes(cur2) ? STEPS[step3].dpr : 1.5) * (PS2.includes(cur2) ? 1 : STEPS[step3].scale), w = Math.max(2, canvas.clientWidth * k | 0), hh = Math.max(2, canvas.clientHeight * k | 0);
     if (canvas.width !== w || canvas.height !== hh) {
       canvas.width = w;
       canvas.height = hh;
     }
-    if (PS2.includes(cur2)) return (world ||= createPS2(gl)).draw(cur2, t, cols, w, hh, still2.matches ? { age: 9, spin: 0, step: step3, ...info } : { step: step3, ...info });
+    if (PS2.includes(cur2)) return busy = !!(world ||= createPS2(gl)).draw(cur2, t, cols, w, hh, still2.matches ? { age: 9, spin: 0, step: step3, ...info } : { step: step3, ...info });
     const { p: p2, u } = prog(cur2);
     for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
     gl.disable(gl.DEPTH_TEST);
@@ -3122,12 +3177,12 @@ function createVisuals(canvas) {
     if (++count < 45) return;
     const mean = sum / count;
     sum = count = 0;
-    if (mean > 36 && step3 < STEPS.length - 1) {
+    if (mean > SLOW && step3 < STEPS.length - 1) {
       step3++;
       calm = 0;
       wait = Math.min(wait * 2, 12e4);
       settle = now + 800;
-    } else if (mean < 21 && step3) {
+    } else if (mean < FAST && step3) {
       calm += mean * 45;
       if (calm > wait) {
         step3--;
@@ -3139,10 +3194,29 @@ function createVisuals(canvas) {
   function loop(now) {
     raf = requestAnimationFrame(loop);
     const dt = now - prev;
+    if (dt < GAP) return;
     prev = now;
-    if (dt < 500) t += dt / 1e3;
+    const rest = pausedAt && now - pausedAt > (busy ? 2e4 : 3e3);
+    rate = Math.max(0, Math.min(1, rate + (rest ? -dt : dt) / 1500));
+    if (rest && !rate) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      frozen = true;
+      return;
+    }
+    if (dt < 500) t += dt / 1e3 * rate;
     pace(now, dt);
     draw();
+    delete info.thaw;
+  }
+  function thaw() {
+    if (!frozen) return;
+    frozen = false;
+    rate = 0;
+    prev = performance.now();
+    if (pausedAt) pausedAt = prev;
+    info.thaw = true;
+    raf = requestAnimationFrame(loop);
   }
   canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
@@ -3155,7 +3229,7 @@ function createVisuals(canvas) {
     if (cur2) api2.show(cur2);
   });
   addEventListener("resize", () => {
-    if (cur2 && still2.matches && !canvas.hidden) draw();
+    if (cur2 && (still2.matches || frozen) && !canvas.hidden) draw();
   });
   const api2 = {
     ok: true,
@@ -3164,6 +3238,11 @@ function createVisuals(canvas) {
       if (rgb) cols = rgb.map((c) => c.map((v) => v / 255));
       cancelAnimationFrame(raf);
       raf = 0;
+      clearTimeout(freeT);
+      if (frozen) info.thaw = true;
+      frozen = false;
+      rate = 1;
+      if (pausedAt) pausedAt = performance.now();
       if (still2.matches) draw();
       else {
         prev = performance.now();
@@ -3174,14 +3253,30 @@ function createVisuals(canvas) {
     // What the figure on the disc needs to know: artist, medium, label, mood, playing, key.
     tell(o) {
       if (o.key != null && o.key !== info.key) settle = performance.now() + 4e3;
+      const news = Object.keys(o).some((k) => k !== "left" && o[k] !== info[k]);
       info = { ...info, ...o };
+      if ("playing" in o) {
+        if (o.playing) pausedAt = 0;
+        else pausedAt ||= performance.now();
+      }
+      if (news) thaw();
     },
+    // Out of sight: stop at once, and soon after hand the memory back to the phone.
     stop() {
       cancelAnimationFrame(raf);
       raf = 0;
+      frozen = false;
+      clearTimeout(freeT);
+      freeT = setTimeout(() => {
+        if (raf || gl.isContextLost()) return;
+        world?.free();
+        canvas.width = canvas.height = 2;
+      }, 5e3);
     },
+    state: () => ({ drawing: !!raf, frozen, step: step3 }),
     frame(name, rgb, time) {
       this.stop();
+      clearTimeout(freeT);
       cur2 = name;
       cols = rgb.map((c) => c.map((v) => v / 255));
       t = time;
@@ -4163,6 +4258,10 @@ function paint2() {
     $("miniToggle").ariaLabel = paused ? "Play" : "Pause";
     return;
   }
+  if (S2.started && paused !== S2.dozing) {
+    S2.dozing = paused;
+    paused ? sleepy() : wake();
+  }
   const pos = S2.started ? S2.engine.position() : S2.at, dur2 = S2.started && S2.engine.state.dur || cur().dur || 0;
   $("toggle").firstChild.firstChild.setAttribute("href", paused ? "#play" : "#pause");
   $("toggle").ariaLabel = paused ? "Play" : "Pause";
@@ -4218,6 +4317,7 @@ function nudge() {
 for (const ev of ["pointermove", "pointerdown", "keydown"]) $("stage").addEventListener(ev, nudge);
 var lock;
 async function wake() {
+  if (S2.started && S2.engine?.state.paused) return;
   try {
     lock = await navigator.wakeLock?.request("screen");
     if ($("stage").hidden) sleepy();

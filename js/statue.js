@@ -56,7 +56,7 @@ export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX
   return function (t, cx, info = {}) {
     // A new song: whoever is on the disc dissolves before the next one arrives.
     const now = performance.now(), gap = now - wall; wall = now;
-    if (was && info.age == null && info.key !== was.key && leaving == null && shown > .05 && gap < 400) leaving = t;
+    if (was && info.age == null && info.key !== was.key && leaving == null && shown > .05 && (gap < 400 || info.thaw)) leaving = t;
     if (leaving != null && t - leaving < .9) info = { ...was, playing: false, left: 0 }; else { if (leaving != null) { leaving = null; solid = shown = 0; } was = info; }
     const f = info.figure ? FIGURES.find(q => q.id === info.figure) : info.figure === '' ? null : figureFor(info.artist, info.title), body = f && loadFigure(f), A = cx.A, B = cx.B, disc = G('disc'), bits = G('bits'), dvd = info.medium === 'dvd';
     const dt = clamp(t - last, 0, .1); last = t;
@@ -110,5 +110,6 @@ export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX
       }
     }
     glow(sprites);
+    return leaving != null || (f && !body.failed ? !body.data : !info.cover) || t - seen < 4 || age < 4; // Still arriving or leaving, so keep drawing.
   };
 }

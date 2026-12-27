@@ -13,3 +13,4 @@ Michael Jackson, Lana Del Rey and Charli xcx are made this way instead of with `
    - `ship.py <id> ../../figures/<id>.bin`, then `index.py` one folder up
 4. `comp.py` has a few fixes that only apply to `mj`, `lana` and `charli`.
 5. Charli xcx is a stylised game character: the picture is a repainted render of the `make.py` figure (T-shirt, waist up), not a photo. Instead of `ship.py`, run `bed.py charli <folder> ../../figures/charli.bin`, which adds the bed, pillows and blanket.
+6. Last, for any new or changed figure: `python tools/figures/slim.py figures/<id>.bin` (smaller download and memory), then `index.py`.

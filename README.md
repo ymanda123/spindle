@@ -38,3 +38,9 @@ Base body, garments and textures: [MakeHuman](http://www.makehumancommunity.org/
 ## Queue and background play
 
 `js/main.js` owns the queue (`S.queue`, `S.idx`); players only play what they're handed and call `onEnded` when a song finishes. Closing the full-screen view leaves the song on, with a small player under the collection. Spotify gets up to 10 songs before and 40 from the current one, so its own lock screen buttons work, and is handed the new order after a change. On iPhones the Free songs player loops the song and treats the jump back to the start as its end, because iOS won't start another song once one has fully ended with the phone locked.
+
+## Light on the phone
+
+- Nothing is installed or saved for offline use. The app stores only small settings; the browser's own cache holds what it downloaded.
+- Figures are packed by `tools/figures/slim.py`, load only when their artist plays, and only one picture is on the graphics chip at a time.
+- Phones draw 30 pictures a second. A few seconds after a pause the drawing stops and the screen may sleep; when the full screen closes or the app is hidden, drawing stops at once and the large buffers are freed after 5 seconds. The sound goes on.

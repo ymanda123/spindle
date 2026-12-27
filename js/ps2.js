@@ -252,18 +252,21 @@ export function createPS2(gl) {
     },
   };
   const scene = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, fb[0].m || fb[0].f); gl.viewport(0, 0, fb[0].w, fb[0].h); }, person = figureRenderer(gl, scene), statue = createStatue(KIT, { put, glow, begin, sky, person: (d, M, o) => person(d, M, V, o), at, chain, RX, RY, RZ, hash, mixc, sc }); W.statue = (t, info) => statue(t, cx, info);
+  const clear = () => { fb?.forEach(f => { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); f.d && gl.deleteRenderbuffer(f.d); f.c && gl.deleteRenderbuffer(f.c); f.m && gl.deleteFramebuffer(f.m); }); fb = null; };
   return {
     warm(name) { NEEDS[name].forEach(G); },
     draw(name, t, cols, w, h, info) {
       pr.main ||= compile(VS, FS); pr.glow ||= compile(GV, GF); pr.sky ||= compile(QV, SKY); pr.blur ||= compile(QV, BLUR); pr.post ||= compile(QV, POST);
       const k = Math.min(1, (name === 'statue' ? 1300 : 900) / Math.min(w, h)), iw = Math.max(2, w * k | 0), ih = Math.max(2, h * k | 0);
       const most = info?.step > 1 ? 2 : 4;
-      if (!fb || fb[0].w !== iw || fb[0].h !== ih || (fb[0].most || most) !== most) { fb?.forEach(f => { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); f.d && gl.deleteRenderbuffer(f.d); f.c && gl.deleteRenderbuffer(f.c); f.m && gl.deleteFramebuffer(f.m); }); fb = [target(iw, ih, 1, most), target(iw >> 2 || 1, ih >> 2 || 1), target(iw >> 2 || 1, ih >> 2 || 1)]; }
+      if (!fb || fb[0].w !== iw || fb[0].h !== ih || (fb[0].most || most) !== most) { clear(); fb = [target(iw, ih, 1, most), target(iw >> 2 || 1, ih >> 2 || 1), target(iw >> 2 || 1, ih >> 2 || 1)]; }
       const br = c => { const m = Math.max(...c, .15); return c.map(v => .12 + .88 * v / m); }; cx = { asp: w / h, A: br(cols[0]), B: br(cols[1]), w: iw, h: ih };
-      scene(); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); W[name](t, info); gl.disable(gl.DEPTH_TEST);
+      scene(); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const busy = W[name](t, info); gl.disable(gl.DEPTH_TEST);
       if (fb[0].m) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb[0].m); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb[0].f); gl.blitFramebuffer(0, 0, iw, ih, 0, 0, iw, ih, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
       let u = use(pr.blur); gl.uniform1i(u.X, 0); for (const [a, b, x, y, th] of [[0, 1, 1, 0, name === 'statue' ? .62 : .5], [1, 2, 0, 1, 0]]) { gl.bindFramebuffer(gl.FRAMEBUFFER, fb[b].f); gl.viewport(0, 0, fb[b].w, fb[b].h); bind(0, fb[a].t); gl.uniform2f(u.D, x * 1.4 / fb[1].w, y * 1.4 / fb[1].h); gl.uniform1f(u.H, th); full(); }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); u = use(pr.post); bind(1, fb[2].t); bind(0, fb[0].t); gl.uniform1i(u.X, 0); gl.uniform1i(u.Y, 1); gl.uniform1f(u.S, name === 'statue' ? .7 : .95); full();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); u = use(pr.post); bind(1, fb[2].t); bind(0, fb[0].t); gl.uniform1i(u.X, 0); gl.uniform1i(u.Y, 1); gl.uniform1f(u.S, name === 'statue' ? .7 : .95); full(); return busy;
     },
+    // Give the big buffers back; the next draw makes them again.
+    free() { clear(); person.free(); },
   };
 }

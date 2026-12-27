@@ -383,6 +383,7 @@ function paint() {
   const paused = !S.started || S.engine.state.paused;
   if (!paused && S.fails && S.engine.position() > 2000) S.fails = 0;
   if ($('stage').hidden) { $('miniToggle').firstChild.firstChild.setAttribute('href', paused ? '#play' : '#pause'); $('miniToggle').ariaLabel = paused ? 'Play' : 'Pause'; return; }
+  if (S.started && paused !== S.dozing) { S.dozing = paused; paused ? sleepy() : wake(); } // The screen may sleep while paused.
   const pos = S.started ? S.engine.position() : S.at, dur = S.started && S.engine.state.dur || cur().dur || 0;
   $('toggle').firstChild.firstChild.setAttribute('href', paused ? '#play' : '#pause'); $('toggle').ariaLabel = paused ? 'Play' : 'Pause';
   $('bigdisc').classList.toggle('halt', paused); visuals.tell({ playing: !paused, left: dur && S.engine.state.dur ? (dur - pos) / 1000 : null });
@@ -404,7 +405,7 @@ let idleT;
 function nudge() { $('stage').classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (S.view === 'visuals' && !S.engine.state.paused && !$('dlg').open && !$('bar').contains(document.activeElement?.matches(':focus-visible') ? document.activeElement : null)) $('stage').classList.add('idle'); }, 3500); }
 for (const ev of ['pointermove', 'pointerdown', 'keydown']) $('stage').addEventListener(ev, nudge);
 let lock;
-async function wake() { try { lock = await navigator.wakeLock?.request('screen'); if ($('stage').hidden) sleepy(); } catch {} }
+async function wake() { if (S.started && S.engine?.state.paused) return; try { lock = await navigator.wakeLock?.request('screen'); if ($('stage').hidden) sleepy(); } catch {} }
 function sleepy() { lock?.release().catch(() => {}); lock = null; }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) save(); else S.started && S.engine.catchUp?.()?.catch?.(() => {});
