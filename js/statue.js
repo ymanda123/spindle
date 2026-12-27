@@ -14,6 +14,13 @@ export function statueKit({ model, paint, noise, rng, norm, sub, cross }) {
   const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
   const TEX = {
     cloth: () => paint(128, 128, x => { const im = x.createImageData(128, 128); for (let i = 0; i < 16384; i++) { const v = 218 + 30 * (noise((i % 128) / 14, (i >> 7) / 14) - .5) + 26 * (Math.random() - .5); im.data.set([v, v, v, 255], i * 4); } x.putImageData(im, 0, 0); }),
+    // White marble with grey veins, for a figure whose picture has a marble label.
+    marble: () => paint(512, 512, x => {
+      const r = rng(77), g = x.createImageData(512, 512); for (let i = 0; i < 512; i++) for (let j = 0; j < 512; j++) { const v = 236 - 26 * noise(j * .012 + 3, i * .012) * noise(j * .03, i * .03 + 9) - 5 * noise(j * .3, i * .3), k = (i * 512 + j) * 4; g.data[k] = v; g.data[k + 1] = v - 1; g.data[k + 2] = v - 3; g.data[k + 3] = 255; } x.putImageData(g, 0, 0);
+      const vein = (px, py, a, w, n, ink) => { for (let i = 0; i < n; i++) { a += (r() - .5) * .75; const qx = px + Math.cos(a) * 11, qy = py + Math.sin(a) * 11, l = w * (1 - i / n) * (.5 + r()); x.strokeStyle = `rgba(96,94,100,${ink})`; x.lineWidth = l; x.beginPath(); x.moveTo(px, py); x.lineTo(qx, qy); x.stroke(); x.strokeStyle = `rgba(120,118,126,${ink * .22})`; x.lineWidth = l * 6; x.stroke(); px = qx; py = qy; if (w > 1.2 && r() < .13) vein(px, py, a + (r() < .5 ? -.8 : .8), w * .55, 14, ink * .8); } };
+      x.lineCap = 'round'; for (let i = 0; i < 7; i++) vein(r() * 512, r() * 512, r() * 6.3, 1.8 + r() * 2.6, 30, .8);
+      x.fillStyle = '#17161a'; x.beginPath(); x.arc(256, 256, 11, 0, 7); x.fill();
+    }),
     groove: () => paint(4, 512, x => { for (let i = 0; i < 512; i++) { const gap = [70, 168, 251, 372].some(g => Math.abs(i - g) < 3), v = gap ? 22 : 120 + 110 * noise(i * .9, 1) * (i % 2 ? 1 : .55); x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(0, i, 4, 1); } }),
     bill: () => paint(256, 128, x => { x.fillStyle = '#cfe0c0'; x.fillRect(0, 0, 256, 128); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(50,110,70,${Math.random() * .16})`; x.fillRect(Math.random() * 256, Math.random() * 128, 18, 1); } x.strokeStyle = '#3d7a52'; x.lineWidth = 9; x.strokeRect(9, 9, 238, 110); x.lineWidth = 2; x.strokeRect(20, 20, 216, 88); x.fillStyle = '#7fae86'; x.beginPath(); x.ellipse(128, 64, 34, 40, 0, 0, 7); x.fill(); x.strokeStyle = '#2f6a45'; x.lineWidth = 3; x.stroke(); x.fillStyle = '#24563a'; x.font = '700 52px sans-serif'; x.textAlign = 'center'; x.fillText('♪', 128, 82); x.font = '700 26px sans-serif'; for (const [a, b] of [[44, 44], [212, 44], [44, 104], [212, 104]]) x.fillText('100', a, b); }),
     mirror: () => paint(256, 128, x => { x.fillStyle = '#23262e'; x.fillRect(0, 0, 256, 128); const r = rng(8); for (let j = 0; j < 16; j++) for (let i = 0; i < 32; i++) { const v = 90 + r() * 165 | 0; x.fillStyle = `rgb(${v},${v},${Math.min(255, v + 14)})`; x.fillRect(i * 8 + .8, j * 8 + .8, 6.4, 6.4); } }),
@@ -92,7 +99,7 @@ export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX
     // The disc starts face-on, then tips flat; the figure rises out of the middle and turns with it.
     const float = .03 * Math.sin(t * .8), D = chain(at(0, lerp(.55, 0, tip) + float, 0, lerp(.86, 1, tip)), RX((1 - tip) * 1.5), RZ(.012 * Math.sin(t * .5))), S = chain(D, RY(-spin));
     glow([[0, -.35, 0, 3.1, beams[0], .16]]);
-    if (dvd) { put(disc.dvd, S, { tex: 'white', shine: .4 }); put(disc.hub, chain(S, at(0, .001, 0)), { alpha: .5, shine: .4 }); } else { put(disc.vinyl, S, { tex: 'groove', shine: .13 }); put(disc.label, chain(S, at(0, lerp(.03, .006, tip), 0)), { tex: info.label || 'white' }); put(disc.pin, S, { shine: .6 }); }
+    if (dvd) { put(disc.dvd, S, { tex: 'white', shine: .4 }); put(disc.hub, chain(S, at(0, .001, 0)), { alpha: .5, shine: .4 }); } else { put(disc.vinyl, S, { tex: 'groove', shine: .13 }); put(disc.label, chain(S, at(0, lerp(.03, .006, tip), 0)), { tex: f?.marble ? 'marble' : info.label || 'white' }); put(disc.pin, S, { shine: .6 }); }
     put(dvd ? disc.shineD : disc.shineV, chain(D, at(0, lerp(.045, .009, tip), 0)), { alpha: dvd ? .8 : .7, add: 1 });
     // A fainter gleam that is part of the disc itself, so you can see it turn under the figure.
     put(dvd ? disc.shineD : disc.shineV, chain(S, at(0, lerp(.047, .011, tip), 0)), { alpha: dvd ? .45 : .4, add: 1 });

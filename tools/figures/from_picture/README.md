@@ -1,6 +1,6 @@
 # A figure from one picture
 
-Michael Jackson, Lana Del Rey and Charli xcx are made this way instead of with `make.py`. It needs one full-body picture per artist, no graphics card, about 15 GB of memory and about 15 minutes.
+Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way instead of with `make.py`. It needs one full-body picture per artist, no graphics card, about 15 GB of memory and about 15 minutes.
 
 1. Clone [Hunyuan3D-2](https://github.com/Tencent-Hunyuan/Hunyuan3D-2) (Tencent, community license), set `HY3D` to it, and put its `hunyuan3d-dit-v2-0-turbo` weights in `w/turbo` and the `hunyuan3d-paint-v2-0-turbo` and `hunyuan3d-delight-v2-0` weights in `w/tex`.
 2. Cut the person out on a 1024 px transparent square: `<id>_in.png`.
@@ -14,3 +14,4 @@ Michael Jackson, Lana Del Rey and Charli xcx are made this way instead of with `
 4. `comp.py` has a few fixes that only apply to `mj`, `lana` and `charli`.
 5. Charli xcx is a stylised game character: the picture is a repainted render of the `make.py` figure (T-shirt, waist up), not a photo. Instead of `ship.py`, run `bed.py charli <folder> ../../figures/charli.bin`, which adds the bed, pillows and blanket.
 6. Last, for any new or changed figure: `python tools/figures/slim.py figures/<id>.bin` (smaller download and memory), then `index.py`.
+7. Kanye West: `ship.py ye raw.bin 0.80`, then `ye_finish.py raw.bin ../../figures/ye.bin 15.5` (one even black cloth, smooth face covering, white letters), then step 6. The `marble` flag in `artists.py` gives the vinyl its marble label.

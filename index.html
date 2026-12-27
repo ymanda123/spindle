@@ -1461,7 +1461,7 @@ var FIGURES = [
   { "id": "harlow", "name": "Jack Harlow", "names": ["jack harlow"], "v": "56d004", "rain": ["petal", "star"], "beams": [[0.96, 0.63, 0.29], [0.82, 0.32, 0.23], [0.96, 0.89, 0.75]] },
   { "id": "juice", "name": "Juice WRLD", "names": ["juice wrld"], "v": "f4fd0e", "rain": ["star", "gem"], "beams": [[0.54, 0.29, 1], [1, 0.29, 0.35], [0.29, 0.75, 1]] },
   { "id": "bieber", "name": "Justin Bieber", "names": ["justin bieber"], "v": "e18bf7", "rain": ["petal", "star"], "beams": [[1, 0.63, 0.75], [0.63, 0.82, 1], [0.96, 0.91, 0.82]] },
-  { "id": "ye", "name": "Kanye West", "names": ["kanye west", "ye"], "v": "5457b7", "rain": ["star", "petal"], "beams": [[1, 0.54, 0.42], [0.54, 0.42, 1], [0.96, 0.88, 0.78]] },
+  { "id": "ye", "name": "Kanye West", "names": ["kanye west", "ye", "kanye", "¥$"], "v": "d4e63f", "rain": ["star", "confetti"], "beams": [[0.42, 0.57, 1], [1, 0.35, 0.33], [0.93, 0.83, 0.7]], "marble": 1 },
   { "id": "karol", "name": "Karol G", "names": ["karol g"], "v": "307e6a", "rain": ["petal", "confetti"], "beams": [[1, 0.42, 0.69], [0.29, 0.78, 1], [1, 0.82, 0.29]] },
   { "id": "ken", "name": "Ken Carson", "names": ["ken carson"], "v": "ea3e51", "rain": ["ember", "gem"], "beams": [[1, 0.16, 0.23], [0.48, 0.23, 1], [0.82, 0.82, 0.88]] },
   { "id": "kendrick", "name": "Kendrick Lamar", "names": ["kendrick lamar"], "v": "b54dd5", "rain": ["star", "confetti"], "beams": [[0.23, 0.42, 1], [0.94, 0.94, 0.94], [0.82, 0.16, 0.16]] },
@@ -1960,6 +1960,42 @@ function statueKit({ model: model2, paint: paint3, noise: noise2, rng: rng2, nor
       }
       x.putImageData(im, 0, 0);
     }),
+    // White marble with grey veins, for a figure whose picture has a marble label.
+    marble: () => paint3(512, 512, (x) => {
+      const r = rng2(77), g = x.createImageData(512, 512);
+      for (let i = 0; i < 512; i++) for (let j = 0; j < 512; j++) {
+        const v = 236 - 26 * noise2(j * 0.012 + 3, i * 0.012) * noise2(j * 0.03, i * 0.03 + 9) - 5 * noise2(j * 0.3, i * 0.3), k = (i * 512 + j) * 4;
+        g.data[k] = v;
+        g.data[k + 1] = v - 1;
+        g.data[k + 2] = v - 3;
+        g.data[k + 3] = 255;
+      }
+      x.putImageData(g, 0, 0);
+      const vein = (px, py, a, w, n, ink) => {
+        for (let i = 0; i < n; i++) {
+          a += (r() - 0.5) * 0.75;
+          const qx = px + Math.cos(a) * 11, qy = py + Math.sin(a) * 11, l = w * (1 - i / n) * (0.5 + r());
+          x.strokeStyle = `rgba(96,94,100,${ink})`;
+          x.lineWidth = l;
+          x.beginPath();
+          x.moveTo(px, py);
+          x.lineTo(qx, qy);
+          x.stroke();
+          x.strokeStyle = `rgba(120,118,126,${ink * 0.22})`;
+          x.lineWidth = l * 6;
+          x.stroke();
+          px = qx;
+          py = qy;
+          if (w > 1.2 && r() < 0.13) vein(px, py, a + (r() < 0.5 ? -0.8 : 0.8), w * 0.55, 14, ink * 0.8);
+        }
+      };
+      x.lineCap = "round";
+      for (let i = 0; i < 7; i++) vein(r() * 512, r() * 512, r() * 6.3, 1.8 + r() * 2.6, 30, 0.8);
+      x.fillStyle = "#17161a";
+      x.beginPath();
+      x.arc(256, 256, 11, 0, 7);
+      x.fill();
+    }),
     groove: () => paint3(4, 512, (x) => {
       for (let i = 0; i < 512; i++) {
         const gap = [70, 168, 251, 372].some((g) => Math.abs(i - g) < 3), v = gap ? 22 : 120 + 110 * noise2(i * 0.9, 1) * (i % 2 ? 1 : 0.55);
@@ -2200,7 +2236,7 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
       put(disc.hub, chain2(S3, at2(0, 1e-3, 0)), { alpha: 0.5, shine: 0.4 });
     } else {
       put(disc.vinyl, S3, { tex: "groove", shine: 0.13 });
-      put(disc.label, chain2(S3, at2(0, lerp(0.03, 6e-3, tip), 0)), { tex: info.label || "white" });
+      put(disc.label, chain2(S3, at2(0, lerp(0.03, 6e-3, tip), 0)), { tex: f?.marble ? "marble" : info.label || "white" });
       put(disc.pin, S3, { shine: 0.6 });
     }
     put(dvd2 ? disc.shineD : disc.shineV, chain2(D, at2(0, lerp(0.045, 9e-3, tip), 0)), { alpha: dvd2 ? 0.8 : 0.7, add: 1 });

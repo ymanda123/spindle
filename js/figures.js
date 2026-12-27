@@ -29,7 +29,7 @@ export const FIGURES = [
   {"id": "harlow", "name": "Jack Harlow", "names": ["jack harlow"], "v": "56d004", "rain": ["petal", "star"], "beams": [[0.96, 0.63, 0.29], [0.82, 0.32, 0.23], [0.96, 0.89, 0.75]]},
   {"id": "juice", "name": "Juice WRLD", "names": ["juice wrld"], "v": "f4fd0e", "rain": ["star", "gem"], "beams": [[0.54, 0.29, 1.0], [1.0, 0.29, 0.35], [0.29, 0.75, 1.0]]},
   {"id": "bieber", "name": "Justin Bieber", "names": ["justin bieber"], "v": "e18bf7", "rain": ["petal", "star"], "beams": [[1.0, 0.63, 0.75], [0.63, 0.82, 1.0], [0.96, 0.91, 0.82]]},
-  {"id": "ye", "name": "Kanye West", "names": ["kanye west", "ye"], "v": "5457b7", "rain": ["star", "petal"], "beams": [[1.0, 0.54, 0.42], [0.54, 0.42, 1.0], [0.96, 0.88, 0.78]]},
+  {"id": "ye", "name": "Kanye West", "names": ["kanye west", "ye", "kanye", "¥$"], "v": "d4e63f", "rain": ["star", "confetti"], "beams": [[0.42, 0.57, 1.0], [1.0, 0.35, 0.33], [0.93, 0.83, 0.7]], "marble": 1},
   {"id": "karol", "name": "Karol G", "names": ["karol g"], "v": "307e6a", "rain": ["petal", "confetti"], "beams": [[1.0, 0.42, 0.69], [0.29, 0.78, 1.0], [1.0, 0.82, 0.29]]},
   {"id": "ken", "name": "Ken Carson", "names": ["ken carson"], "v": "ea3e51", "rain": ["ember", "gem"], "beams": [[1.0, 0.16, 0.23], [0.48, 0.23, 1.0], [0.82, 0.82, 0.88]]},
   {"id": "kendrick", "name": "Kendrick Lamar", "names": ["kendrick lamar"], "v": "b54dd5", "rain": ["star", "confetti"], "beams": [[0.23, 0.42, 1.0], [0.94, 0.94, 0.94], [0.82, 0.16, 0.16]]},
