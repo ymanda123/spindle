@@ -15,3 +15,8 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
 5. Charli xcx is a stylised game character: the picture is a repainted render of the `make.py` figure (T-shirt, waist up), not a photo. Instead of `ship.py`, run `bed.py charli <folder> ../../figures/charli.bin`, which adds the bed, pillows and blanket.
 6. Last, for any new or changed figure: `python tools/figures/slim.py figures/<id>.bin` (smaller download and memory), then `index.py`.
 7. Kanye West for Donda (`donda`; the everyday `ye` figure comes from `make.py`): `ship.py ye raw.bin 0.80`, then `ye_finish.py raw.bin ../../figures/donda.bin 15.5` (one even black cloth, smooth face covering, white letters), then step 6. The `marble` flag in `artists.py` gives the vinyl its marble label.
+8. The Donda figure is then rebuilt in Blender next to the picture (`blender/`, with Blender as the Python module `bpy`; `WORK` is the working folder):
+   - `base.py <step 7 result, before slim.py> -0.32228`, then `detail.py`: the starting shape and its folds
+   - `model.py`: new head (cloth over a face), vest, webbing, raised letters, belt, boots with soles. `view.py` renders it from five sides to compare with the picture
+   - `bake.py 24`: cloth and soft studio light into one sheet; `overlap.py` must say `shared 0`
+   - `ship.py ../../../figures/donda.bin 1.45 2.0`, then step 6
