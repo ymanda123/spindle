@@ -23,3 +23,9 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
    - `bake.py 32`: cloth and soft studio light into one sheet; `overlap.py` must say `shared 0`
    - `paint.py 1.25`: the picture itself wherever it can be seen, the studio cloth matched to its tones everywhere else
    - `ship.py ../../../figures/donda.bin`, then step 6. `size` and `marble` in `artists.py` set the figure's size, the marble label and the blacker vinyl
+9. When there are pictures of every side, use `sides/` instead of steps 1 to 8. The Donda figure is made this way. Run everything from one working folder that holds the cropped views `front back left right q qb top head` (`q` and `qb` are the three-quarter views) as PNG:
+   - `up.py` and `cut.py birefnet-portrait <view>`: four times larger, then cut out (one view per run, memory is tight)
+   - `shape.py 8 1` and `decode.py 512 mv_1`: Tencent's Hunyuan3D-2mv makes one shape from front, back, left and right (weights in `w/`, about 5 GB; the code expects Hunyuan3D-2 in `/tmp/hy2`)
+   - `fit.py <light copy of the shape> cams.json`, `flow.py`, `head.py`: finds each picture's camera, bends each picture until its outline and seams sit on the shape, and places the head shot
+   - `thin.py`, `unwrap.py` (xatlas), `paint.py 1.25`: the clearest picture wins at every spot, joins are softened, the right thigh is the left one mirrored because the hand hides it
+   - `ship.py ../figures/donda.bin`, then step 6
