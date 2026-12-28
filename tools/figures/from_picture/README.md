@@ -29,3 +29,9 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
    - `fit.py <light copy of the shape> cams.json`, `flow.py`, `head.py`: finds each picture's camera, bends each picture until its outline and seams sit on the shape, and places the head shot
    - `thin.py`, `unwrap.py` (xatlas), `paint.py 1.25`: the clearest picture wins at every spot, joins are softened, the right thigh is the left one mirrored because the hand hides it
    - `ship.py ../figures/donda.bin`, then step 6
+
+10. With only a front and a back picture, use `front_back/` (Lil Wayne is made this way). Cut both out as in step 9 (`front_h.png` and `back_h.png` are the four times larger copies, `front_u.png` and `back_u.png` the originals), then:
+   - `sides/shape.py` with only `front` and `back` makes the body; the same with both pictures cropped to head and shoulders makes a finer head (`out/hd_1.ply`)
+   - `fit.py`, `icp.py`, `join.py`: the finer head is bent until the face sits on the picture and eased into the chest. The point pairs in `join.py` are read off the pictures by hand
+   - `flow.py`, `thin.py`, `unwrap.py`, `relief.py`, `paint.py 1.2`: both pictures on the shape, stage light taken off the skin, sides filled from what is next to them and from the shape's own relief
+   - `ship.py ../figures/wayne.bin` (tips the head back 14 degrees, because the app looks down from above), then step 6
