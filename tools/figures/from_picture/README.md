@@ -53,3 +53,9 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
    - Braids: `teeth.py` also builds each braid as three strands wound round each other; `ship.py` takes the smooth cords away underneath
    - `tat2.py`: lays more tattoos from close-up pictures on arms, shoulders and back, after `ink.py`. `yell/tat.py` does the neck
    - Stance (`pose.py`, run by `ship.py`): the finished standing figure is bent at spine, neck, shoulders, elbows, hips, knees and jaw, each turn fading in over the joint. Hands that touched the pants are cut free first, and the hips, forearms and hands get a filled-in surface where they met. `teeth.py` throws the braids outwards
+
+13. Travis Scott is now made from one sheet in the final pose (front, back, left, right, face close-ups). This replaces step 12, which bent and patched a standing figure. `travis/stance_sheet/` holds the scripts, working folder `/tmp/tx`:
+   - `cutout.py` (one picture per run, or memory runs out), `up.py`, `canv.py`, `shape.py` and `dec.py`: one shape for the body, one for the head with the screaming close-up as `front`. The shape model does make an open mouth when the picture is large enough
+   - `body/` and `head/`: `fit.py` for the cameras, `flow.py` with hand-read landmarks
+   - `stick.py` removes a loose strap that came out as a rod; `join.py -.45` sets the head on the body
+   - `relief.py`, `thin.py`, `unwrap.py`, `paint.py`, then `go.sh 1.15` (`finish.py`: stage light off the arms, clean denim behind the hands, dark shaved sides; `ship.py`: head tipped back 12 degrees)
