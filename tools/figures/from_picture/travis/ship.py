@@ -23,8 +23,13 @@ yn+=(1-rg)*(.05*np.clip(np.abs(V[:,0]-cx)-.09,0,.25))*ss(.30,.50,yo)*ss(.72,.66,
 yn=yn*(1-rg)+(y1-(y1-yo)*k)*rg; V=np.c_[cx+(V[:,0]-cx)*SX,yn*1.05,cz+(V[:,2]-cz)*SZ]; N=N/np.c_[SX,np.where(yo>hy,k,np.where(nk,1.3,1.))*1.05,SZ]; N/=np.linalg.norm(N,axis=1,keepdims=True)
 # the app looks down from above, so the head tips back to meet it
 t=np.clip((yo-.56)/.13,0,1); t=np.maximum(t,rg); a=np.radians(14)*t*t*(3-2*t); hz=V[:nb][(yo[:nb]>.6)&(yo[:nb]<.66),2]; pv=np.array([0,.63*1.05,np.median(hz)]); ro=lambda q:np.c_[q[:,0],q[:,1]*np.cos(a)+q[:,2]*np.sin(a),q[:,2]*np.cos(a)-q[:,1]*np.sin(a)]; V=ro(V-pv)+pv; N=ro(N)
-c=(V[:nb,[0,2]].max(0)+V[:nb,[0,2]].min(0))/2; V[:,1]-=V[:nb,1].min(); V[:,0]-=c[0]; V[:,2]-=c[1]; s=.8/V[:,1].max(); V=V*s; V[:,1]-=.006
-im=Image.open('sheet.png'); b=io.BytesIO(); im.save(b,'WEBP',quality=85,method=6); mt=np.where(lv_>.5,-.75,-.6); mt[nb:]=X_['mat']; ao=np.ones(len(V))
+np.savez('pre.npz',V=V,N=N,F=F,nb=nb,lv=lv_,uv=uv,rg=rg,pid=X_['pid'])
+lv,pid=lv_,X_['pid']
+if os.path.exists('pose.py') and len(sys.argv)<3: exec(open('pose.py').read())
+c=(V[:nb,[0,2]].max(0)+V[:nb,[0,2]].min(0))/2; V[:,1]-=V[:nb,1].min(); V[:,0]-=c[0]; V[:,2]-=c[1]; s=.8/2.088*1.1; V=V*s; V[:,1]-=.006
+# crumbs left over from the cuts
+import scipy.sparse as sp_; _,q_=np.unique(np.round(V*2e4).astype(int),axis=0,return_inverse=True); q_=q_.ravel(); f_=q_[F]; n_=q_.max()+1; l_=sp_.csgraph.connected_components(sp_.coo_matrix((np.ones(2*len(f_)),(np.r_[f_[:,0],f_[:,1]],np.r_[f_[:,1],f_[:,2]])),(n_,n_)))[1][f_[:,0]]; k_=np.bincount(l_)[l_]>60; print('crumbs',(~k_).sum()); F=F[k_]
+im=Image.open('sheet.png'); b=io.BytesIO(); im.save(b,'WEBP',quality=85,method=6); mt=np.where(lv_>.5,-.75,-.6); mt[nb:nb+len(X_['mat'])]=X_['mat']; ao=np.ones(len(V))
 big=int(len(V)>65535); a=lambda x,t:np.asarray(x).astype(t).tobytes(); pad=lambda x:x+b'\0'*(-len(x)%4)
 d=[a(np.round(V*1e4),'<i2'),a(np.c_[np.round(N*127),np.round(mt*127)],'i1'),a(np.round(uv*65535),'<u2'),a(np.round(ao*255),'u1'),a(F,'<u4' if big else '<u2')]
 open(sys.argv[1],'wb').write(struct.pack('<4sIII',b'FIG1',len(V),len(F)*3,big)+b''.join(map(pad,d))+b.getvalue()); print(len(V),len(F),V.min(0).round(2),V.max(0).round(2),os.path.getsize(sys.argv[1])//1024,'KB')

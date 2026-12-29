@@ -82,6 +82,8 @@ nl_=res.mean(1); ok_=(nk_>.5)&(res[:,0]>1.35*res[:,2])&(nl_>.10); nt_=np.quantil
 tx=np.zeros((400,800),np.uint8); cv2.putText(tx,'DUKE',(300,245),cv2.FONT_HERSHEY_TRIPLEX,2.1,255,6,cv2.LINE_AA); cv2.line(tx,(190,15),(192,190),255,9,cv2.LINE_AA); cv2.line(tx,(145,70),(235,66),255,9,cv2.LINE_AA); tx=cv2.GaussianBlur(tx.astype(np.float32)/255,(0,0),1.6); u_=((X[:,0]-xm_)/.13+.5)*800; v_=((yj-.004)-X[:,1])/.065*400; tk=mp(tx,np.clip(u_,0,799),np.clip(v_,0,399))*(u_>0)*(u_<799)*(v_>0)*(v_<399)*nk_; res*=np.exp(-.85*tk)[:,None]
 # under the chin: no scribbles left over from the letters in the close picture
 ch_=np.nonzero((X[:,1]>yj-.012)&(X[:,1]<yj+.045)&(np.abs(X[:,0]-xm_)<.075)&(NN[:,2]>-.3)&(silv<.3))[0]; sb_=ch_[::max(1,len(ch_)//6000)]; ii_=cKDTree(X[sb_]).query(X[ch_],k=260,workers=4)[1]; md_=np.concatenate([np.quantile(res[sb_][q],.6,axis=1) for q in np.array_split(ii_,40)]); w_=ss(yj-.012,yj-.004,X[ch_,1])*(1-ss(yj+.022,yj+.045,X[ch_,1]))*(1-ss(.055,.075,np.abs(X[ch_,0]-xm_)))*.9; res[ch_]=res[ch_]*(1-w_)[:,None]+md_*w_[:,None]
+# the flanks, which the arms used to hide: plain skin
+fx=np.abs(X[:,0]-xm_-.012); fl=ss(.095,.115,fx)*(1-ss(.176,.186,fx))*ss(.110,.116,X[:,1])*(1-ss(.50,.57,X[:,1]))*(1-ss(.72,.95,np.abs(NN[:,2]))); fi=np.nonzero(fl>.01)[0]; g_s=(X[:,1]>.17)&(X[:,1]<.45)&(fx>.09)&(fx<.165)&(res[:,0]>1.3*res[:,2])&(res.mean(1)>.1); base=np.median(res[g_s],0); print('flank',len(fi),base.round(2)); res[fi]=res[fi]*(1-.88*fl[fi])[:,None]+(base*(.92+.16*(X[fi,1]-.1)/.4)[:,None])*(.88*fl[fi])[:,None]
 # the hands: skin all round, no leather, no loose white, two small rings
 CW=json.load(open('hand/cams.json')); qf=proj(np.array(CW['front']),Xw); qi=np.stack([(qf[:,1]*S/4).astype(int).clip(0,S//4-1),(qf[:,0]*S/4).astype(int).clip(0,S//4-1)]); ins=WW>.3; zt=np.full((S//4,S//4),-9.); np.maximum.at(zt,(qi[0][ins],qi[1][ins]),qf[ins,2]); zt=nd.maximum_filter(zt,3)
 def wp(polys): m=np.zeros((S,S),np.uint8); [cv2.fillPoly(m,[np.int32(a).reshape(-1,2)],1) for a in polys]; m=cv2.GaussianBlur(m.astype(np.float32),(0,0),4); return mp(m,qf[:,0]*S-.5,qf[:,1]*S-.5)
@@ -101,7 +103,7 @@ g2=cv2.GaussianBlur(r.normal(size=(Z,Z)).astype(np.float32),(0,0),1.3); g2/=g2.s
 rn=r.normal(size=(Z,Z)).astype(np.float32); rn=cv2.GaussianBlur(rn,(0,0),.7); rn/=rn.std(); res*=(1+.02*rn[y,x])[:,None]
 I=np.zeros((Z,Z,3),np.float32); I[y,x]=res; h=np.zeros((Z,Z),bool); h[y,x]=True; j=nd.distance_transform_edt(~h,return_distances=False,return_indices=True); I=I[j[0],j[1]]; mI=I.mean(-1,keepdims=True); I=mI+(I-mI)*np.where(I[...,:1]>1.2*I[...,2:],.76,.92); I*=np.where(I[...,:1]>1.2*I[...,2:],.9,1); G=float(sys.argv[1]) if len(sys.argv)>1 else 1.1; I=np.clip(I*G,0,1)
 # three small swatches in empty corners of the sheet, for the pieces that no picture paints: grills, mouth, hair
-rs_=np.random.default_rng(5); sz=[96,48,96]; fr=(~h).astype(np.uint8); fr[:4]=fr[-4:]=0; fr[:,:4]=fr[:,-4:]=0; box=[]
+rs_=np.random.default_rng(5); sz=[96,48,96,96,64]; fr=(~h).astype(np.uint8); fr[:4]=fr[-4:]=0; fr[:,:4]=fr[:,-4:]=0; box=[]
 for q_ in sz:
     e_=cv2.erode(np.pad(fr,1),np.ones((q_+4,q_+4)))[1:-1,1:-1]; ys_,xs_=np.nonzero(e_); assert len(ys_),q_; o_=np.argmax(ys_+xs_*.01); cy,cx=ys_[o_],xs_[o_]; y0_,x0_=cy-q_//2,cx-q_//2; box.append((int(x0_),int(y0_),q_)); fr[y0_-2:y0_+q_+2,x0_-2:x0_+q_+2]=0
 g_=lambda n:np.stack(np.meshgrid((np.arange(n)+.5)/n,(np.arange(n)+.5)/n),-1)
@@ -111,5 +113,7 @@ for yy_ in range(9):
 edge=np.clip(np.minimum(np.minimum(a[...,0],1-a[...,0]),np.minimum(a[...,1],1-a[...,1]))/.09,0,1); T0=((.36+.64*st)*(.32+.68*edge))[...,None]*np.array([.98,1.,1.03])
 b_=g_(48)[...,1:]; lip=np.array([.52,.27,.25]); T1_=np.where(b_<.35,lip+(np.array([.36,.13,.14])-lip)*(b_/.35),np.array([.36,.13,.14])+(np.array([.05,.012,.016])-np.array([.36,.13,.14]))*np.clip((b_-.35)/.4,0,1))
 a=g_(96); ln=cv2.GaussianBlur(rs_.normal(size=(96,96)).astype(np.float32),(0,0),sigmaX=.8,sigmaY=9); ln/=ln.std(); T2=(np.clip(.085+.11*np.exp(-((a[...,0]-.62)/.22)**2)+.028*ln,.03,.4)*(.55+.45*np.sin(np.pi*a[...,1])))[...,None]*np.array([1.04,1.,.97])
-for (x0_,y0_,q_),t_ in zip(box,(T0,T1_,T2)): I[y0_:y0_+q_,x0_:x0_+q_]=t_.clip(0,1); 
+sk_=(X[:,1]>.17)&(X[:,1]<.30)&(np.abs(X[:,0]-xm_)>.11)&(np.abs(X[:,0]-xm_)<.165)&(res[:,0]>1.3*res[:,2])&(res.mean(1)>.1); print('side skin',sk_.sum()); T4=np.tile(np.median(I[y[sk_],x[sk_]],0),(64,64,1))
+T3=np.clip(.075+.02*cv2.GaussianBlur(rs_.normal(size=(96,96)).astype(np.float32),(0,0),sigmaX=7,sigmaY=2.2)*13,.03,.2)[...,None]*np.array([1.03,1.,.95])
+for (x0_,y0_,q_),t_ in zip(box,(T0,T1_,T2,T3,T4)): I[y0_:y0_+q_,x0_:x0_+q_]=t_.clip(0,1); 
 json.dump(box,open('patch.json','w')); print('swatches',box); Image.fromarray((I*255).astype(np.uint8)).save('sheet.png')
