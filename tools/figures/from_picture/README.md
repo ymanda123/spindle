@@ -35,3 +35,9 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
    - `fit.py`, `icp.py`, `join.py`: the finer head is bent until the face sits on the picture and eased into the chest. The point pairs in `join.py` are read off the pictures by hand
    - `flow.py`, `thin.py`, `unwrap.py`, `relief.py`, `paint.py 1.2`: both pictures on the shape, stage light taken off the skin, sides filled from what is next to them and from the shape's own relief
    - `ship.py ../figures/wayne.bin` (tips the head back 14 degrees, because the app looks down from above), then step 6
+
+11. With pictures of every side plus a close-up of the head, use `all_sides_head/`. Lil Wayne is now made this way (step 10 was the version before):
+   - `prep.py` cuts the head out of every picture; `sides/shape.py` runs twice, once for the whole body and once for the head alone (close-up as `front`)
+   - `body/` and `head/` each hold their own `fit.py` and `flow.py`: a camera for every picture, then each picture bent onto its shape. `LM` in `head/flow.py` pins the right ear, eye, nose and lips by hand; the close-up's camera was set by hand too
+   - `join.py .06`: sets the head on the shoulders, remembers where every spot of it came from, and smooths a lump of hair no picture shows
+   - `thin.py`, `unwrap.py` (the face gets extra room on the sheet), `relief.py`, `paint.py 1.2`, `ship.py ../figures/wayne.bin`, then step 6. Paths in the scripts point at a working folder `/tmp/wz`
