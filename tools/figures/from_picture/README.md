@@ -49,3 +49,6 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
    - Hands: too small in a full-body picture, they come out as mittens. `shapew.py` makes the waist and hands as their own piece, `join2.py` puts it in, `canvw.py` and `hand/flow.py` prepare its pictures
    - Tattoos: thin clean lines, light enough to read. The blurred ink in the sheet is lifted to skin first. `retouch.py` runs after the canvases
    - `paint.py` keeps leather and silver off the hands and holds back bright patches of skin, because the app lights the figure again
+   - Open mouth (`yell/`, `mouth.py`, `teeth.py`): the shape model turns an open mouth into a lump. So the finished closed-mouth head is kept, `yell/` redraws its pictures with the mouth open, `mouth.py` moves lips and jaw in 3D and cuts along the lip line, and `teeth.py` puts in lips, tongue and teeth as separate pieces
+   - Braids: `teeth.py` also builds each braid as three strands wound round each other; `ship.py` takes the smooth cords away underneath
+   - `tat2.py`: lays more tattoos from close-up pictures on arms, shoulders and back, after `ink.py`. `yell/tat.py` does the neck

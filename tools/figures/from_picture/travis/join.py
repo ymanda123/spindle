@@ -17,13 +17,13 @@ for yaw in(-.25,0,.25,.45):
     e=np.sort(d)[:int(.8*len(d))].mean(); print(yaw,round(e,4),'scale',round(s/s0,3),'turn',np.degrees([np.arctan2(R[0,2],R[2,2]),np.arcsin(-R[1,2]),np.arctan2(R[1,0],R[1,1])]).round(1))
     if best is None or e<best[0]: best=(e,R,s,t)
 e,R,s,t=best; V=s*hv@R.T+t; o=V.copy(); lo=V[:,1].min()+float(sys.argv[1]) if len(sys.argv)>1 else V[:,1].min()+.045; hi=lo+.10; print('cut at',round(lo,3))
-w=1-np.clip((V[:,1]-lo)/(hi-lo),0,1); w=w*w*(3-2*w); i=np.nonzero(w>0)[0]; K=cKDTree(bv); bn=np.asarray(B0.vertex_normals)
+jw=np.load('mouth.npz')['jw']; assert len(jw)==len(V); w=(1-np.clip((V[:,1]-lo)/(hi-lo),0,1))*(1-np.clip(jw*1.5,0,1)); w=w*w*(3-2*w); i=np.nonzero(w>0)[0]; K=cKDTree(bv); bn=np.asarray(B0.vertex_normals)
 for sg in(.06,.035,.02,.012,.012):
     hn=np.asarray(trimesh.Trimesh(V,H.faces,process=False).vertex_normals); q=r.choice(i,min(30000,len(i)),False); d,j=K.query(V[q],k=6,workers=4); D=bv[j].mean(1)-V[q]; D=hn[q]*(D*hn[q]).sum(1,keepdims=True) if sg<.05 else D; ok=((bn[j[:,0]]*hn[q]).sum(1)>.5)&(d[:,0]<.09); q,D=q[ok],D[ok]; tt=cKDTree(V[q]); d,k=tt.query(V[i],k=80,workers=4); g=np.exp(-(d/sg)**2)+1e-9; F_=(D[k]*g[...,None]).sum(1)/g.sum(1)[:,None]; print(sg,'gap',np.linalg.norm(D,axis=1).mean().round(4)); V[i]+=F_*w[i,None]
 # the shoulders are the body's own; only neck, chains, head and braids come from the close-up head
 xc=np.median(V[V[:,1]>lo+.2,0]); dv,jv=cKDTree(bv).query(V,workers=4); bn=np.asarray(B0.vertex_normals); hn=np.asarray(trimesh.Trimesh(V,H.faces,process=False).vertex_normals); LX=.105
-drop=(np.abs(V[:,0]-xc)>LX)&(V[:,1]<.72)&(dv<.05)&((hn*bn[jv]).sum(1)>-.1); hk_=(V[:,1]>lo)&~drop; h=H.faces[hk_[H.faces].all(1)]
+drop=(np.abs(V[:,0]-xc)>LX)&(V[:,1]<.72)&(dv<.05)&((hn*bn[jv]).sum(1)>-.1); hk_=((V[:,1]>lo)|(jw>.3))&~(drop&(jw<.3)); h=H.faces[hk_[H.faces].all(1)]
 kb=(bv[:,1]<lo+.012)|((np.abs(bv[:,0]-xc)>LX-.012)&(bv[:,1]<.72)); b=B0.faces[kb[B0.faces].all(1)]
 m=trimesh.Trimesh(np.r_[bv,V],np.r_[b,h+len(bv)],process=False); sr=np.r_[np.zeros((len(bv),3)),o-V]; part=np.r_[np.zeros(len(bv)),np.ones(len(V))]
-cc=trimesh.graph.connected_component_labels(m.face_adjacency,node_count=len(m.faces)); n=np.bincount(cc); m.update_faces(n[cc]>1500); u=np.unique(m.faces); mp_=np.full(len(m.vertices),-1); mp_[u]=np.arange(len(u)); m2=trimesh.Trimesh(m.vertices[u],mp_[m.faces],process=False); m2.export('out/full.ply'); np.savez('join.npz',R=R,s=s,t=t,back=sr[u],part=part[u],V=m.vertices[u],lo=lo); print(len(b),len(h))
+cc=trimesh.graph.connected_component_labels(m.face_adjacency,node_count=len(m.faces)); n=np.bincount(cc); m.update_faces(n[cc]>1500); u=np.unique(m.faces); mp_=np.full(len(m.vertices),-1); mp_[u]=np.arange(len(u)); m2=trimesh.Trimesh(m.vertices[u],mp_[m.faces],process=False); m2.export('out/full.ply'); np.savez('join.npz',R=R,s=s,t=t,back=sr[u],part=part[u],V=m.vertices[u],lo=lo,jw=np.r_[np.zeros(len(bv)),jw][u]); print(len(b),len(h))
 import subprocess; subprocess.run([sys.executable,'shot4.py'])
