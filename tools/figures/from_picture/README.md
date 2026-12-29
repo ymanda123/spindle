@@ -80,3 +80,10 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
    - `pieces.py`: glasses (outline read off the painted head), grills tooth by tooth, ear studs. `waist.py`: belt with plates and buckle, wallet chain, bracelets, cross patches that follow the folds
    - `thin.py` takes the old legs out and presses the face back under the glasses; `paint.py` and `finish.py` take the painted glasses, belt and bracelets off the skin and colour the leather; `ship.py` works out how open every spot lies, so creases go dark
    - order: `skin2.py`, `mid.py`, then `full.sh cloth` (`full.sh` alone keeps the pants)
+
+17. Travis Scott's face, tattoos and physique were then corrected from real photos (a front portrait, a screaming profile, a shirtless front view). `travis/photos_pass/`, working folder `/tmp/ub` (a copy of `/tmp/ua`); the photos are not in this repository:
+   - `field.py` is one smooth movement of the whole head and body (longer face, narrower jaw, fuller lips, slimmer shoulders and arms) plus a new nose; `sculpt.py` (Blender, `bpy`) applies it to skin, braids, chains and studs together and smooths the result. `cmpf.py` and `cmpb.py` show photo and model side by side
+   - `ink.py` rolls each arm of the photo out flat, takes the skin's own light off so only the ink stays, and lays it along the arm of the model by length from shoulder to elbow; chest and ribs go by matched points. Read the real height of the shoulder first, or everything lands too low
+   - `ink.skin` puts the pores and features of the portrait on the face; the light of its flash gives way to the model's own tone
+   - `ship.py` marks living skin (-.5), which `js/figure.js` gives a thin uneven shine that slides as the disc turns
+   - order: `full.sh`

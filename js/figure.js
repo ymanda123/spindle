@@ -98,6 +98,9 @@ if(ph>.5){float k=.70+.36*smoothstep(-.5,.9,nl)*mix(.55,1.,sh);k*=mix(.80,1.03,A
 // Leather on such a figure (-.75): folds catch the key light and both coloured lights, so the shine moves as the disc turns.
 float le=smoothstep(-.64,-.71,A.y)*smoothstep(-.9,-.8,A.y);if(le>.01){vec3 g=sign(dt)*(lx*c1+ly*c2)*.012;vec3 m2=normalize(max(abs(dt),1e-9)*n-clamp(g/max(abs(dt),1e-9),-.7,.7)*abs(dt));float dk=1.-smoothstep(.30,.55,lum);
 vec3 sh2=(K*.17*ggx(m2,v,L,.40)*(.35+.65*sh)+K*.17*ggx(m2,v,lf,.46)+CA*.22*ggx(m2,v,la,.40)+CB*.22*ggx(m2,v,lb,.40))*A.x+room(reflect(-v,m2),.42)*(.09+.40*pow(1.-max(dot(m2,v),0.),4.))*A.x;c+=le*dk*sh2;}}
+// Living skin on such a figure (-.5): a thin uneven shine over the pores that slides as the disc turns.
+if(A.y<-.45&&A.y>-.55){vec3 g=sign(dt)*(lx*c1+ly*c2)*.003;vec3 m2=normalize(max(abs(dt),1e-9)*n-clamp(g/max(abs(dt),1e-9),-.5,.5)*abs(dt));float w=mix(.55,1.15,smoothstep(.12,.45,lum));
+c+=w*A.x*(K*.026*ggx(m2,v,L,.42)*(.4+.6*sh)+K*.016*ggx(m2,v,lf,.50)+CA*.045*ggx(m2,v,la,.42)+CB*.045*ggx(m2,v,lb,.42)+room(reflect(-v,m2),.5)*(.008+.07*pow(1.-max(dot(m2,v),0.),4.)));}
 // Strands of hair: N runs along the strand, so the shine slides over the waves as the disc turns.
 if(A.y<-.9){vec3 h=normalize(N);float sn=sqrt(max(0.,1.-pow(dot(h,L),2.))),sj=fract(U.y*91.7+U.x*571.3)*.12-.06;vec3 hv=normalize(L+v);float a1=dot(h,hv)+.06+sj,a2=dot(h,hv)-.12+sj;
 float s1=pow(max(0.,1.-a1*a1),90.),s2=pow(max(0.,1.-a2*a2),26.);vec3 q=pow(t.rgb,vec3(1.04));c=q*(.42+.62*sn*mix(.45,1.,sh))*A.x+(vec3(1.,.86,.74)*s1*.12+q*s2*.55)*sh*A.x*A.x;
