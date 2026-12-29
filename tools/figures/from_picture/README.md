@@ -74,3 +74,9 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
    - `unwrap.py` gives the face and neck about twice the picture space they had; the whole figure still fits one 2048 sheet
    - `paint.py` keeps the chains of the pictures off the skin and takes each neck tattoo from its sharpest view; `finish.py` shades the skin under the chains
    - order: `flat.py`, `chains.py`, `braids.py` (step 14), `thin.py`, `unwrap.py`, `relief.py`, `all.sh`
+
+16. Travis Scott's clothes and jewellery are now real pieces, modelled in Blender (`bpy`) on the body from step 15. `travis/pieces/`, working folder `/tmp/ua` (a copy of `/tmp/tz`):
+   - `leather.py` turns the legs into a cloth cut 9% too large and lets it drop on a slimmer body, so the leather folds by itself. A coarse cloth (.014) with stiff bending gives leather; a fine, soft one looks like crumpled paper
+   - `pieces.py`: glasses (outline read off the painted head), grills tooth by tooth, ear studs. `waist.py`: belt with plates and buckle, wallet chain, bracelets, cross patches that follow the folds
+   - `thin.py` takes the old legs out and presses the face back under the glasses; `paint.py` and `finish.py` take the painted glasses, belt and bracelets off the skin and colour the leather; `ship.py` works out how open every spot lies, so creases go dark
+   - order: `skin2.py`, `mid.py`, then `full.sh cloth` (`full.sh` alone keeps the pants)
