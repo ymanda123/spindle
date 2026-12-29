@@ -87,3 +87,8 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
    - `ink.skin` puts the pores and features of the portrait on the face; the light of its flash gives way to the model's own tone
    - `ship.py` marks living skin (-.5), which `js/figure.js` gives a thin uneven shine that slides as the disc turns
    - order: `full.sh`
+
+18. Travis Scott without the glasses. `travis/no_glasses/`, working folder `/tmp/uc` (a copy of `/tmp/ub`; only the changed scripts are here):
+   - `eyes.py` runs right after `sculpt.py`. The pictures only ever showed glasses, so the head had flat plates there: it reads the head as distances from an upright axis, takes the plates out, lets the skin close smoothly over the gap, then adds brow, sockets, lids, a slight frown and two eyeballs. The lid lines are read off the portrait and pass through the same mapping as its skin, so shape and picture meet
+   - `finish.py` first puts plain skin where glasses were painted, then `ink.skin` lays the portrait's eyes and brows over it; the eyeballs get their own small tile. `ship.py` gives them the app's wet eye material (.9)
+   - for the glasses back, use step 17
