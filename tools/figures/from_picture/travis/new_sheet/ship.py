@@ -2,9 +2,9 @@
 import sys,os,io,struct,numpy as np; from PIL import Image; from scipy.spatial import cKDTree
 D=np.load('thin.npz'); T=np.load('uv.npz'); k=np.c_[T['lv'],np.round(T['uv']*8192).astype(int)]; _,i,inv=np.unique(k,axis=0,return_index=True,return_inverse=True); F=inv.ravel().reshape(-1,3); v=T['lv'][i]; V,N=D['V'][v].astype(float),D['N'][v].astype(float); uv=np.c_[T['uv'][i,0],1-T['uv'][i,1]]
 J=np.load('join.npz'); _,j=cKDTree(J['V']).query(V,workers=4); hd=J['part'][j]; Vh=(V-J['t'])@J['R']/J['s']; ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); TIP=float(sys.argv[2]) if len(sys.argv)>2 else 6.
-w=ss(-.75,-.30,Vh[:,1]-.25*Vh[:,2]); a=np.radians(TIP)*w; pv=np.array([0,-.35,-.12])*J['s']@J['R'].T+J['t']
+w=ss(-.74,-.40,Vh[:,1]+.25*Vh[:,2]); a=np.radians(TIP)*w; pv=np.array([0,-.35,-.12])*J['s']@J['R'].T+J['t']
 def ro(q): return np.c_[q[:,0],q[:,1]*np.cos(a)+q[:,2]*np.sin(a),q[:,2]*np.cos(a)-q[:,1]*np.sin(a)]
-V=ro(V-pv)+pv; N=ro(N); c=(V[:,[0,2]].max(0)+V[:,[0,2]].min(0))/2; V[:,1]-=V[:,1].min(); V[:,0]-=c[0]; V[:,2]-=c[1]; V*=.80/V[:,1].max(); V[:,1]-=.006
+V=ro(V-pv)+pv; N=ro(N); HS=float(sys.argv[3]) if len(sys.argv)>3 else .85; p2=np.array([0,-.55,-.10])*J['s']@J['R'].T+J['t']; V=p2+(V-p2)*(1-(1-HS)*w)[:,None]; c=(V[:,[0,2]].max(0)+V[:,[0,2]].min(0))/2; V[:,1]-=V[:,1].min(); V[:,0]-=c[0]; V[:,2]-=c[1]; V*=.80/V[:,1].max(); V[:,1]-=.006
 kd=D['kind'][v]; im0=np.asarray(Image.open('sheet.png')).astype(float)/255; Zs=len(im0); co=im0[(uv[:,1]*Zs).astype(int).clip(0,Zs-1),(uv[:,0]*Zs).astype(int).clip(0,Zs-1)]; mt=np.full(len(V),-.6); mt[(kd==-1)&(co[:,0]>1.3*co[:,2])&(co.mean(1)>.09)]=-.5; mt[(kd>=0)&(kd<2)]=.96; mt[kd==2]=-.6; ao=np.ones(len(V))
 import trimesh; from trimesh.ray.ray_pyembree import RayMeshIntersector as RI
 ry=RI(trimesh.Trimesh(V,F,process=False)); g_=np.random.default_rng(1).normal(size=(56,3)); g_/=np.linalg.norm(g_,axis=1,keepdims=True); m_=np.nonzero(kd>=0)[0]; oc=np.zeros(len(m_)); o_=V[m_]+N[m_]*.0006

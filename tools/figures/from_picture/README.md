@@ -105,4 +105,4 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
     - `head/pins.py` sets the head's depth from the side pictures; `head/flow.py`, `body/fit.py`, `body/flow.py`, `touch.py` line everything up
     - `join.py` melts the head into the body as two distance fields, so the neck has no seam
     - `post.sh`: `chains.py` (soft ropes off, real links, pendant and studs on), `plaits.py` (woven braids over the soft hair), `thin.py`, `unwrap.py`, `paint.py`
-    - `go.sh`: `finish.py` (even skin, `INK` is the tattoo strength, glasses, neck lettering), `ship.py`, then slim, index and build
+    - `go.sh`: `finish.py` (even skin, `INK` is the tattoo strength, glasses, neck lettering), `ship.py` (tips the head and sets its size: `HS` .85, because the app looks down and a head at the sheet's own size looks too big), then slim, index and build
