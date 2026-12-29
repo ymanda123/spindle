@@ -13,10 +13,10 @@ def run_over(im,a,er):      # colours of the figure run a little past its outlin
     e=cv2.distanceTransform((a>160).astype(np.uint8),cv2.DIST_L2,5); j=nd.distance_transform_edt(e<er,return_distances=False,return_indices=True); return im[j[0],j[1]],e
 
 # where every spot was before the two pieces were eased together, and in the head's own space
-kj=cKDTree(J['V']); dj,ij=kj.query(X,k=4,workers=4); wj=1/(dj+1e-4); wj/=wj.sum(1,keepdims=True); pt=(J['part'][ij]*wj).sum(1); hd=pt>.5; same=(J['part'][ij]==hd[:,None]); wj=wj*(same+1e-9); wj/=wj.sum(1,keepdims=True); off=(J['back'][ij]*wj[...,None]).sum(1); Xo=X+off; Xh=(Xo-J['t'])@J['R']/J['s']; Nh=NN@J['R']; HW=ss(.35,.65,pt); HW[isb]=0; pt[isb]=0
+kj=cKDTree(J['V']); dj,ij=kj.query(X,k=4,workers=4); wj=1/(dj+1e-4); wj/=wj.sum(1,keepdims=True); pt=(J['part'][ij]*wj).sum(1); hd=pt>.5; same=(J['part'][ij]==hd[:,None]); wj=wj*(same+1e-9); wj/=wj.sum(1,keepdims=True); off=(J['back'][ij]*wj[...,None]).sum(1); Xo=X+off; Xh=(Xo-J['t'])@J['R']/J['s']; Nh=NN@J['R']; HW=ss(.35,.65,pt); HW[isb]=0; pt[isb]=0; HWp=HW*(1-ss(-.60,-.68,Xh[:,1])*ss(-.05,.08,Xh[:,2])*(1-ss(.34,.42,np.abs(Xh[:,0]))))
 P=[];W=[];Q=[];ED=[];names=[]; bias=dict(bfront=1,bback=.95,bleft=.80,bright=.80,hfront=1.35,hback=.85,hleft=1.0,hright=1.0)
 for d_ in('body','head'):
-    C=json.load(open(d_+'/cams.json')); FL=np.load(d_+'/flow.npz'); SC=json.load(open(d_+'/scale.json')); XX,NX=dict(body=(Xo,NN),head=(Xh,Nh))[d_]; GT=dict(body=(1-.97*HW)*~isb,head=HW)[d_]; RR,SS_=J['R'],float(J['s'])
+    C=json.load(open(d_+'/cams.json')); FL=np.load(d_+'/flow.npz'); SC=json.load(open(d_+'/scale.json')); XX,NX=dict(body=(Xo,NN),head=(Xh,Nh))[d_]; GT=dict(body=(1-.97*HWp)*~isb,head=HWp)[d_]; RR,SS_=J['R'],float(J['s'])
     for k in C:
         nm=d_[0]+k; p=np.array(C[k]); A=axes(p); eye=np.array([0,0,1/p[3]])@A; tv=eye-XX; tv/=np.linalg.norm(tv,axis=1,keepdims=True); nv=(NX*tv).sum(1); tb=tv if d_=='body' else tv@RR.T; vis=np.zeros(len(X),bool); gate=GT>.001; fr=np.nonzero((nv>.03)&gate)[0]
         for j in np.array_split(fr,8): vis[j]=~ry.intersects_any(X[j]+NN[j]*.004+tb[j]*.003,tb[j])
