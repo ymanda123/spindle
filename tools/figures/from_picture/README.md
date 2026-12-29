@@ -98,3 +98,11 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
     grows the new ones out of the old arm, `mic.py` turns the microphone, and `finish.py` uses MakeHuman's own skin picture for
     creases and nails, in this figure's skin tone. The body and face stay picture-made: a whole MakeHuman body was tried and
     looked less like the artist. Run after step 18 with `full.sh`.
+
+20. **Travis Scott again, from one all-sides sheet** (`travis/new_sheet/`, working folder `/tmp/va`). Replaces steps 12 to 19: step 11's
+    recipe on a sheet that shows the final pose (front, back, both sides, head close-up).
+    - `up.py`, `cutout.py` (one picture per process), `prep.py`, `run.sh`: pictures in, body and head shapes out
+    - `head/pins.py` sets the head's depth from the side pictures; `head/flow.py`, `body/fit.py`, `body/flow.py`, `touch.py` line everything up
+    - `join.py` melts the head into the body as two distance fields, so the neck has no seam
+    - `post.sh`: `chains.py` (soft ropes off, real links, pendant and studs on), `plaits.py` (woven braids over the soft hair), `thin.py`, `unwrap.py`, `paint.py`
+    - `go.sh`: `finish.py` (even skin, `INK` is the tattoo strength, glasses, neck lettering), `ship.py`, then slim, index and build
