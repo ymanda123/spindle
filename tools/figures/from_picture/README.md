@@ -59,3 +59,11 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
    - `body/` and `head/`: `fit.py` for the cameras, `flow.py` with hand-read landmarks
    - `stick.py` removes a loose strap that came out as a rod; `join.py -.45` sets the head on the body
    - `relief.py`, `thin.py`, `unwrap.py`, `paint.py`, then `go.sh 1.15` (`finish.py`: stage light off the arms, clean denim behind the hands, dark shaved sides; `ship.py`: head tipped back 12 degrees)
+
+14. Travis Scott's head was then redone from a sheet of head pictures (both profiles, mouth close-ups, outlines); the body stays from step 13. `travis/head_sheet/`, working folder `/tmp/ty` next to `/tmp/tx`:
+   - `shape.py` with the two large profiles, the screaming front and the back gives skull, jaw and open mouth with teeth in one go. Large, matching pictures matter more than anything done afterwards
+   - `head/marks.py`: points read off each picture and the shape set the cameras (outlines fail here, the flying braids pull them off) and pin the bending in `head/flow.py`
+   - `crown.py`: raises the crown to the profile's outline, removes hair stubs on the temples and closes the holes, shortens the upper teeth
+   - `overold.py` lays the new head over the earlier one, so `join.py -.45` keeps its place on the body
+   - `clean.py` takes the braid off the face in the pictures, `braids.py` weaves it (and ten more) as real three-strand braids along paths traced on the profiles
+   - then `relief.py` and `all.sh`
