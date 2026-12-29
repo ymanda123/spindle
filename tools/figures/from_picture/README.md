@@ -41,3 +41,7 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
    - `body/` and `head/` each hold their own `fit.py` and `flow.py`: a camera for every picture, then each picture bent onto its shape. `LM` in `head/flow.py` pins the right ear, eye, nose and lips by hand; the close-up's camera was set by hand too
    - `join.py .06`: sets the head on the shoulders, remembers where every spot of it came from, and smooths a lump of hair no picture shows
    - `thin.py`, `unwrap.py` (the face gets extra room on the sheet), `relief.py`, `paint.py 1.2`, `ship.py ../figures/wayne.bin`, then step 6. Paths in the scripts point at a working folder `/tmp/wz`
+12. Travis Scott follows step 11 (`travis/` holds only the scripts that differ, working folder `/tmp/tr`), plus:
+   - `ink.py`: lifts the tattoos off a second, larger picture in another pose and lays them on the standing one, limb by limb, from point pairs read off by hand. Runs before `canv.py`
+   - `cord.py`: finds the braids by how thin the shape is under every point, so they are painted as hair all the way round
+   - `ship.py` marks the pants with material -.75: leather. `js/figure.js` adds a shine there that moves with the light

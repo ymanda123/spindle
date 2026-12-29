@@ -1491,7 +1491,7 @@ var FIGURES = [
   { "id": "tate", "name": "Tate McRae", "names": ["tate mcrae"], "v": "4b46dc", "rain": ["ember", "star"], "beams": [[1, 0.29, 0.29], [1, 0.69, 0.63], [0.35, 0.42, 1]] },
   { "id": "taylor", "name": "Taylor Swift", "names": ["taylor swift"], "v": "f6afa2", "rain": ["star", "confetti"], "beams": [[0.75, 0.54, 1], [1, 0.6, 0.78], [0.54, 0.78, 1]], "ball": true },
   { "id": "weeknd", "name": "The Weeknd", "names": ["the weeknd"], "v": "610ce2", "rain": ["ember", "star"], "beams": [[1, 0.1, 0.16], [1, 0.48, 0.1], [0.29, 0.1, 1]] },
-  { "id": "travis", "name": "Travis Scott", "names": ["travis scott"], "v": "9dea0f", "rain": ["ember", "bill"], "beams": [[1, 0.48, 0.16], [0.54, 0.24, 1], [1, 0.82, 0.54]] },
+  { "id": "travis", "name": "Travis Scott", "names": ["travis scott"], "v": "0cc303", "rain": ["star", "confetti"], "beams": [[0.42, 0.57, 1], [0.88, 0.72, 0.66], [0.93, 0.83, 0.7]], "marble": 1, "size": 2.5 },
   { "id": "tyler", "name": "Tyler, The Creator", "names": ["tyler, the creator", "tyler the creator"], "v": "1e382e", "rain": ["petal", "star"], "beams": [[0.48, 0.82, 0.54], [0.96, 0.69, 0.78], [0.96, 0.85, 0.42]] },
   { "id": "yeat", "name": "Yeat", "names": ["yeat"], "v": "1b03c9", "rain": ["gem", "ember"], "beams": [[0.69, 1, 0.23], [0.42, 0.23, 1], [0.94, 0.94, 0.94]] },
   { "id": "thug", "name": "Young Thug", "names": ["young thug"], "v": "e1fb9c", "rain": ["gem", "star"], "beams": [[0.29, 1, 0.54], [1, 0.29, 0.6], [1, 0.88, 0.29]] },
@@ -1634,7 +1634,10 @@ vec3 sp=K*1.2*ggx(n,v,L,ro)*sh*(f0+.02)+CA*2.*ggx(n,v,la,ro)*ao*(f0+.02)+CB*2.*g
 vec3 c=al*(1.-me)*d*(1.-f1)+sp+room(reflect(-v,n),ro)*f1*mix(.45,1.,ao)*(1.+2.*me);
 c*=.62;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.86)*.95;
 // A figure made from a picture carries the picture's own light, so the room only shades it a little and rims it.
-if(ph>.5){float k=.70+.36*smoothstep(-.5,.9,nl)*mix(.55,1.,sh);k*=mix(.80,1.03,A.x);vec3 q=pow(t.rgb,vec3(1.04));c=q*k*mix(vec3(1.),vec3(1.03,1.,.96),.6)+(CA*pow(max(dot(n,la),0.),2.)+CB*pow(max(dot(n,lb),0.),2.))*(.10+.45*pow(1.-nv,2.5))*(lum*.8+.2)*A.x;}
+if(ph>.5){float k=.70+.36*smoothstep(-.5,.9,nl)*mix(.55,1.,sh);k*=mix(.80,1.03,A.x);vec3 q=pow(t.rgb,vec3(1.04));c=q*k*mix(vec3(1.),vec3(1.03,1.,.96),.6)+(CA*pow(max(dot(n,la),0.),2.)+CB*pow(max(dot(n,lb),0.),2.))*(.10+.45*pow(1.-nv,2.5))*(lum*.8+.2)*A.x;
+// Leather on such a figure (-.75): folds catch the key light and both coloured lights, so the shine moves as the disc turns.
+float le=smoothstep(-.64,-.71,A.y)*smoothstep(-.9,-.8,A.y);if(le>.01){vec3 g=sign(dt)*(dFdx(lum)*c1+dFdy(lum)*c2)*.012;vec3 m2=normalize(max(abs(dt),1e-9)*n-clamp(g/max(abs(dt),1e-9),-.7,.7)*abs(dt));float dk=1.-smoothstep(.30,.55,lum);
+vec3 sh2=(K*.17*ggx(m2,v,L,.40)*(.35+.65*sh)+K*.17*ggx(m2,v,lf,.46)+CA*.22*ggx(m2,v,la,.40)+CB*.22*ggx(m2,v,lb,.40))*A.x+room(reflect(-v,m2),.42)*(.09+.40*pow(1.-max(dot(m2,v),0.),4.))*A.x;c+=le*dk*sh2;}}
 // Strands of hair: N runs along the strand, so the shine slides over the waves as the disc turns.
 if(A.y<-.9){vec3 h=normalize(N);float sn=sqrt(max(0.,1.-pow(dot(h,L),2.))),sj=fract(U.y*91.7+U.x*571.3)*.12-.06;vec3 hv=normalize(L+v);float a1=dot(h,hv)+.06+sj,a2=dot(h,hv)-.12+sj;
 float s1=pow(max(0.,1.-a1*a1),90.),s2=pow(max(0.,1.-a2*a2),26.);vec3 q=pow(t.rgb,vec3(1.04));c=q*(.42+.62*sn*mix(.45,1.,sh))*A.x+(vec3(1.,.86,.74)*s1*.12+q*s2*.55)*sh*A.x*A.x;
