@@ -67,3 +67,10 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
    - `overold.py` lays the new head over the earlier one, so `join.py -.45` keeps its place on the body
    - `clean.py` takes the braid off the face in the pictures, `braids.py` weaves it (and ten more) as real three-strand braids along paths traced on the profiles
    - then `relief.py` and `all.sh`
+
+15. Travis Scott's face, neck and chains were then sharpened, everything else kept. `travis/sharpen/`, working folder `/tmp/tz` (a copy of `/tmp/ty`):
+   - `flat.py` cuts the lumpy chain off and puts smooth skin between neck and shoulders
+   - `chains.py` (Blender, `bpy`) models the Cuban chain and the diamond chain link by link, resting on that skin
+   - `unwrap.py` gives the face and neck about twice the picture space they had; the whole figure still fits one 2048 sheet
+   - `paint.py` keeps the chains of the pictures off the skin and takes each neck tattoo from its sharpest view; `finish.py` shades the skin under the chains
+   - order: `flat.py`, `chains.py`, `braids.py` (step 14), `thin.py`, `unwrap.py`, `relief.py`, `all.sh`

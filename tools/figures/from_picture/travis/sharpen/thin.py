@@ -1,0 +1,7 @@
+"""Dense shape -> light mesh with the dense shape's own normals. The head keeps far more of its triangles than the body. Braids and chains join as they are."""
+import trimesh,fast_simplification as f,numpy as np; from scipy.spatial import cKDTree
+m=trimesh.load('out/full.ply',process=False); J=np.load('join.npz'); R,s,t=J['R'],float(J['s']),J['t']; hd=J['part']>.5; Vs,Fs,Ns=[],[],[]; n0=0
+for part,keep,it in((False,38000,6),(True,56000,3)):
+    F=m.faces[(hd==part)[m.faces].all(1)]; u=np.unique(F); mp=np.full(len(m.vertices),-1); mp[u]=np.arange(len(u)); q=trimesh.Trimesh(m.vertices[u],mp[F],process=False); trimesh.smoothing.filter_taubin(q,lamb=.5,nu=.52,iterations=it); v,tr=f.simplify(np.asarray(q.vertices,np.float32),q.faces,1-keep/len(q.faces),agg=2); d,i=cKDTree(q.vertices).query(v,k=5,workers=4); n=np.asarray(q.vertex_normals)[i].mean(1); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9; Vs.append(v); Fs.append(tr+n0); Ns.append(n); n0+=len(v); print(part,len(v),len(tr))
+nm=sum(map(len,Fs)); nv=n0; b=np.load('braids.npz'); c=np.load('chains.npz'); Vs+= [b['V'],s*c['V']@R.T+t]; Fs+=[b['F']+nv,c['F']+nv+len(b['V'])]; Ns+=[b['N'],c['N']@R.T]
+np.savez('thin.npz',V=np.concatenate(Vs),F=np.concatenate(Fs),N=np.concatenate(Ns),main=nm,nv=nv,nb=nm+len(b['F']),h=np.r_[np.zeros(nv),b['h'],np.zeros(len(c['V']))],cuv=np.r_[np.zeros((nv+len(b['V']),2)),c['uv']],kind=np.r_[np.full(nv+len(b['V']),-1),c['kind']]); print('all',len(np.concatenate(Fs)))
