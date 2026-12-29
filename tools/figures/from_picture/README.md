@@ -45,3 +45,7 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
    - `ink.py`: lifts the tattoos off a second, larger picture in another pose and lays them on the standing one, limb by limb, from point pairs read off by hand. Runs before `canv.py`
    - `cord.py`: finds the braids by how thin the shape is under every point, so they are painted as hair all the way round
    - `ship.py` marks the pants with material -.75: leather. `js/figure.js` adds a shine there that moves with the light
+   - Build: the shape model comes out 10 to 15% too wide, with a big head on a short neck. `meas.py` compares widths per height with the cut-outs; `ship.py` (SX, SZ, `off`, `k`) corrects them
+   - Hands: too small in a full-body picture, they come out as mittens. `shapew.py` makes the waist and hands as their own piece, `join2.py` puts it in, `canvw.py` and `hand/flow.py` prepare its pictures
+   - Tattoos: thin clean lines, light enough to read. The blurred ink in the sheet is lifted to skin first. `retouch.py` runs after the canvases
+   - `paint.py` keeps leather and silver off the hands and holds back bright patches of skin, because the app lights the figure again

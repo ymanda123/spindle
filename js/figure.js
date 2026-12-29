@@ -83,6 +83,7 @@ void main(){float mk=1.;vec4 t=TEX(X,U,-.7);if(t.a<(H<1.?.42:.12))discard;vec3 v
 if(R>0.){float k=(E.y-R+1.)/(E.y-P.y);vec3 q=E+(P-E)*k;if(length(q.xz)>1.84)discard;mk=mix(.06,1.,smoothstep(B.w-.008,B.w+.008,length(q.xz)));}
 float m=abs(A.y),ph=step(A.y,-.45),sk=step(A.y,-.05)*(1.-ph),me=step(.93,m),ey=step(.87,m)*step(m,.92);float lum=dot(t.rgb,vec3(.3,.6,.1));
 float hh=lum*mix(.010,.0025,sk);vec3 dx=dFdx(P),dy=dFdy(P);vec3 c1=cross(dy,n),c2=cross(n,dx);float dt=dot(dx,c1);
+vec2 ux=dFdx(U),uy=dFdy(U);float l0=dot(TEX(X,U,.6).rgb,vec3(.3,.6,.1)),lx=dot(TEX(X,U+ux,.6).rgb,vec3(.3,.6,.1))-l0,ly=dot(TEX(X,U+uy,.6).rgb,vec3(.3,.6,.1))-l0;
 if(m<.55){vec3 g=sign(dt)*(dFdx(hh)*c1+dFdy(hh)*c2);n=normalize(max(abs(dt),1e-9)*n-clamp(g/max(abs(dt),1e-9),-1.2,1.2)*abs(dt));}
 vec3 al=pow(t.rgb,vec3(2.2));al*=mix(vec3(.9),vec3(1.04,.98,.95),sk);float ro=mix(mix(.86,.20,smoothstep(.08,.85,m)),.46,sk),ao=mix(A.x,max(A.x,.75),ey);al=mix(al,min(al*1.5,1.),ey);
 float nl=dot(n,L),sh=lit(P+n*.025,.0045);vec3 wr=mix(vec3(.12),vec3(.42,.20,.14),sk);vec3 kd=clamp((nl+wr)/(1.+wr),0.,1.);kd*=kd*.35+.65;vec3 ss=mix(vec3(sh),pow(vec3(sh+.001),vec3(.62,.95,1.05)),sk);
@@ -95,7 +96,7 @@ c*=.62;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2)
 // A figure made from a picture carries the picture's own light, so the room only shades it a little and rims it.
 if(ph>.5){float k=.70+.36*smoothstep(-.5,.9,nl)*mix(.55,1.,sh);k*=mix(.80,1.03,A.x);vec3 q=pow(t.rgb,vec3(1.04));c=q*k*mix(vec3(1.),vec3(1.03,1.,.96),.6)+(CA*pow(max(dot(n,la),0.),2.)+CB*pow(max(dot(n,lb),0.),2.))*(.10+.45*pow(1.-nv,2.5))*(lum*.8+.2)*A.x;
 // Leather on such a figure (-.75): folds catch the key light and both coloured lights, so the shine moves as the disc turns.
-float le=smoothstep(-.64,-.71,A.y)*smoothstep(-.9,-.8,A.y);if(le>.01){vec3 g=sign(dt)*(dFdx(lum)*c1+dFdy(lum)*c2)*.012;vec3 m2=normalize(max(abs(dt),1e-9)*n-clamp(g/max(abs(dt),1e-9),-.7,.7)*abs(dt));float dk=1.-smoothstep(.30,.55,lum);
+float le=smoothstep(-.64,-.71,A.y)*smoothstep(-.9,-.8,A.y);if(le>.01){vec3 g=sign(dt)*(lx*c1+ly*c2)*.012;vec3 m2=normalize(max(abs(dt),1e-9)*n-clamp(g/max(abs(dt),1e-9),-.7,.7)*abs(dt));float dk=1.-smoothstep(.30,.55,lum);
 vec3 sh2=(K*.17*ggx(m2,v,L,.40)*(.35+.65*sh)+K*.17*ggx(m2,v,lf,.46)+CA*.22*ggx(m2,v,la,.40)+CB*.22*ggx(m2,v,lb,.40))*A.x+room(reflect(-v,m2),.42)*(.09+.40*pow(1.-max(dot(m2,v),0.),4.))*A.x;c+=le*dk*sh2;}}
 // Strands of hair: N runs along the strand, so the shine slides over the waves as the disc turns.
 if(A.y<-.9){vec3 h=normalize(N);float sn=sqrt(max(0.,1.-pow(dot(h,L),2.))),sj=fract(U.y*91.7+U.x*571.3)*.12-.06;vec3 hv=normalize(L+v);float a1=dot(h,hv)+.06+sj,a2=dot(h,hv)-.12+sj;
