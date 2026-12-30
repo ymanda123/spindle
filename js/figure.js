@@ -72,8 +72,9 @@ precision highp float;
 #define O gl_FragColor
 #define FLAT
 `];
-const VS = `IN vec3 p;IN vec4 n;IN vec2 w;IN float a;uniform mat4 M,V;VOUT vec3 P,N;VOUT vec2 U;VOUT vec2 A;
-void main(){vec4 q=M*vec4(p*1e-4,1.);P=q.xyz;N=mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n.xyz;U=w;A=vec2(a,n.w);gl_Position=V*q;}`;
+const VS = `IN vec3 p;IN vec4 n;IN vec2 w;IN float a;uniform mat4 M,V;uniform float T;VOUT vec3 P,N;VOUT vec2 U;VOUT vec2 A;
+// Juice in a glass (-.82) and the ice in it (-.85): w holds the angle and how much the spot moves, a the distance from the middle. The surface tips to and fro and ripples; the cubes ride on it, bob and drift.
+void main(){vec3 o=p*1e-4;if(n.w<-.8&&n.w>-.87){float h=w.x*6.2832,g=.75+.25*sin(T*.43);o.y+=w.y*a*g*(.0046*(cos(h)*sin(T*2.7)+sin(h)*sin(T*2.2+1.))+.0011*sin(h*3.+T*5.3));if(n.w<-.835)o+=vec3(.0016*sin(T*.9+h*3.),.0011*sin(T*1.9+h*2.),.0016*cos(T*.7+h*5.));}vec4 q=M*vec4(o,1.);P=q.xyz;N=mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n.xyz;U=w;A=vec2(a,n.w);gl_Position=V*q;}`;
 // How much of the key light reaches a point, softened at the edges.
 const SHADE = `uniform float Q;uniform sampler2D Z;uniform mat4 S;float lit(vec3 q,float soft){
 #ifdef FLAT
@@ -118,9 +119,14 @@ c+=w*A.x*(K*.026*ggx(m2,v,L,.42)*(.4+.6*sh)+K*.016*ggx(m2,v,lf,.50)+CA*.045*ggx(
 if(A.y<-.9){vec3 h=normalize(N);float sn=sqrt(max(0.,1.-pow(dot(h,L),2.))),sj=fract(U.y*91.7+U.x*571.3)*.12-.06;vec3 hv=normalize(L+v);float a1=dot(h,hv)+.06+sj,a2=dot(h,hv)-.12+sj;
 float s1=pow(max(0.,1.-a1*a1),90.),s2=pow(max(0.,1.-a2*a2),26.);vec3 q=pow(t.rgb,vec3(1.04));c=q*(.42+.62*sn*mix(.45,1.,sh))*A.x+(vec3(1.,.86,.74)*s1*.12+q*s2*.55)*sh*A.x*A.x;
 c+=(CA*pow(max(0.,1.-pow(dot(h,normalize(la+v)),2.)),30.)*max(0.,dot(-v,la)+.6)+CB*pow(max(0.,1.-pow(dot(h,normalize(lb+v)),2.)),30.)*max(0.,dot(-v,lb)+.6))*.10*A.x;}
+// A glass of juice: the drink glows and swirls, the ice is pale, the glass (-.88) shows only its edges and glints (A.x is how solid it is).
+float ga=1.;if(A.y<-.8&&A.y>-.895){vec3 gl=K*.5*ggx(n,v,L,.16)*sh+CA*.6*ggx(n,v,la,.2)+CB*.6*ggx(n,v,lb,.2)+K*.12*ggx(n,v,lf,.2);float f=pow(1.-nv,2.);
+if(A.y>-.835){float s=vn(n.xz*2.4+vec2(T*.35,P.y*34.-T*.5)),b=vn(n.xz*5.+vec2(-T*.5,P.y*70.+T*.8));c=mix(vec3(.80,.66,.10),vec3(1.,.93,.42),.25+.55*s+.25*b)*(.72+.30*max(nl,0.)*sh+.10*smoothstep(.6,.9,n.y))+(CA+CB)*.10*f+gl*.35;}
+else if(A.y>-.865)c=mix(vec3(.90,.88,.74),vec3(1.),smoothstep(.2,.9,n.y))*(.66+.34*max(nl,0.)*sh)+gl*.6+f*.12;
+else{ga=clamp(f*.72+A.x*.6+dot(gl,vec3(.4)),0.,1.);if(ga<.26)discard;c=mix(vec3(.50,.56,.62),vec3(.92,.96,1.),clamp(f+A.x*.25,0.,1.))*.8+(CA+CB)*.12*f+gl;}}
 float a=clamp((t.a-.42)/max(fwidth(t.a),.02)+.5,0.,1.);if(H<1.){float y=(P.y-B.x)/B.y+.035*(vn(P.xz*9.+P.y*5.)-.5),f=H*1.14-.07,s=smoothstep(f+.012,f-.012,y),e=exp(-pow((y-f)/.022,2.))*smoothstep(0.,.05,H);
 float rim=pow(1.-nv,1.6),ln=.72+.28*sin(P.y*190.-T*5.),bd=smoothstep(.93,1.,sin(P.y*2.2-T*1.7));vec3 o=mix(HC,vec3(lum)*1.1+HC*.25,.35)*(.16+lum*.75)*ln+HC*(rim*1.05+.16*bd+.05);
-c=mix(o,c,s)+(HC*.8+.35)*e;a=mix(clamp(.34+rim*.6+lum*.35,0.,.92)*F,1.,s);}
+c=mix(o,c,s)+(HC*.8+.35)*e;a=mix(clamp(.34+rim*.6+lum*.35,0.,.92)*F,1.,s);}a*=ga;
 if(R>0.){a*=mk*B.z*exp(-max(0.,R-1.-P.y)*.85);}O=vec4(c,a);}`;
 const GROUND = [`IN vec3 p;uniform mat4 V;uniform float Y;VOUT vec3 P;void main(){P=vec3(p.x*1.86,Y,p.y*1.86);gl_Position=V*vec4(P,1.);}`,
   `uniform float H;VIN vec3 P;

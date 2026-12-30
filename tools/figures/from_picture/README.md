@@ -109,3 +109,11 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
     - `tats.py` (called by `finish.py`): the sheet's tattoos are only a few pixels wide, so clear drawings are lifted off two larger pictures (`ref/body.jpg`, `ref/jump.jpg`,
       not in the repo), freed of light and shadow, rolled round the arms and laid over chest, ribs and belly; the back's swirls are redrawn as strokes along their own direction.
       `strength` and `back` set how dark they are. `unwrap.py` gives the skin more of the picture sheet and the jeans less
+
+21. **Drake, from two sheets** (`drake/`, working folder `/tmp/dr`): one of the body from all sides, one of the head and the arm tattoos. Step 20's recipe, with
+    - `cutout.py`, `prep.py`: pictures cut out; what the hands hold and the glasses come off, to be put back as real pieces
+    - `skull.py`: takes the shape model's rope lumps off the hair, so the woven braids sit on a clean skull
+    - `join.py`, `pieces.py` (braids, rimless glasses, studs, watch, beads, a glass of juice with ice), `thin.py`, `unwrap.py`, `paint.py` (all of it: `all.sh`)
+    - `labs.py`: which spots are the raised arm, its sleeve and the cloth behind it, because the sheet's left view shows that arm hanging
+    - `extra.py` (called by `finish.py`): neck and vest edges cleaned, the large arm pictures rolled round the forearms
+    - `ship.py`: the drink's pieces carry numbers instead of a picture: angle round the glass, how much a spot moves, distance from the middle. The shader in `js/figure.js` tips and ripples the juice and floats the ice with them, which costs next to nothing

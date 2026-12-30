@@ -1,0 +1,4 @@
+cd /tmp/dr; P=/tmp/g3d/v/bin/python
+$P shape.py 8 1 h hd front,left,back,right > s2.log 2>&1
+$P shape.py 8 1 "" bd front,left,back,right > s1.log 2>&1
+$P dec.py 256 hd_1 bd_1 > d1.log 2>&1; echo ok >> d1.log

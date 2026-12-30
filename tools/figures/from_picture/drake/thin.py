@@ -1,0 +1,9 @@
+"""Dense shape -> light mesh with the dense shape's own normals; the head keeps more of its triangles. The chains join as they are."""
+import trimesh,fast_simplification as f,numpy as np; from scipy.spatial import cKDTree
+D=np.load('full.npz'); m=trimesh.Trimesh(D['V'],D['F'],process=False); J=np.load('join.npz'); pc=(J['w']>.5).astype(int); x_,y_,z_=D['V'].T; P0=((x_<-.265)&(y_<.02)&(y_>-.19))|((x_>.15)&(y_>.44)&(y_<.70)&(z_>.20)); pc=np.where((pc==0)&P0,2,pc); Vs,Fs,Ns=[],[],[]; n0=0
+for part,keep,it in((0,44000,3),(1,52000,2),(2,12000,2)):
+    vm=pc==part
+    for _ in range(4): f_=vm[m.faces].any(1); vm=vm.copy(); vm[m.faces[f_].ravel()]=True
+    F=m.faces[vm[m.faces].all(1)]; u=np.unique(F); mp=np.full(len(m.vertices),-1); mp[u]=np.arange(len(u)); q=trimesh.Trimesh(m.vertices[u],mp[F],process=False); e=np.sort(np.r_[q.faces[:,:2],q.faces[:,1:],q.faces[:,[0,2]]],1); ue,c=np.unique(e,axis=0,return_counts=True); rim=np.unique(ue[c==1]); o=np.asarray(q.vertices).copy(); trimesh.smoothing.filter_taubin(q,lamb=.5,nu=.52,iterations=it); vv=np.asarray(q.vertices).copy(); vv[rim]=o[rim]; q.vertices=vv
+    v,tr=f.simplify(np.asarray(q.vertices,np.float32),q.faces,max(0,1-keep/len(q.faces)),agg=2,lossless=False); d,i=cKDTree(q.vertices).query(v,k=5,workers=4); N=np.asarray(m.vertex_normals)[u]; n=N[i].mean(1); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9; Vs.append(v); Fs.append(tr+n0); Ns.append(n); n0+=len(v); print(part,len(v),len(tr),'far',(d[:,0]>.02).sum())
+nm=sum(map(len,Fs)); nv=n0; c=np.load('chains.npz'); np.savez('thin.npz',V=np.concatenate(Vs+[c['V']]),F=np.concatenate(Fs+[c['F']+nv]),N=np.concatenate(Ns+[c['N']]),main=nm,nv=nv,light=np.r_[np.full(nv,-1.),c['light']],kind=np.r_[np.full(nv,-1),c['kind']],cuv=np.r_[np.zeros((nv,2)),c['uv']]); print('all',nm,len(c['F']))

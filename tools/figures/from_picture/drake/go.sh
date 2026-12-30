@@ -1,0 +1,1 @@
+cd /tmp/dr; P=/tmp/g3d/v/bin/python; O=/home/user/spindle/figures/drake.bin; $P finish.py | tail -1 && $P ship.py $O ${1:-6} ${2:-.88} && cd /home/user/spindle && $P tools/figures/slim.py figures/drake.bin | head -1 && /tmp/bv/bin/python tools/figures/index.py >/dev/null && node build.mjs >/dev/null
