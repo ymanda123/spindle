@@ -1,20 +1,8 @@
 # Customize the figures yourself
 
-Open the [figure editor](https://ymanda123.github.io/spindle/editor.html), or tap **Customize this figure** in the app's visuals list.
-
-## Shape a figure
-
-1. Choose the figure at the top.
-2. Tap **Add your picture** to put a body or face picture beside it. Drag and pinch the picture to line it up. **Lay over** puts it on top of the figure.
-3. Use the **Face** and **Body** sliders. In **Mold**, pull, puff up or press in any spot with your finger.
-4. Tap **Save**, then **Save to my app**. The figure changes in Spindle on that device.
+`my-figures.txt` holds changes to the figures. The owner makes them in a private editor.
 
 ## Add an object
-
-1. In **Objects**, tap a shape. A line of code appears.
-2. Tap **Place by tapping** and touch the spot on the figure.
-3. Change the numbers and words in the line. The figure updates as you type.
-4. Save.
 
 One line is one object:
 
@@ -47,8 +35,7 @@ For a 3D file, [upload the .glb to the objects folder](https://github.com/ymanda
 
 ## Put it on every device
 
-1. In **Save**, tap **Copy the whole file**.
-2. [Open my-figures.txt on GitHub](https://github.com/ymanda123/spindle/edit/main/my-figures.txt), select everything, and paste.
-3. Tap **Commit changes** and wait about a minute.
+1. [Open my-figures.txt on GitHub](https://github.com/ymanda123/spindle/edit/main/my-figures.txt) and paste the figure's block at the end. If a figure is in there twice, the last one counts.
+2. Tap **Commit changes** and wait about a minute.
 
 `my-figures.txt` has one block per figure. It starts with `FIGURE` and the figure's id, then slider values, molding (`pull`, `puff`) and `ADD` lines. Lines that start with `#` are notes.

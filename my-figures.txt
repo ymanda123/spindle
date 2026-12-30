@@ -1,3 +1,3 @@
 # Your own changes to the 3D figures. The app reads this file every time it opens.
-# Make the lines with the editor: https://ymanda123.github.io/spindle/editor.html
+# If a figure is in here twice, the last one counts.
 # How it works: https://github.com/ymanda123/spindle/blob/main/CUSTOMIZE.md

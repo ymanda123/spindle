@@ -128,7 +128,6 @@ body.on main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}body.o
 @media(max-width:560px){#bar{grid-template-columns:auto minmax(0,1fr);row-gap:8px}#stage:not(.comp) #keys{grid-column:1/-1;grid-row:3;justify-content:center;gap:14px;position:relative}#stage:not(.comp) #queueBtn{position:absolute;right:0}#deck{padding-bottom:270px}.card .t .add{width:40px}}
 #rest{position:absolute;inset:0;z-index:5;width:100%;background:#000;color:#8d7a76;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;text-align:center}#rest b{color:#c9b5b0;font-weight:500}#stage.rest #rest{display:flex}#stage.rest>:not(#rest){visibility:hidden}
 .saver{display:flex;gap:12px;align-items:flex-start;margin:16px 0}.saver input{width:22px;height:22px;flex:none;accent-color:#5a1622}
-.shape{display:grid;place-items:center;text-decoration:none}
 </style>
 </head><body>
 <svg hidden><symbol id="sp" viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></symbol>
@@ -5185,7 +5184,7 @@ $("scenes").onclick = () => {
     choose("statue");
   } }, ...[["auto", `Automatic (${auto ? auto.name : "album cover"})`], ["", "Just the album cover"], ...FIGURES.map((f) => [f.id, f.name]).sort((a, b) => a[1].localeCompare(b[1]))].map(([value, textContent]) => el("option", { value, textContent })));
   who.value = pick ?? "auto";
-  const box = el("div", { className: "list" }, el("label", { className: "who" }, el("span", { textContent: "On the disc" }), who), ...pick ?? auto?.id ? [el("a", { className: "line shape", href: `editor.html?id=${pick ?? auto.id}`, textContent: "Customize this figure" })] : [], ...Object.entries(SCENES).map(([k, name]) => {
+  const box = el("div", { className: "list" }, el("label", { className: "who" }, el("span", { textContent: "On the disc" }), who), ...Object.entries(SCENES).map(([k, name]) => {
     const b = el("button", { textContent: name, onclick: () => choose(k) });
     b.setAttribute("aria-pressed", k === S2.scene);
     return b;

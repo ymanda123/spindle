@@ -387,7 +387,7 @@ $('scenes').onclick = () => {
     const v = who.value === 'auto' ? undefined : who.value; keep('spindle.figure', t.uri, v); if (cur() === t) visuals.tell({ figure: v }); choose('statue');
   } }, ...[['auto', `Automatic (${auto ? auto.name : 'album cover'})`], ['', 'Just the album cover'], ...FIGURES.map(f => [f.id, f.name]).sort((a, b) => a[1].localeCompare(b[1]))].map(([value, textContent]) => el('option', { value, textContent })));
   who.value = pick ?? 'auto';
-  const box = el('div', { className: 'list' }, el('label', { className: 'who' }, el('span', { textContent: 'On the disc' }), who), ...((pick ?? auto?.id) ? [el('a', { className: 'line shape', href: `editor.html?id=${pick ?? auto.id}`, textContent: 'Customize this figure' })] : []), ...Object.entries(SCENES).map(([k, name]) => {
+  const box = el('div', { className: 'list' }, el('label', { className: 'who' }, el('span', { textContent: 'On the disc' }), who), ...Object.entries(SCENES).map(([k, name]) => {
     const b = el('button', { textContent: name, onclick: () => choose(k) });
     b.setAttribute('aria-pressed', k === S.scene); return b;
   }));

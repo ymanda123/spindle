@@ -41,7 +41,7 @@ Base body, garments and textures: [MakeHuman](http://www.makehumancommunity.org/
 
 ## Customize the figures
 
-[The figure editor](https://ymanda123.github.io/spindle/editor.html) reshapes any figure with sliders and touch, shows a reference picture beside it, and adds objects from lines of code. [CUSTOMIZE.md](CUSTOMIZE.md) has the steps and every word the lines understand. `my-figures.txt` holds the changes for every device; the editor can also save them on one device only (localStorage, which wins over the file). `js/shape.js` does the work in both the app and the editor, `js/glb.js` reads 3D files, and `js/rigs.js` says where the face and joints are (made by `tools/figures/rigs/`; a new or changed figure needs new marks there). `editor.html` is built from `editor-page.html` and `js/editor.js` by `build.mjs`.
+`my-figures.txt` holds the owner's changes to the figures: slider values, molding and added objects. [CUSTOMIZE.md](CUSTOMIZE.md) lists every word its lines understand. `js/shape.js` applies them, `js/glb.js` reads 3D files, and `js/rigs.js` says where the face and joints are (made by `tools/figures/rigs/`; a new or changed figure needs new marks there). The owner's editor is private and not part of this repository; `editor.html` only shows what an earlier version saved on a device.
 
 ## Queue and background play
 
