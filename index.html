@@ -1454,7 +1454,7 @@ var FIGURES = [
   { "id": "djo", "name": "Djo", "names": ["djo"], "v": "ca708b", "rain": ["star", "bubble"], "beams": [[1, 0.6, 0.35], [0.54, 0.42, 1], [0.94, 0.88, 0.69]] },
   { "id": "doechii", "name": "Doechii", "names": ["doechii"], "v": "df776e", "rain": ["petal", "star"], "beams": [[0.42, 0.69, 0.29], [0.96, 0.82, 0.29], [0.94, 0.94, 0.88]] },
   { "id": "doja", "name": "Doja Cat", "names": ["doja cat"], "v": "91f074", "rain": ["ember", "petal"], "beams": [[1, 0.16, 0.29], [1, 0.54, 0.82], [0.63, 0.06, 0.19]] },
-  { "id": "drake", "name": "Drake", "names": ["drake"], "v": "949d3b", "rain": ["gem", "star"], "beams": [[0.9, 0.82, 0.68], [0.54, 0.36, 1], [0.91, 0.88, 0.82]], "marble": 1, "size": 2.5 },
+  { "id": "drake", "name": "Drake", "names": ["drake"], "v": "4fac3f", "rain": ["gem", "star"], "beams": [[0.9, 0.82, 0.68], [0.54, 0.36, 1], [0.91, 0.88, 0.82]], "marble": 1, "size": 2.5 },
   { "id": "dua", "name": "Dua Lipa", "names": ["dua lipa"], "v": "d760a5", "rain": ["star", "confetti"], "beams": [[1, 0.4, 0.75], [0.45, 0.5, 1], [1, 0.75, 0.4]], "moon": true, "ball": true },
   { "id": "sheeran", "name": "Ed Sheeran", "names": ["ed sheeran"], "v": "6d58e6", "rain": ["petal", "flake"], "beams": [[1, 0.63, 0.29], [0.29, 0.6, 1], [0.96, 0.88, 0.63]] },
   { "id": "langley", "name": "Ella Langley", "names": ["ella langley"], "v": "a7936b", "rain": ["petal", "ember"], "beams": [[1, 0.69, 0.35], [0.91, 0.48, 0.35], [0.54, 0.75, 0.88]] },
@@ -1525,7 +1525,7 @@ var figureFor = (artist, title, album) => {
   return f && ALBUMS.find(([o, a, s]) => o.of === f.id && (a.test(album || "") || a.test(title || "") || s.test((title || "").trim())))?.[0] || f;
 };
 function plain(d) {
-  if (d.m < 18e4) return d.idx;
+  if (d.m < 18e4) return d.idx.subarray(0, d.m0);
   const seen2 = /* @__PURE__ */ new Map(), to = new Uint32Array(d.n), out = [], cell = 110;
   for (let i = 0; i < d.n; i++) {
     const way = (d.nor[i * 4] > 0 ? 4 : 0) + (d.nor[i * 4 + 1] > 0 ? 2 : 0) + (d.nor[i * 4 + 2] > 0 ? 1 : 0);
@@ -1536,7 +1536,7 @@ function plain(d) {
       to[i] = i;
     } else to[i] = v;
   }
-  for (let i = 0; i < d.m; i += 3) {
+  for (let i = 0; i < d.m0; i += 3) {
     const a = to[d.idx[i]], b = to[d.idx[i + 1]], c = to[d.idx[i + 2]];
     if (a !== b && b !== c && a !== c) out.push(a, b, c);
   }
@@ -1592,6 +1592,8 @@ function loadFigure(f) {
       };
       const d = { n, m, big, p: take(Int16Array, n * 3), nor: take(Int8Array, n * 4), uv: take(Uint16Array, n * 2), ao: take(Uint8Array, n), idx: take(big ? Uint32Array : Uint16Array, m) };
       if (tag === 843532614) unpack(d);
+      d.m0 = d.m;
+      while (d.m0 && d.nor[d.idx[d.m0 - 1] * 4 + 3] === -113) d.m0 -= 3;
       let top = 0;
       for (let i = 1; i < d.p.length; i += 3) top = Math.max(top, d.p[i]);
       d.tall = top * 104e-6;
@@ -1672,7 +1674,11 @@ if(A.y<-.9){vec3 h=normalize(N);float sn=sqrt(max(0.,1.-pow(dot(h,L),2.))),sj=fr
 float s1=pow(max(0.,1.-a1*a1),90.),s2=pow(max(0.,1.-a2*a2),26.);vec3 q=pow(t.rgb,vec3(1.04));c=q*(.42+.62*sn*mix(.45,1.,sh))*A.x+(vec3(1.,.86,.74)*s1*.12+q*s2*.55)*sh*A.x*A.x;
 c+=(CA*pow(max(0.,1.-pow(dot(h,normalize(la+v)),2.)),30.)*max(0.,dot(-v,la)+.6)+CB*pow(max(0.,1.-pow(dot(h,normalize(lb+v)),2.)),30.)*max(0.,dot(-v,lb)+.6))*.10*A.x;}
 // A glass of juice: the drink glows and swirls, the ice is pale, the glass (-.88) shows only its edges and glints (A.x is how solid it is).
-float ga=1.;if(A.y<-.8&&A.y>-.895){vec3 gl=K*.5*ggx(n,v,L,.16)*sh+CA*.6*ggx(n,v,la,.2)+CB*.6*ggx(n,v,lb,.2)+K*.12*ggx(n,v,lf,.2);float f=pow(1.-nv,2.);
+float ga=1.;
+// Lenses of glasses (-.89): clear, with soft bars of light that slide across as the disc turns, stronger towards the edges.
+if(A.y<-.886&&A.y>-.895){vec3 r=reflect(-v,n);float s=r.x+r.y*.55,f=pow(1.-nv,3.),q=smoothstep(.30,.34,s)*smoothstep(.50,.46,s)+.6*smoothstep(.54,.57,s)*smoothstep(.63,.60,s)+.8*smoothstep(-.40,-.36,s)*smoothstep(-.22,-.26,s);vec3 g=min(K*.2*ggx(n,v,L,.12)*sh+CA*.3*ggx(n,v,la,.12)+CB*.3*ggx(n,v,lb,.12),vec3(1.));
+float w=q*.36;ga=clamp(.05+w+f*.45+dot(g,vec3(.09)),0.,.6);c=mix(vec3(.62,.70,.80),vec3(1.,.99,.97),clamp(w*3.+dot(g,vec3(.5)),0.,1.))+(CA+CB)*.10*f;}
+else if(A.y<-.8&&A.y>-.895){vec3 gl=K*.5*ggx(n,v,L,.16)*sh+CA*.6*ggx(n,v,la,.2)+CB*.6*ggx(n,v,lb,.2)+K*.12*ggx(n,v,lf,.2);float f=pow(1.-nv,2.);
 if(A.y>-.835){float s=vn(n.xz*2.4+vec2(T*.35,P.y*34.-T*.5)),b=vn(n.xz*5.+vec2(-T*.5,P.y*70.+T*.8));c=mix(vec3(.80,.66,.10),vec3(1.,.93,.42),.25+.55*s+.25*b)*(.72+.30*max(nl,0.)*sh+.10*smoothstep(.6,.9,n.y))+(CA+CB)*.10*f+gl*.35;}
 else if(A.y>-.865)c=mix(vec3(.90,.88,.74),vec3(1.),smoothstep(.2,.9,n.y))*(.66+.34*max(nl,0.)*sh)+gl*.6+f*.12;
 else{ga=clamp(f*.72+A.x*.6+dot(gl,vec3(.4)),0.,1.);if(ga<.26)discard;c=mix(vec3(.50,.56,.62),vec3(.92,.96,1.),clamp(f+A.x*.25,0.,1.))*.8+(CA+CB)*.12*f+gl;}}
@@ -1795,7 +1801,13 @@ function figureRenderer(gl, scene) {
       gl.disableVertexAttribArray(4);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i);
     };
-    const go2 = () => gl.drawElements(gl.TRIANGLES, d.m, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0), rough = () => {
+    const go2 = () => gl.drawElements(gl.TRIANGLES, d.m0, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0), lenses = () => {
+      if (d.m0 === d.m) return;
+      blend();
+      gl.depthMask(false);
+      gl.drawElements(gl.TRIANGLES, d.m - d.m0, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, d.m0 * (d.big ? 4 : 2));
+      gl.depthMask(true);
+    }, rough = () => {
       if (!few) return go2();
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, few.i);
       gl.drawElements(gl.TRIANGLES, few.m, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
@@ -1897,6 +1909,7 @@ function figureRenderer(gl, scene) {
     } else if (two) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     go2();
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+    lenses();
     gl.disable(gl.BLEND);
     gl.depthFunc(gl.LESS);
     gl.activeTexture(gl.TEXTURE1);

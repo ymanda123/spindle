@@ -12,14 +12,14 @@ export const figureFor = (artist, title, album) => { const f = whose(artist, tit
 
 // A plainer copy of a heavy mesh, for its shadow and its faint reflection: corners closer than a hair's breadth become one.
 function plain(d) {
-  if (d.m < 180000) return d.idx;
+  if (d.m < 180000) return d.idx.subarray(0, d.m0);
   const seen = new Map(), to = new Uint32Array(d.n), out = [], cell = 110;
   for (let i = 0; i < d.n; i++) {
     const way = (d.nor[i * 4] > 0 ? 4 : 0) + (d.nor[i * 4 + 1] > 0 ? 2 : 0) + (d.nor[i * 4 + 2] > 0 ? 1 : 0); // Both sides of thin cloth stay apart.
     const k = ((d.p[i * 3] / cell | 0) + 512) + ((d.p[i * 3 + 1] / cell | 0) + 512) * 1024 + ((d.p[i * 3 + 2] / cell | 0) + 512) * 1048576 + ((d.uv[i * 2] >> 12) * 16 + (d.uv[i * 2 + 1] >> 12) + way * 256) * 1073741824;
     const v = seen.get(k); if (v === undefined) { seen.set(k, i); to[i] = i; } else to[i] = v;
   }
-  for (let i = 0; i < d.m; i += 3) { const a = to[d.idx[i]], b = to[d.idx[i + 1]], c = to[d.idx[i + 2]]; if (a !== b && b !== c && a !== c) out.push(a, b, c); }
+  for (let i = 0; i < d.m0; i += 3) { const a = to[d.idx[i]], b = to[d.idx[i + 1]], c = to[d.idx[i + 2]]; if (a !== b && b !== c && a !== c) out.push(a, b, c); }
   return new d.idx.constructor(out);
 }
 
@@ -45,6 +45,8 @@ export function loadFigure(f) {
       const [tag, n, m, big] = new Uint32Array(buf, 0, 4); let at = 16; const take = (T, k) => { const a = new T(buf, at, k); at += (a.byteLength + 3) & ~3; return a; };
       const d = { n, m, big, p: take(Int16Array, n * 3), nor: take(Int8Array, n * 4), uv: take(Uint16Array, n * 2), ao: take(Uint8Array, n), idx: take(big ? Uint32Array : Uint16Array, m) };
       if (tag === 0x32474946) unpack(d); // 'FIG2', made by tools/figures/slim.py
+      // Lenses of glasses (-.89) come last in a file; they are drawn after everything else, see-through.
+      d.m0 = d.m; while (d.m0 && d.nor[d.idx[d.m0 - 1] * 4 + 3] === -113) d.m0 -= 3;
       let top = 0; for (let i = 1; i < d.p.length; i += 3) top = Math.max(top, d.p[i]); d.tall = top * 1.04e-4;
       d.pic = new Blob([new Uint8Array(buf, at)], { type: 'image/webp' }); await openSheet(d); e.data = d; return e;
     }).catch(() => { e.failed = true; setTimeout(() => loaded.delete(f.id), 20000); return e; });
@@ -120,7 +122,11 @@ if(A.y<-.9){vec3 h=normalize(N);float sn=sqrt(max(0.,1.-pow(dot(h,L),2.))),sj=fr
 float s1=pow(max(0.,1.-a1*a1),90.),s2=pow(max(0.,1.-a2*a2),26.);vec3 q=pow(t.rgb,vec3(1.04));c=q*(.42+.62*sn*mix(.45,1.,sh))*A.x+(vec3(1.,.86,.74)*s1*.12+q*s2*.55)*sh*A.x*A.x;
 c+=(CA*pow(max(0.,1.-pow(dot(h,normalize(la+v)),2.)),30.)*max(0.,dot(-v,la)+.6)+CB*pow(max(0.,1.-pow(dot(h,normalize(lb+v)),2.)),30.)*max(0.,dot(-v,lb)+.6))*.10*A.x;}
 // A glass of juice: the drink glows and swirls, the ice is pale, the glass (-.88) shows only its edges and glints (A.x is how solid it is).
-float ga=1.;if(A.y<-.8&&A.y>-.895){vec3 gl=K*.5*ggx(n,v,L,.16)*sh+CA*.6*ggx(n,v,la,.2)+CB*.6*ggx(n,v,lb,.2)+K*.12*ggx(n,v,lf,.2);float f=pow(1.-nv,2.);
+float ga=1.;
+// Lenses of glasses (-.89): clear, with soft bars of light that slide across as the disc turns, stronger towards the edges.
+if(A.y<-.886&&A.y>-.895){vec3 r=reflect(-v,n);float s=r.x+r.y*.55,f=pow(1.-nv,3.),q=smoothstep(.30,.34,s)*smoothstep(.50,.46,s)+.6*smoothstep(.54,.57,s)*smoothstep(.63,.60,s)+.8*smoothstep(-.40,-.36,s)*smoothstep(-.22,-.26,s);vec3 g=min(K*.2*ggx(n,v,L,.12)*sh+CA*.3*ggx(n,v,la,.12)+CB*.3*ggx(n,v,lb,.12),vec3(1.));
+float w=q*.36;ga=clamp(.05+w+f*.45+dot(g,vec3(.09)),0.,.6);c=mix(vec3(.62,.70,.80),vec3(1.,.99,.97),clamp(w*3.+dot(g,vec3(.5)),0.,1.))+(CA+CB)*.10*f;}
+else if(A.y<-.8&&A.y>-.895){vec3 gl=K*.5*ggx(n,v,L,.16)*sh+CA*.6*ggx(n,v,la,.2)+CB*.6*ggx(n,v,lb,.2)+K*.12*ggx(n,v,lf,.2);float f=pow(1.-nv,2.);
 if(A.y>-.835){float s=vn(n.xz*2.4+vec2(T*.35,P.y*34.-T*.5)),b=vn(n.xz*5.+vec2(-T*.5,P.y*70.+T*.8));c=mix(vec3(.80,.66,.10),vec3(1.,.93,.42),.25+.55*s+.25*b)*(.72+.30*max(nl,0.)*sh+.10*smoothstep(.6,.9,n.y))+(CA+CB)*.10*f+gl*.35;}
 else if(A.y>-.865)c=mix(vec3(.90,.88,.74),vec3(1.),smoothstep(.2,.9,n.y))*(.66+.34*max(nl,0.)*sh)+gl*.6+f*.12;
 else{ga=clamp(f*.72+A.x*.6+dot(gl,vec3(.4)),0.,1.);if(ga<.26)discard;c=mix(vec3(.50,.56,.62),vec3(.92,.96,1.),clamp(f+A.x*.25,0.,1.))*.8+(CA+CB)*.12*f+gl;}}
@@ -156,7 +162,7 @@ export function figureRenderer(gl, scene) {
     if (!g) { if (!d.sheet) { openSheet(d).catch(() => {}); return; } drop(); kept.set(d, g = upload(d)); }
     const few = o.lite && (g.low ||= (() => { const a = plain(d), i = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a, gl.STATIC_DRAW); return { i, m: a.length }; })());
     const taps = (o.lite ? [9, 6, 4, 4] : [16, 9, 6, 4])[o.step || 0], u = pr.u, SV = lightView(o.light, o.y), mesh = () => { [[3, gl.SHORT, false], [4, gl.BYTE, true], [2, gl.UNSIGNED_SHORT, true], [1, gl.UNSIGNED_BYTE, true]].forEach(([n, t, z], i) => { gl.enableVertexAttribArray(i); gl.bindBuffer(gl.ARRAY_BUFFER, g.b[i]); gl.vertexAttribPointer(i, n, t, z, 0, 0); }); gl.disableVertexAttribArray(4); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); };
-    const go = () => gl.drawElements(gl.TRIANGLES, d.m, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0), rough = () => { if (!few) return go(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, few.i); gl.drawElements(gl.TRIANGLES, few.m, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0); }, hide = f => { gl.colorMask(false, false, false, false); f(); gl.colorMask(true, true, true, true); };
+    const go = () => gl.drawElements(gl.TRIANGLES, d.m0, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0), lenses = () => { if (d.m0 === d.m) return; blend(); gl.depthMask(false); gl.drawElements(gl.TRIANGLES, d.m - d.m0, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, d.m0 * (d.big ? 4 : 2)); gl.depthMask(true); }, rough = () => { if (!few) return go(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, few.i); gl.drawElements(gl.TRIANGLES, few.m, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0); }, hide = f => { gl.colorMask(false, false, false, false); f(); gl.colorMask(true, true, true, true); };
     const set = (M, V, R) => { gl.useProgram(pr.p); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R < 0 ? null : map?.t || null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.t); gl.uniform1i(u.X, 0); gl.uniform1i(u.Z, 1); gl.uniformMatrix4fv(u.M, false, M); gl.uniformMatrix4fv(u.V, false, V); gl.uniformMatrix4fv(u.S, false, SV); gl.uniform3f(u.E, ...o.eye); gl.uniform3f(u.L, ...o.light); gl.uniform3f(u.CA, ...o.a); gl.uniform3f(u.CB, ...o.b); gl.uniform3f(u.G, ...o.floor); gl.uniform3f(u.HC, ...o.holo); gl.uniform4f(u.B, o.y, o.tall, o.mirror ?? .30, o.matte || -1); gl.uniform1f(u.H, o.solid); gl.uniform1f(u.F, o.fade); gl.uniform1f(u.T, o.t); gl.uniform1f(u.R, R > 0 ? R : 0); gl.uniform1f(u.Q, taps); mesh(); };
     if (two && o.solid > 0) { const sz = o.lite ? 1024 : 1536; if (map && sz !== SZ) { gl.deleteTexture(map.t); gl.deleteFramebuffer(map.f); map = null; } SZ = sz; map ||= mapTarget(); gl.bindFramebuffer(gl.FRAMEBUFFER, map.f); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); set(M, SV, -1); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); rough(); gl.disable(gl.POLYGON_OFFSET_FILL); scene(); }
     const blend = () => { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); };
@@ -164,6 +170,6 @@ export function figureRenderer(gl, scene) {
     // Mirrored in the polished disc.
     const I = new Float32Array(M); for (const i of [1, 5, 9]) I[i] *= -1; I[13] = 2 * o.y - M[13]; if (!(o.step > 1)) { set(I, V, 1 + o.y); hide(rough); blend(); rough(); } blend();
     if (two && o.solid > 0) { gr ||= build(...GROUND); quad ||= (() => { const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), gl.STATIC_DRAW); return q; })(); gl.disable(gl.DEPTH_TEST); gl.useProgram(gr.p); for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i); gl.enableVertexAttribArray(0); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(gr.u.V, false, V); gl.uniformMatrix4fv(gr.u.S, false, SV); gl.uniform1i(gr.u.Z, 1); gl.uniform1f(gr.u.Y, o.y + .012); gl.uniform1f(gr.u.H, o.solid); gl.uniform1f(gr.u.Q, o.step ? taps : 16); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST); }
-    gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); hide(o.under); set(M, V, 0); if (o.solid < 1) { hide(go); blend(); } else if (two) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); go(); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
+    gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); hide(o.under); set(M, V, 0); if (o.solid < 1) { hide(go); blend(); } else if (two) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); go(); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); lenses(); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
   }, { free });
 }
