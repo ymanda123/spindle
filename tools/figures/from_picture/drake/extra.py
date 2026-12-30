@@ -65,3 +65,12 @@ for it in range(2):   # islands smaller than about 2 cm join the cloth round the
 
 # --- the app's light warms skin, so skin goes a little less orange than the sheet to land on the sheet's colour in the app
 k_=(ss(1.25,1.5,rat(res))*ss(.16,.30,L(res)))[:,None]; res=res*(1+k_*(np.array([.95,1.035,1.10])-1))
+# --- face: streaks left where the glasses and the studio's edge light were taken off are evened out on forehead and cheeks
+fx,fy,fz=Xh[:,0],Xh[:,1],Xh[:,2]; ey_=np.minimum(np.hypot((fx-.265)/.21,(fy-.085)/.10),np.hypot((fx+.265)/.21,(fy-.085)/.10)); br_=np.minimum(np.hypot((fx-.29)/.27,(fy-.20)/.10),np.hypot((fx+.29)/.27,(fy-.20)/.10))
+fk=np.nonzero((HW>.6)&(fz>.05)&(fy>-.38)&(fy<.60)&(np.abs(fx)<.62)&(rat(res)>1.15)&(L(res)>.26)&(ey_>1)&(br_>1)&~((np.hypot(fx,fy+.40)<.30)&(fy<-.30)))[0]
+sm=near(fk,fk,res,140,.045,.02); ls=near(fk,fk,L(res)[:,None].repeat(3,1),40,.010,.02)[:,0]
+zone=np.maximum(ss(.24,.32,fy[fk]),ss(.34,.44,np.abs(fx[fk]))*(fy[fk]<.24)); zone=np.maximum(zone,.45*(np.abs(fx[fk])>.17)); zone=zone*(1-ss(.50,.60,fy[fk]))*ss(-.38,-.28,fy[fk])*ss(1.,1.35,ey_[fk])*ss(1.,1.3,br_[fk])*ss(.26,.34,L(res[fk]))
+lf=L(res[fk])-ls+ls*(1-zone)+L(sm)*zone; ch=sm/np.maximum(L(sm),.05)[:,None]; c0=res[fk]/np.maximum(L(res[fk]),.05)[:,None]; q_=.85*np.maximum(zone,.6*ss(1.,1.35,ey_[fk]))[:,None]; res[fk]=lf[:,None]*(c0*(1-q_)+ch*q_); print('face evened',len(fk))
+# --- eyes: whites white again and a little brighter, so they read at the size the app shows
+ei=(ey_<1)&(HW>.6)&(fz>.3); lu=L(res); wh=ei&(rat(res)<1.75); w_=(ss(.24,.42,lu)*(1-ss(1.45,1.85,rat(res)))*(1-ss(.6,.95,ey_))*ei)[:,None]; g_=lu[:,None]*np.array([1.03,1.,.97]); res=res*(1-.8*w_)+g_*1.35*.8*w_; print('eye whites',(w_>.3).sum())
+so=(HW>.6)&(fz>.2)&(ey_<1.7)&(fy<.17); w_=(so*(1-ss(1.25,1.7,ey_))*ss(.10,.20,lu)*ss(1.30,1.7,rat(res)))[:,None]; l2=L(res)[:,None]; tgt=CLR/L(CLR)*np.array([.96,1.03,1.06]); res=res*(1-w_)+w_*(tgt*(l2+(.50-l2).clip(0)*.45)); print('sockets',(w_>.3).sum())
