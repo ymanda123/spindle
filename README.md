@@ -1,5 +1,9 @@
 # Spindle
 
+## [▶ Open the app](https://ymanda123.github.io/spindle/)
+
+https://ymanda123.github.io/spindle/
+
 A record-player app for Spotify. Songs appear as vinyl or DVDs. Tap one and it drops on the deck, then it tips flat with a small 3D figure of the artist turning on it, until you pause. There are 63 artists so far (Kanye West has a second figure that comes out only for the album Donda and its songs); anyone else gets the song's cover standing on the disc. To choose a different figure for a song, tap the visuals button.
 
 No server is needed: `index.html` holds the whole app. To change it, edit `page.html`, `style.css`, `config.js` or `js/`, then run `npm install --no-save esbuild && node build.mjs`.
