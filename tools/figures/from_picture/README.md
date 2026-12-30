@@ -117,3 +117,6 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
     - `labs.py`: which spots are the raised arm, its sleeve and the cloth behind it, because the sheet's left view shows that arm hanging
     - `extra.py` (called by `finish.py`): neck and vest edges cleaned, the large arm pictures rolled round the forearms
     - `ship.py`: the drink's pieces carry numbers instead of a picture: angle round the glass, how much a spot moves, distance from the middle. The shader in `js/figure.js` tips and ripples the juice and floats the ice with them, which costs next to nothing
+    - Second round, from a head shape sheet and a close-up sheet (`up2.py`, `prep2.py`, then `shape.py`, `dec.py`, `head/pins.py`, `skull.py`, `head/flow.py`, `join.py`, `all2.sh`): the head is rebuilt from four level views;
+      `closeup.py` puts the fine detail of eye and mouth close-ups on the front view and keeps that view's light; `TONE` in `paint.py` is the one skin tone every picture is brought to;
+      `strip` and `walkers` in `extra.py` lay a photo's arm tattoos out straight, and draw the ones too small to lift

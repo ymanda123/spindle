@@ -20,19 +20,19 @@ def path(P,n=70):
     for _ in range(4): K[1:-1]=(K[:-2]+2*K[1:-1]+K[2:])/4
     return K
 def weave(K0,rad,prof,fuzz=.25):
-    t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(K0,axis=0),axis=1))]; per=rad*3.7; m_=int(t[-1]/per*8); g=np.linspace(0,t[-1],m_); K=PC(t,K0)(g); T_=nrm(np.gradient(K,axis=0)); near,_,ti=trimesh.proximity.closest_point(sk,K); O_=sk.face_normals[ti]
+    t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(K0,axis=0),axis=1))]; per=rad*4.1; m_=int(t[-1]/per*8); g=np.linspace(0,t[-1],m_); K=PC(t,K0)(g); T_=nrm(np.gradient(K,axis=0)); near,_,ti=trimesh.proximity.closest_point(sk,K); O_=sk.face_normals[ti]
     for _ in range(12): O_[1:-1]=(O_[:-2]+2*O_[1:-1]+O_[2:])/4
     O_=nrm(O_-T_*(O_*T_).sum(1,keepdims=True)); S_=np.cross(T_,O_); tp=np.interp(g/t[-1],prof[0],prof[1]); ph=r.random()*6; w=7
     for k in range(3):
-        a=2*np.pi*(g/per)+2*np.pi*k/3+ph; cen=K+S_*(np.sin(a)*rad*.55*tp)[:,None]+O_*(np.sin(2*a)*rad*.32*tp)[:,None]; an=np.linspace(0,2*np.pi,w,endpoint=False); q=S_[:,None]*np.cos(an)[None,:,None]*.60+O_[:,None]*np.sin(an)[None,:,None]*.50; X=cen[:,None]+q*rad*tp[:,None,None]; i=np.arange(m_*w).reshape(m_,w); j=np.roll(i,-1,1); f=np.r_[np.c_[i[:-1].ravel(),j[:-1].ravel(),j[1:].ravel()],np.c_[i[:-1].ravel(),j[1:].ravel(),i[1:].ravel()]]; h=np.linalg.norm(X-K[:,None],axis=2)/(rad*tp[:,None]); add(X.reshape(-1,3),f,nrm(q).reshape(-1,3),np.c_[h.ravel(),np.repeat((g/rad*.35+k/3)%1,w)],2,False)
+        a=2*np.pi*(g/per)+2*np.pi*k/3+ph; cen=K+S_*(np.sin(a)*rad*.55*tp)[:,None]+O_*(np.sin(2*a)*rad*.32*tp)[:,None]; an=np.linspace(0,2*np.pi,w,endpoint=False); q=S_[:,None]*np.cos(an)[None,:,None]*.66+O_[:,None]*np.sin(an)[None,:,None]*.56; X=cen[:,None]+q*rad*tp[:,None,None]; i=np.arange(m_*w).reshape(m_,w); j=np.roll(i,-1,1); f=np.r_[np.c_[i[:-1].ravel(),j[:-1].ravel(),j[1:].ravel()],np.c_[i[:-1].ravel(),j[1:].ravel(),i[1:].ravel()]]; h=np.linalg.norm(X-K[:,None],axis=2)/(rad*tp[:,None]); add(X.reshape(-1,3),f,nrm(q).reshape(-1,3),np.c_[h.ravel(),np.repeat((g/rad*.35+k/3)%1,w)],2,False)
 # a light copy of the head and collar to lean on
 import fast_simplification as fs; h=toH(BV); sel=(h[:,1]>-1.6); F2=F[sel[F].all(1)]; u=np.unique(F2); mp=np.full(len(BV),-1); mp[u]=np.arange(len(u)); v2,f2=fs.simplify(h[u].astype(np.float32),mp[F2],.95); sk=trimesh.Trimesh(v2,f2,process=False)
-back=dict(A=[[(262,170),(268,240),(264,300),(270,400),(290,480),(305,560),(318,640),(312,720),(296,775)],[(528,170),(526,240),(515,300),(505,390),(490,480),(480,560),(475,640),(485,720),(496,775)]],
- B=[[(140,300),(170,400),(195,500),(215,590),(228,660),(218,735)],[(655,300),(612,420),(590,500),(575,580),(565,660),(577,735)]],
- C=[[(150,580),(165,680),(152,745)],[(640,570),(618,650),(624,725)]])
-side=dict(B=[[(300,117),(370,128),(450,122),(540,126),(620,150),(690,190),(745,245)],[(640,143),(560,138),(480,130),(400,132),(330,145),(260,180),(195,235),(160,290)]],
- C=[[(385,222),(470,245),(560,270),(630,305),(690,350),(722,405),(735,470)],[(565,228),(490,258),(400,280),(320,300),(250,335),(212,390),(195,460)]])
-A_f=[[(300,108),(270,66)],[(462,106),(495,64)]]
+back=dict(A=[[(243,100),(240,180),(255,260),(262,330),(272,430),(272,520),(264,590),(250,650)],[(415,100),(408,180),(403,260),(398,330),(388,430),(383,520),(393,590),(410,650)]],
+ B=[[(158,360),(180,440),(195,530),(196,600),(180,655)],[(508,360),(487,440),(470,530),(470,600),(486,655)]],
+ C=[[(95,410),(118,470),(130,540),(133,600),(125,645)],[(575,410),(550,470),(532,540),(528,600),(538,645)]])
+side=dict(B=[[(205,130),(270,118),(340,108),(420,100),(490,108),(560,132),(620,172),(668,228),(695,295)],[(660,122),(560,99),(480,100),(410,103),(340,118),(280,150),(230,195),(195,250),(176,310)]],
+ C=[[(300,212),(380,236),(460,250),(530,275),(585,315),(615,370)],[(565,214),(490,235),(420,246),(350,265),(295,300),(262,350)]])
+A_f=[[(250,100),(228,48)],[(384,98),(408,46)]]
 for sd in(0,1):   # 0 = left in the front picture is his right side; the back picture's left is his left
     k='right' if sd==0 else 'left'; bi=1 if sd==0 else 0; sg=-1 if sd==0 else 1
     def hang(P):  # past the hair the braids fall and rest on the collar
@@ -41,18 +41,19 @@ for sd in(0,1):   # 0 = left in the front picture is his right side; the back pi
             if np.isnan(X[i,0]) : X[i]=X[i-1]+[0,-.12,0]
         return X
     X0,_=cast('front',A_f[sd]); b=hang(back['A'][bi]); z=np.linspace(X0[-1,2]-.06,-.42,12); x=np.linspace(X0[-1,0],b[0,0],12); T=top(x,z); T=T[T[:,1]>b[0,1]+.05]; A=np.r_[X0[~np.isnan(X0[:,0])],T,b]; 
-    for nme,P,rd in(('A',A,.055),('B',None,.051),('C',None,.041)):
+    for nme,P,rd in(('A',A,.050),('B',None,.053),('C',None,.045)):
         if P is None: 
             X,_=cast(k,side[nme][1-sd]); P=np.r_[X,hang(back[nme][bi])]
-        K=path(P); lo=K[:,1]<-.45; K[lo,2]=np.minimum(K[lo,2],np.minimum.accumulate(K[:,2])[lo]*1.0); q,_,ti=trimesh.proximity.closest_point(sk,K); nn=sk.face_normals[ti]; d=((K-q)*nn).sum(1); K=K+nn*np.maximum(rd*.42-d,0)[:,None]
+        K=path(P); lo=K[:,1]<-.45; K[lo,2]=np.minimum(K[lo,2],np.minimum.accumulate(K[:,2])[lo]*1.0); q,_,ti=trimesh.proximity.closest_point(sk,K); nn=sk.face_normals[ti]; d=((K-q)*nn).sum(1); K=K+nn*np.maximum(rd*(.10+.32*np.clip(np.linspace(0,1,len(K))/(.6 if nme=='A' else .35),0,1))-d,0)[:,None]
         for _ in range(3): K[1:-1]=(K[:-2]+2*K[1:-1]+K[2:])/4
-        print(nme,sd,K[0].round(2),K[35].round(2),K[-1].round(2)); weave(K,rd,([0,.05,.25,.72,.95,1],[.35,.6,1,.95,.62,.3]))
+        o_=K[:,2].argmin() if nme!='C' else len(K)//2; o_=min(o_,int(.8*len(K))); j_=o_+K[o_:,2].argmax(); c_=np.nonzero(K[j_:,2]<K[j_,2]-.13)[0]; K=path(K[:j_+c_[0]+1]) if len(c_) else K
+        print(nme,sd,K[0].round(2),K[35].round(2),K[-1].round(2)); weave(K,rd,([0,.05,.18,.38,.75,.95,1],[.25,.42,.74,1,.96,.62,.3]))
 def tube(P,rad,kind,closed=False,w=7,uv=(.5,.5),world=False,ell=None):
     P=np.array(P,float); rad=np.broadcast_to(rad,(len(P),)).astype(float); T=nrm(np.roll(P,-1,0)-np.roll(P,1,0)) if closed else nrm(np.gradient(P,axis=0)); up=np.array([0,1.,0]) if ell is None else ell; S_=nrm(np.cross(T,up)+1e-6); U_=np.cross(S_,T); a=np.linspace(0,2*np.pi,w,endpoint=False); q=S_[:,None]*np.cos(a)[None,:,None]+U_[:,None]*np.sin(a)[None,:,None]; X=P[:,None]+q*rad[:,None,None]; n=len(P); i=np.arange(n*w).reshape(n,w); ii=np.roll(i,-1,0) if closed else i[1:]; i0=i if closed else i[:-1]; f=np.r_[np.c_[i0.ravel(),np.roll(i0,-1,1).ravel(),np.roll(ii,-1,1).ravel()],np.c_[i0.ravel(),np.roll(ii,-1,1).ravel(),ii.ravel()]]; add(X.reshape(-1,3),f,q.reshape(-1,3),uv,kind,world)
 def ball(c,rad,kind,world=True,n=8,uv=False,ax=np.array([1.,1,1])):
     b=trimesh.creation.uv_sphere(radius=1,count=[n,n+2]); V=np.asarray(b.vertices); add(c+V*rad*ax,np.asarray(b.faces),V,(np.c_[.5+V[:,0]*.45,.5+V[:,1]*.45] if uv else (.5,.5)),kind,world)
 # ---- glasses: lens outlines read off the front picture (full-size pixels)
-f_=SC['front']; Lr=[(225,612),(262,596),(340,592),(430,598),(480,610),(508,632),(520,658),(518,690),(505,730),(486,765),(450,785),(400,795),(300,795),(245,775),(215,735),(206,690),(208,645)]; Ll=[(636,640),(660,615),(710,598),(790,592),(870,600),(915,620),(942,645),(945,690),(935,735),(915,765),(870,785),(790,797),(700,790),(655,765),(636,730),(626,690)]
+f_=SC['front']; Lr=[(168,578),(180,569),(200,564),(240,561),(300,556),(340,554),(375,555),(400,559),(420,567),(434,580),(441,598),(448,618),(446,635),(438,652),(428,668),(414,688),(400,704),(382,718),(340,730),(300,734),(250,732),(215,726),(192,716),(176,695),(167,665),(163,630),(163,600)]; Ll=[(538,566),(550,563),(582,561),(630,555),(700,551),(740,556),(770,561),(796,567),(812,585),(818,615),(817,650),(812,690),(800,716),(775,730),(730,731),(680,729),(630,723),(595,714),(572,704),(556,690),(545,668),(535,645),(531,620),(533,590)]
 p=np.array(C['front']); A_=axes(p); eye=np.array([0,0,1/p[3]])@A_
 def plane(P,zf):   # where a picture's spot lies at depth z(x)
     P=np.array(P,float)/f_; q=P.copy(); fl=FL['front'].astype(float)
@@ -67,20 +68,20 @@ def round_(P,n=64):
     Q=smooth(P,n)
     for _ in range(3): Q=(np.roll(Q,1,0)+2*Q+np.roll(Q,-1,0))/4
     return Q
-WR=.0085
-for Lq in(Lr,Ll): tube(round_(plane(Lq,zf)),.0055,6,True,5)
-br=plane([(512,660),(540,657),(570,652),(600,655),(632,662)],zf); br[1:-1,2]+=.01; q=zs[np.abs(xg)<.1].max(); br[:,2]=np.maximum(br[:,2],.0); brz=np.interp(br[:,0],xg,zs)+.015; br[:,2]=np.maximum(br[:,2],brz); tube(PC(np.arange(5),br)(np.linspace(0,4,17)),WR,3)
-for a_ in((506,662),(648,662),(225,664),(925,664)): X=plane([a_],zf)[0]+[0,0,.008]; ball(X,.020,3,False,7,ax=np.array([1.5,.6,.5]))
-for a_,b_ in(((508,672),(498,725)),((640,672),(650,725))): X=plane([a_,b_],zf); X[1]+=[0,0,-.05]; tube(np.linspace(X[0],X[1],6),.004,3); ball(X[1],.018,6,False,6,ax=np.array([.5,1.2,.7]))
-for sg,a_ in((-1,(207,664)),(1,(943,664))):
+WR=.0070
+for Lq in(Lr,Ll): tube(round_(plane(Lq,zf)),.0034,6,True,5)
+br=plane([(424,596),(446,594),(490,587),(530,591),(552,597)],zf); br[1:-1,2]+=.01; q=zs[np.abs(xg)<.1].max(); br[:,2]=np.maximum(br[:,2],.0); brz=np.interp(br[:,0],xg,zs)+.015; br[:,2]=np.maximum(br[:,2],brz); tube(PC(np.arange(5),br)(np.linspace(0,4,17)),WR,3)
+for a_ in((424,597),(552,598),(170,603),(810,603)): X=plane([a_],zf)[0]+[0,0,.008]; ball(X,.015,3,False,7,ax=np.array([1.5,.6,.5]))
+for a_,b_ in(((437,605),(426,650)),((537,605),(549,650))): X=plane([a_,b_],zf); X[1]+=[0,0,-.05]; tube(np.linspace(X[0],X[1],6),.004,3); ball(X[1],.018,6,False,6,ax=np.array([.5,1.2,.7]))
+for sg,a_ in((-1,(163,603)),(1,(818,603))):
     h0=plane([a_],zf)[0]; y1=.20; pts=[h0,h0+[sg*.045,.006,-.02]]
     for z in np.linspace(h0[2]-.10,-.02,12):
         y=np.interp(z,[-.02,h0[2]],[y1,h0[1]+.006]); l,ri,_=ry.intersects_location(np.array([[sg*2.,y,z]]),np.array([[-sg*1.,0,0]]),multiple_hits=False); pts.append([sg*max((abs(l[0,0]) if len(l) else 0)+.012,abs(h0[0])+.03 if z>.25 else 0),y,z])
     pts=np.array(pts); pts=PC(np.arange(len(pts)),pts)(np.linspace(0,len(pts)-1,40)); 
     for _ in range(3): pts[1:-1]=(pts[:-2]+2*pts[1:-1]+pts[2:])/4
-    l_=len(pts); tube(pts[:26],.0085,3); tube(pts[25:],.0125,4)
+    l_=len(pts); tube(pts[:26],.0070,3); tube(pts[25:],.0115,4)
 # ---- studs
-for k,uv in(('left',(510,592)),('right',(417,607))):
+for k,uv in(('left',(458,552)),('right',(413,552))):
     X,N=cast(k,[uv]); X,N=X[0],nrm(N[0]*[1,0,1]+[0,0,.45]); e1=nrm(np.cross([0,1.,0],N)); e2=np.cross(N,e1); print('stud',X.round(2)); W_=lambda a,b,c:X+e1*a+e2*b+N*c
     for a,b,rr in [(0,0,.022)]+[(.030*np.cos(q),.030*np.sin(q),.0115) for q in np.arange(9)*2*np.pi/9]: g=trimesh.creation.icosphere(subdivisions=1); V=np.asarray(g.vertices); f=np.asarray(g.faces); V3=(X+N*.010+e1*a+e2*b+V*rr)[f].reshape(-1,3); n_=np.repeat(g.face_normals,3,0); add(V3,np.arange(len(V3)).reshape(-1,3),n_,np.tile([[.2,.2],[.8,.3],[.5,.9]],(len(f),1)),1,False)
 # ---- wrists: how far the arm reaches around its axis

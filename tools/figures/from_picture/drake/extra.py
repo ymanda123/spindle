@@ -1,22 +1,45 @@
 import labs; lab=labs.label(X,HW); nrm=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 # --- neck: slivers of collar, hair and shadow on the skin go
-nk=(X[:,1]>.60)&(Xh[:,1]<-.35)&(Xh[:,1]>-1.6)&(np.hypot(Xh[:,0],Xh[:,2]+.06)<.62)&(NN[:,1]>-.75); skn=(rat(res)>1.45)&(L(res)>.13)&(L(res)<.45); beard=(Xh[:,2]>.05)&(Xh[:,1]>-.98)&(L(res)<.16)
+nk=(X[:,1]>.60)&(Xh[:,1]<-.35)&(Xh[:,1]>-1.6)&(np.hypot(Xh[:,0],Xh[:,2]+.06)<.62)&(NN[:,1]>-.75); skn=(rat(res)>1.35)&(L(res)>.27)&(L(res)<.56); beard=(Xh[:,2]>.05)&(Xh[:,1]>-.98)&(L(res)<.16)
 src=np.nonzero(nk&skn)[0]; ni=np.nonzero(nk&~beard)[0]; 
 if len(src)>500:
-    wd=near(src,ni,res,160,.03,.02,True); d0=cKDTree(X[src[::3]]).query(X[ni],k=12,workers=4)[0][:,-1]; k=np.abs(np.log((L(res[ni])+.02)/(L(wd)+.02))); hue=np.abs(np.log(rat(res[ni])/rat(wd))); w=np.maximum(ss(.18,.35,k),ss(.18,.35,hue))*(1-ss(.012,.022,d0)); w*=~((rat(res[ni])<1.15)&(L(res[ni])<.30)&(d0>.006)); res[ni]=res[ni]*(1-w[:,None])+wd*w[:,None]*(1+.03*r.normal(size=len(ni)))[:,None]; print('neck',(w>.5).sum())
+    wd=near(src,ni,res,160,.03,.02,True); d0=cKDTree(X[src[::3]]).query(X[ni],k=12,workers=4)[0][:,-1]; k=np.abs(np.log((L(res[ni])+.02)/(L(wd)+.02))); hue=np.abs(np.log(rat(res[ni])/rat(wd))); w=np.maximum(ss(.12,.28,k),ss(.14,.30,hue))*(1-ss(.012,.022,d0)); w*=~((rat(res[ni])<1.15)&(L(res[ni])<.30)&(d0>.006)); res[ni]=res[ni]*(1-w[:,None])+wd*w[:,None]*(1+.03*r.normal(size=len(ni)))[:,None]; print('neck',(w>.5).sum())
 # --- forearm tattoos: lifted off the large arm pictures, rolled round the arms
 G=lambda a,s:cv2.GaussianBlur(a,(0,0),s)
 def flat(n,xs,top,bot,x0,x1,nt=1500,nu=520):
     im=np.asarray(Image.open(n+'_u.png').convert('RGB')).astype(np.float32)/255; t=np.linspace(x0,x1,nt); a,b=np.interp(t,xs,top),np.interp(t,xs,bot); u=np.linspace(.03,.97,nu); X_=np.repeat(t[None],nu,0); Y_=a[None]*(1-u[:,None])+b[None]*u[:,None]; q=cv2.remap(im,X_.astype(np.float32),Y_.astype(np.float32),cv2.INTER_CUBIC); q=q+.5*(q-G(q,4.)); lo=cv2.resize(q,(nt//4,nu//4),interpolation=cv2.INTER_AREA); base=np.stack([G(nd.percentile_filter(lo[...,c],85,size=(44,44)).astype(np.float32),9) for c in range(3)],2); rr=q/np.maximum(cv2.resize(base,(nt,nu)),.05); l=rr.mean(2); l=l.clip(.12,1.0); l=1-(1-l)*ss(.06,.22,1-l); return l.astype(np.float32)
-INKR=flat('afr',[0,600,1360,1700],[41,272,357,401],[697,765,775,731],30,1690); INKL=flat('afl',[0,780,1250,1750],[131,282,282,304],[776,798,773,642],20,1740)
+def strip(P,HW_,fr,nt=1500,nu=520,off=()):   # an arm in a photo, bent or not, laid out straight: P its middle line, HW_ half its width, fr where along our arm each point goes
+    P=np.array(P,float); im=np.asarray(Image.open('ref/ta.jpg').convert('RGB')).astype(np.float32)/255; from scipy.interpolate import PchipInterpolator as PC
+    t=np.linspace(0,1,nt); c=PC(fr,P)(t); w=PC(fr,HW_)(t); T=np.gradient(c,axis=0); T=np.stack([G(T[:,i:i+1].astype(np.float32),40)[:,0] for i in(0,1)],1); T/=np.linalg.norm(T,axis=1,keepdims=True); S_=np.c_[T[:,1],-T[:,0]]; u=np.linspace(-1,1,nu)*-.95
+    X_=c[None,:,0]+u[:,None]*w[None]*S_[None,:,0]; Y_=c[None,:,1]+u[:,None]*w[None]*S_[None,:,1]; q=cv2.remap(im,X_.astype(np.float32),Y_.astype(np.float32),cv2.INTER_LANCZOS4); q=G(q,2.); q=(q+1.1*(q-G(q,9.))).clip(0,1)
+    lo=cv2.resize(q,(nt//4,nu//4),interpolation=cv2.INTER_AREA); base=np.stack([G(nd.percentile_filter(lo[...,c_],80,size=(60,70)).astype(np.float32),10) for c_ in range(3)],2); r_=(q/np.maximum(cv2.resize(base,(nt,nu)),.05))[...,:2].mean(2); d=1-r_.clip(.12,1.); d=(1.45*d*ss(.05,.17,d)).clip(0,.80); e=np.abs(u/.95)[:,None]; d=d*(1-ss(.74,.92,e)); y_,x_=np.mgrid[:nu,:nt]
+    for x0,x1,y0,y1 in off: d*=1-(ss(x0-25,x0+10,x_)*(1-ss(x1-10,x1+25,x_))*ss(y0-25,y0+10,y_)*(1-ss(y1-10,y1+25,y_)))
+    return (1-d).astype(np.float32)
+def walkers(nt=1500,nu=520):   # the row of five walking figures on the left forearm, too small in the photo to lift: drawn where the photo has them, heads and feet the same way round
+    m=np.zeros((nu*2,nt*2),np.uint8); q=lambda p:tuple(int(round(v*2)) for v in p); ln=lambda a,b,w,c=255:cv2.line(m,q(a),q(b),c,int(w*2),cv2.LINE_AA)
+    for x,h0,h1,st,wv in((672,78,428,46,0),(792,72,424,50,0),(905,70,420,48,0),(1030,66,414,46,0),(1165,58,420,52,1)):
+        H_=h1-h0; hd_=h0+.075*H_; sh=h0+.20*H_; hp=h0+.52*H_; kn=h0+.75*H_
+        cv2.ellipse(m,q((x,hd_)),(int(.062*H_*2),int(.080*H_*2)),0,0,360,255,-1,cv2.LINE_AA); ln((x,hd_),(x-2,sh),.07*H_)
+        cv2.fillPoly(m,[np.int32([q(p) for p in((x-.085*H_,sh),(x+.085*H_,sh),(x+.065*H_,hp+.05*H_),(x-.065*H_,hp+.05*H_))])],255,cv2.LINE_AA)
+        ln((x-3,hp),(x+st*.55,kn),.10*H_); ln((x+st*.55,kn),(x+st,h1-8),.068*H_); ln((x+3,hp),(x-st*.45,kn),.10*H_); ln((x-st*.45,kn),(x-st*1.0,h1-14),.066*H_); ln((x+st,h1-6),(x+st+.07*H_,h1-5),.04*H_); ln((x-st,h1-12),(x-st+.06*H_,h1-6),.04*H_)
+        ln((x+.09*H_,sh+8),(x+.17*H_,h0+.38*H_),.055*H_); ln((x+.17*H_,h0+.38*H_),(x+.13*H_,h0+.52*H_),.045*H_)
+        if wv: ln((x-.09*H_,sh+8),(x-.20*H_,h0+.20*H_),.055*H_); ln((x-.20*H_,h0+.20*H_),(x-.19*H_,h0+.02*H_),.045*H_)
+        else: ln((x-.09*H_,sh+8),(x-.15*H_,h0+.38*H_),.055*H_); ln((x-.15*H_,h0+.38*H_),(x-.19*H_,h0+.50*H_),.045*H_)
+        ln((x,sh+6),(x,hp-10),3,120); ln((x-.05*H_,sh),(x,sh+.10*H_),2.5,120); ln((x+.05*H_,sh),(x,sh+.10*H_),2.5,120); cv2.ellipse(m,q((x+3,hd_+3)),(int(.034*H_*2),int(.045*H_*2)),0,0,360,110,-1,cv2.LINE_AA)
+    m=cv2.warpAffine(m,np.float32([[.92,0,.08*930*2],[0,.74,150*2]]),(nt*2,nu*2)); m=cv2.resize(m,(nt,nu),interpolation=cv2.INTER_AREA).astype(np.float32)/255; g_=cv2.resize(np.random.default_rng(4).random((nu//13,nt//13)).astype(np.float32),(nt,nu),interpolation=cv2.INTER_CUBIC); return 1-G(m,1.6)*(.56+.26*g_)
+INKR=strip([(345,610),(312,690),(264,775),(254,850),(258,910),(280,988)],[84,78,68,68,64,46],[0,.16,.30,.55,.78,1.],off=[(380,690,0,195)])
+INKL=strip([(985,700),(1000,800),(1015,895),(935,938),(820,1005),(715,1066)],[92,86,78,70,62,52],[0,.18,.32,.48,.75,1.],off=[(190,1500,0,520)])
+INKL=np.minimum(INKL,walkers())
 def roll(sel,P,C,ink,half,st):
     P=np.array(P,float); Lc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; x_=X[sel]; best=np.full(len(sel),9.); s_=np.zeros(len(sel)); th=np.zeros(len(sel))
     for i in range(len(P)-1):
         v=P[i+1]-P[i]; t_=np.clip((x_-P[i])@v/(v@v),0,1); c_=P[i]+t_[:,None]*v; d=np.linalg.norm(x_-c_,axis=1); A=nrm(v); c0=np.array(C,float); c0=nrm(c0-A*(c0@A)); U_=np.cross(c0,A); w=nrm(x_-c_)*.6+NN[sel]*.4; an=np.degrees(np.arctan2(w@U_,w@c0)); k=d<best; best[k]=d[k]; s_[k]=(Lc[i]+t_*np.linalg.norm(v))[k]; th[k]=an[k]
     f=s_/Lc[-1]; u=.5-th/(2*half); wv=(1-ss(.44,.5,np.abs(u-.5)))*ss(0,.015,f)*(1-ss(.97,1.,f)); h,w_=ink.shape; v=np.concatenate([cv2.remap(ink,a[None,:,0],a[None,:,1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)[0] for a in np.array_split(np.c_[f*(w_-1),u.clip(0,1)*(h-1)].astype(np.float32),len(f)//30000+1)])
     b=near(sel,sel,res,300,.05,.03,True); own=res[sel]; k=np.clip(L(own)/np.maximum(L(b),.02),.8,1.12)[:,None]; sk=b*k; dark=(1-v)*wv; ink_=(1-dark)**st; g=L(sk)[:,None]; m=sk*ink_[:,None]; m=m*(1-.5*dark[:,None])+.5*dark[:,None]*(g*ink_[:,None])*np.array([1.0,.98,1.0]); res[sel]=m; print('ink',(dark>.3).mean().round(3))
-aR=(X[:,0]<-.262)&(X[:,1]<.36)&(X[:,1]>.012)&(X[:,1]>-.45-X[:,0]-.2)&(rat(res)>1.35)&(L(res)>.03); roll(np.nonzero(aR)[0],[(-.335,.345,-.175),(-.345,.23,-.150),(-.338,.12,-.115),(-.328,.02,-.085)],(-1,0,.45),INKR,88,1.25)
-aL=(lab==1)&(X[:,2]<.185)&(rat(res)>1.3); roll(np.nonzero(aL)[0],[(.315,.40,-.07),(.325,.325,-.02),(.312,.385,.08),(.292,.455,.175)],(.75,-.35,.55),INKL,88,1.25)
+for q_ in((lab==1)&(rat(res)>1.25),(X[:,0]<-.262)&(X[:,1]<.36)&(X[:,1]>-.2)&(rat(res)>1.25)&(HW<.3)):
+    lt=q_&(L(res)>.22); g_=np.clip(np.array([.515,.392,.318])/np.median(res[lt],0),.75,1.45); print('arm tone',np.median(res[lt],0).round(2)); w_=ss(1.25,1.4,rat(res[q_]))[:,None]; res[q_]*=1+(g_-1)*w_
+aR=(X[:,0]<-.262)&(X[:,1]<.36)&(X[:,1]>.012)&(X[:,1]>-.45-X[:,0]-.2)&(rat(res)>1.22)&(L(res)>.03); roll(np.nonzero(aR)[0],[(-.335,.345,-.175),(-.345,.23,-.150),(-.338,.12,-.115),(-.328,.02,-.085)],(-1,0,.45),INKR,88,.85)
+aL=(lab==1)&(X[:,2]<.185)&(rat(res)>1.22); roll(np.nonzero(aL)[0],[(.315,.40,-.07),(.325,.325,-.02),(.312,.385,.08),(.292,.455,.175)],(.75,-.35,.55),INKL,88,.95)
 
 # --- beard: bald flecks where a picture saw between two tufts
 bz=np.nonzero((HW>.4)&(Xh[:,2]>-.05)&(Xh[:,1]<-.30)&(Xh[:,1]>-1.0))[0]; m_=near(bz,bz,res,60,.012,.02,True); l_=L(m_); w=ss(2.8,4.6,L(res[bz])/np.maximum(l_,.02))*(1-ss(.10,.16,l_)); res[bz]=res[bz]*(1-w[:,None])+m_*w[:,None]*(1+.10*r.normal(size=len(bz)))[:,None]; print('beard',(w>.5).sum())

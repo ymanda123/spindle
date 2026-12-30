@@ -45,12 +45,13 @@ def spread(v): return (v[i4]*(w4[...,None] if v.ndim>1 else w4)).sum(1)
 for k in range(len(P)):
     e=ED[k]; inn=np.nonzero((W[k]>.05)&(e>14))[0]; inn=r.choice(inn,min(60000,len(inn)),False); c=np.log(Q[k][inn]+.02); dd,ii=cKDTree(np.c_[X[inn],.03*NN[inn]]).query(np.c_[X[s],.03*NN[s]],k=40,workers=4); g=np.exp(-((dd-dd[:,:1])/.03)**2); t_=(c[ii]*g[...,None]).sum(1)/g.sum(1)[:,None]; own=np.log(Q[k][s]+.02); df=t_-own; lum=df.mean(1,keepdims=True); df=(df-lum)+np.clip(lum,-1.1,.15); df*=(1-ss(7,22,e[s]))[:,None]*np.exp(-(dd[:,:1]/.12)**2); dn,jn=nn.query(X[s],k=12,workers=4); g_=np.exp(spread(df[jn].mean(1))); P[k]=(P[k]+.02)*g_-.02; Q[k]=(Q[k]+.02)*g_-.02
 skin=lambda q:(q[...,0]>1.30*q[...,2])&(q.mean(-1)>.10)
-for a_,b_ in [('hfront','bfront'),('bback','bfront'),('bleft','bfront'),('bright','bfront'),('hleft','hfront'),('hright','hfront'),('hback','bback')]:
+TONE=np.array([.515,.392,.318])
+for a_,b_ in [('hfront','bfront'),('bback','bfront'),('bleft','bfront'),('bright','bfront'),('hleft','hfront'),('hright','hfront'),('hback','bback'),('bfront','bfront')]:
     ia,ib=ix(a_),ix(b_); both=(W[ia]>.10)&(W[ib]>.10); sa,sb=skin(Q[ia]),skin(Q[ib]); m1=both&sa&sb
     lowb=X[:,1]>.12
     va=np.median(Q[ia][sa&lowb&(W[ia]>.15)],0); vb=np.median(Q[ix('bfront')][skin(Q[ix('bfront')])&lowb&(HW<.3)&(W[ix('bfront')]>.15)],0)
-    g=np.clip(vb/np.maximum(va,.01),.6,1.6); print(a_,m1.sum(),'skin',va.round(2),'->',vb.round(2)); g=g*0+1 if a_=='hback' else g; t_=ss(1.1,1.4,Q[ia][:,0]/np.maximum(Q[ia][:,2],.01))*ss(.05,.12,Q[ia].mean(1)); gs=1+(g-1)*(.8 if a_=='hfront' else 1); f_=(1+(gs-1)*t_[:,None]); P[ia]*=f_; Q[ia]*=f_
-    if a_[0]=='b':
+    vb=TONE; g=np.clip(vb/np.maximum(va,.01),.6,2.1); print(a_,m1.sum(),'skin',va.round(2),'->',vb.round(2)); g=np.ones(3) if a_=='hback' or not np.isfinite(g).all() else g; t_=ss(1.1,1.4,Q[ia][:,0]/np.maximum(Q[ia][:,2],.01))*ss(*((.05,.12) if a_[0]=='b' else (.13,.25)),Q[ia].mean(1))*((X[:,1]>-.3) if a_[0]=='b' else 1); gs=g; f_=(1+(gs-1)*t_[:,None]); P[ia]*=f_; Q[ia]*=f_
+    if a_[0]=='b' and a_!='bfront':
         m2=(X[:,1]<0)&(X[:,1]>-.8)
         if m2.sum()>1500: g=np.clip(np.median(Q[ib][m2&~sb&(W[ib]>.15)],0)/np.maximum(np.median(Q[ia][m2&~sa&(W[ia]>.15)],0),.01),.6,1.7); t_=(X[:,1]<.12)*(1-ss(1.1,1.4,Q[ia][:,0]/np.maximum(Q[ia][:,2],.01)))*(1-ss(.35,.5,Q[ia].mean(1))); f_=1+(g-1)*t_[:,None]; P[ia]*=f_; Q[ia]*=f_; print('   denim',g.round(2))
 w=W**4; tot=w.sum(0); conf=ss(.003,.03,W.max(0)); res=np.exp((np.log(P.clip(0)+.02)*w[...,None]).sum(0)/np.maximum(tot,1e-16)[:,None])-.02
