@@ -1,0 +1,1 @@
+DRAKE headSize=-15 headWidth=6 headTop=6 headTilt=68 forehead=2 eyeSize=27 eyeOpen=-4 eyeGap=-59 noseWidth=43 noseOut=20 jaw=-12 beard=-25 skinLight=19 skinWarm=21
