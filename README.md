@@ -49,3 +49,7 @@ Base body, garments and textures: [MakeHuman](http://www.makehumancommunity.org/
 - Figures are packed by `tools/figures/slim.py`, load only when their artist plays, and only one picture is on the graphics chip at a time.
 - The battery saver is on for phones and can be switched off in Settings (`saver` in `js/visuals.js`, "battery" in `js/main.js`). It draws at 2 dots per point instead of 3, uses a plainer mesh for the shadow and reflection of heavy figures, and drops from 30 to 20 pictures a second after 20 seconds without a touch. After 3 minutes without a touch the screen goes black and nothing is drawn while the song plays on; for Free songs, and Spotify playing on another device, the phone may then switch its screen off too. SoundCloud is left out, because its player has to stay in sight.
 - Phones draw 30 pictures a second. A few seconds after a pause the drawing stops and the screen may sleep; when the full screen closes or the app is hidden, drawing stops at once and the large buffers are freed after 5 seconds. The sound goes on.
+
+## On a computer
+
+`fit()` in `js/statue.js` aims and zooms the camera so the whole disc and the whole figure stay between the top buttons and the controls, whatever the window size or the figure's height. It runs whenever the window is wider than an upright phone. `js/main.js` tells it how tall the controls are.

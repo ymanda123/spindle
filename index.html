@@ -99,13 +99,16 @@ dialog .list{display:grid;gap:8px;margin-top:14px}dialog .list button{min-height
 dialog :focus-visible{outline-color:#5a1622}
 #toast{position:fixed;z-index:60;left:50%;top:calc(70px + env(safe-area-inset-top,0px));translate:-50% 0;width:max-content;max-width:min(460px,calc(100vw - 32px));background:var(--pop);color:#2a070e;font-weight:500;padding:11px 18px;border-radius:12px;opacity:0;visibility:hidden;transition:.25s}
 #toast.up{opacity:1;visibility:visible}
-@media(min-width:900px){#bar{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}#opts{grid-column:4;grid-row:1;justify-content:flex-end}#open{margin-left:0}#deck{padding-bottom:150px}}
+@media(min-width:900px){#bar{grid-template-columns:auto minmax(0,1fr) auto minmax(max-content,1fr)}#opts{grid-column:4;grid-row:1;justify-content:flex-end;flex-wrap:nowrap}#open{margin-left:0;white-space:nowrap}#deck{padding-bottom:150px}#scenes{white-space:nowrap}
+/* On a computer the top of the collection lines up with the records under it */
+header,nav{padding-left:max(var(--l),calc(50vw - 734px));padding-right:max(var(--r),calc(50vw - 734px))}}
+@media(min-width:900px) and (max-width:1120px){#opts{gap:8px 6px}#stage:not(.web,.sc) #open{width:46px;justify-content:center}#stage:not(.web,.sc) #open span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:560px){#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.pick{aspect-ratio:1.2}.pick .disc{left:20%}.card .t a{width:34px}.t{margin-top:8px}#searchForm{order:3;flex-basis:100%;max-width:none}#opts .seg button{min-width:0;padding:0 11px}#connect{padding:0 14px;font-size:15px}header{gap:8px}header h1{font-size:28px}#settings{margin-right:-10px}#tabs button{padding:0 11px}.dvd .pick .disc{left:16%}#art{width:56px;height:56px}}
 @media(max-height:480px){#deck{padding:10px 20px}.plinth{width:min(86vw,84vh)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 #stage.comp :is(#prev,#toggle,#queueBtn){display:none}#stage.comp #time{pointer-events:none}#stage.comp #seek::-webkit-slider-thumb{opacity:0}#stage.comp #seek::-moz-range-thumb{opacity:0}
 #go{grid-column:1/-1;grid-row:2}#stage.comp #time{grid-row:3}
-@media(min-width:900px){#go{grid-column:auto;grid-row:auto}#stage.comp #time{grid-row:auto}#stage.comp #bar{grid-template-columns:auto minmax(0,1fr) auto auto minmax(0,1fr)}#stage.comp #keys{grid-column:4}#stage.comp #go{grid-column:3;grid-row:1}#stage.comp #opts{grid-column:5}}
+@media(min-width:900px){#go{grid-column:auto;grid-row:auto}#stage.comp #time{grid-row:auto}#stage.comp #bar{grid-template-columns:auto minmax(0,1fr) auto auto minmax(max-content,1fr)}#stage.comp #keys{grid-column:4}#stage.comp #go{grid-column:3;grid-row:1}#stage.comp #opts{grid-column:5}}
 #stage:is(.web,.sc) #open svg{display:none}
 /* SoundCloud's own player stays visible while it plays */
 #scw{position:fixed;z-index:21;left:0;right:0;bottom:0;height:calc(116px + env(safe-area-inset-bottom,0px));background:#0a0204;visibility:hidden;pointer-events:none}#scw.up{visibility:visible;pointer-events:auto}#scw iframe{position:absolute;inset:0 0 auto;width:100%;height:116px;border:0}#scw iframe.off{visibility:hidden;pointer-events:none}
@@ -2193,9 +2196,22 @@ function statueKit({ model: model2, paint: paint3, noise: noise2, rng: rng2, nor
   };
   return { TEX: TEX2, BUILD: BUILD2, shadow };
 }
+function fit(eye, tip, tall, asp, head, foot) {
+  const mid = lerp(0.55, 0, tip), a = (1 - tip) * 1.5, r = 1.93 * lerp(0.86, 1, tip), up = (y, z) => Math.atan2(y - eye[1], eye[2] - z);
+  const low = up(mid - r * Math.sin(a) - 0.08, r * Math.cos(a)), top = Math.max(up(mid + r * Math.sin(a), -r * Math.cos(a)), up((tall + 0.1) * tip, 0));
+  const over = 1 - 2 * clamp(head, 0, 0.3), under = 1 - 2 * clamp(foot, 0, 0.42);
+  let lo = low - 0.6, hi = top + 0.6;
+  const off = (p3) => Math.tan(top - p3) * under - Math.tan(p3 - low) * over;
+  if (over + under > 0.1) for (let i = 0; i < 24; i++) {
+    const p3 = (lo + hi) / 2;
+    off(p3) > 0 ? lo = p3 : hi = p3;
+  }
+  const p2 = (lo + hi) / 2, ty = Math.max(0.15, (Math.tan(top - p2) + Math.tan(p2 - low)) / (over + under), 1.05 * r / (eye[2] - 0.6) / asp);
+  return { y: eye[1] + Math.tan(p2) * eye[2], tan: ty * Math.min(1, asp) };
+}
 function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chain2, RX: RX2, RY: RY2, RZ: RZ2, hash: hash2, mixc, sc }) {
   const made = {}, G = (n) => made[n] ||= kit.BUILD[n]();
-  let seen2 = 0, solid = 0, shown = 0, leaving = null, was = null, wall = 0, told = 0, left = null, key, born = 0, spin = 0, speed = 0, last = 0, faced = null;
+  let seen2 = 0, solid = 0, shown = 0, leaving = null, was = null, wall = 0, told = 0, left = null, key, born = 0, spin = 0, speed = 0, last = 0, faced = null, high = 1.4;
   return function(t, cx, info = {}) {
     const now = performance.now(), gap = now - wall;
     wall = now;
@@ -2247,19 +2263,22 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
     const up = back(shown), H = ease(solid);
     const beams = f?.beams || [sc(A, 0.8), sc(B, 0.8), sc(mixc(A, B, 0.5), 0.8)], haze = f ? sc(mixc(beams[0], beams[1], 0.4), 0.15) : sc(mixc(A, B, 0.25), 0.16);
     sky(haze, sc(haze, 0.16), sc(haze, 0.22), 0.5, t * 1e-3);
-    const wide = cx.asp > 1, eye = [0.3 * Math.sin(t * 0.13), lerp(1.6, 4.3, tip), lerp(9.6, 8.9, tip)];
-    begin({ eye, to: [0, lerp(0.75, wide ? 0.5 : 0.45, tip), 0], roll: 0, clip: [4, 40], tan: lerp(0.2, wide ? 0.18 : 0.215, tip), fog: sc(haze, 0.7), near: 12, far: 40, light: [0.35, 0.75, 0.85], lc: [0.92, 0.88, 0.84], amb: mixc([0.44, 0.44, 0.5], sc(beams[0], 0.5), 0.22) });
+    const eye = [0.3 * Math.sin(t * 0.13), lerp(1.6, 4.3, tip), lerp(9.6, 8.9, tip)];
+    const tall = f && !body.failed ? body.data ? SIZE * (f.size || 1) * body.data.tall : high : 1.72;
+    high = info.age != null ? tall : high + (tall - high) * (1 - Math.exp(-dt * 2.2));
+    const view = cx.asp > 0.65 ? fit(eye, tip, high, cx.asp, info.head || 0, info.foot || 0) : { y: lerp(0.75, 0.45, tip), tan: lerp(0.2, 0.215, tip) }, broad = cx.asp > 0.65 ? clamp(view.tan * Math.max(1, cx.asp) / 0.37, 1, 2.4) : 1;
+    begin({ eye, to: [0, view.y, 0], roll: 0, clip: [4, 40], tan: view.tan, fog: sc(haze, 0.7), near: 12, far: 40, light: [0.35, 0.75, 0.85], lc: [0.92, 0.88, 0.84], amb: mixc([0.44, 0.44, 0.5], sc(beams[0], 0.5), 0.22) });
     const back_ = [];
     for (let i = 0; i < 16; i++) {
       const c = beams[i % 3];
-      back_.push([(hash2(i) - 0.5) * 15 + Math.sin(t * 0.17 + i) * 0.8, hash2(i + 40) * 9 - 2.6 + Math.cos(t * 0.13 + i * 2) * 0.5, -7 - hash2(i + 80) * 5, 1 + hash2(i + 20) * 1.7, c, 0.13 + 0.08 * Math.sin(t * 0.6 + i * 1.7)]);
+      back_.push([(hash2(i) - 0.5) * 15 * broad + Math.sin(t * 0.17 + i) * 0.8, hash2(i + 40) * 9 - 2.6 + Math.cos(t * 0.13 + i * 2) * 0.5, -7 - hash2(i + 80) * 5, 1 + hash2(i + 20) * 1.7, c, 0.13 + 0.08 * Math.sin(t * 0.6 + i * 1.7)]);
     }
     if (f?.moon) {
       put(bits.moon, chain2(at2(-2.7, 4.3, -9, 2.2), RY2(t * 0.04)), { tex: "cloth", tint: MOON });
       back_.push([-2.7, 4.3, -8.8, 4.6, MOON, 0.3]);
     }
     glow(back_);
-    for (let i = 0; i < 6; i++) put(bits.beam, chain2(at2((i - 2.5) * 1.5, 6.4, -4.6 - i % 2), RZ2(0.42 * Math.sin(t * 0.32 + i * 1.3) + (i - 2.5) * -0.07), RX2(0.12 * Math.sin(t * 0.27 + i))), { alpha: 0.85, add: 1, tint: beams[i % 3] });
+    for (let i = 0; i < 6; i++) put(bits.beam, chain2(at2((i - 2.5) * 1.5 * broad, 6.4, -4.6 - i % 2), RZ2(0.42 * Math.sin(t * 0.32 + i * 1.3) + (i - 2.5) * -0.07), RX2(0.12 * Math.sin(t * 0.27 + i))), { alpha: 0.85, add: 1, tint: beams[i % 3] });
     if (f?.ball || info.mood === "disco") {
       put(bits.ball, chain2(at2(1.55, 4.05, -3.4, 0.62), RY2(t * 0.35)), { tex: "mirror", shine: 0.7 });
       put(bits.drop, at2(1.55, 4.6, -3.4, 1, 5, 1), {});
@@ -2271,9 +2290,9 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
       glow(g);
     }
     const kinds = f?.rain || THEMES[info.mood] || THEMES.aurora, sprites = [], size = { bill: 0.2, gem: 0.09, star: 0.1, petal: 0.1, confetti: 0.085, bubble: 0.13 }, tex = { bill: "bill" };
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 46 * Math.min(broad, 1.7); i++) {
       const k = kinds[i % kinds.length], v = (k === "drop" ? 3 : k === "bubble" ? -0.3 : 0.36) * (0.7 + hash2(i + 7) * 0.6), y = 5.6 - ((t * v + hash2(i + 3) * 8.4) % 8.4 + 8.4) % 8.4;
-      let x = (hash2(i + 11) - 0.5) * 8.4 + 0.25 * Math.sin(t * 0.5 + i), z = 1.7 - hash2(i + 23) * 6;
+      let x = (hash2(i + 11) - 0.5) * 8.4 * broad + 0.25 * Math.sin(t * 0.5 + i), z = 1.7 - hash2(i + 23) * 6;
       const r = Math.hypot(x, z);
       if (r < 1.15) {
         x *= 1.15 / r;
@@ -3257,6 +3276,7 @@ function createVisuals(canvas) {
       canvas.width = w;
       canvas.height = hh;
     }
+    if (PS2.includes(cur2)) info.head = 28 / (canvas.clientHeight || 1), info.foot = (info.bar || 0) / (canvas.clientHeight || 1);
     if (PS2.includes(cur2)) return busy = !!(world ||= createPS2(gl)).draw(cur2, t, cols, w, hh, still2.matches ? { age: 9, spin: 0, step: step3, lite, ...info } : { step: step3, lite, ...info });
     const { p: p2, u } = prog(cur2);
     for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
@@ -3540,23 +3560,23 @@ function label(n, track, pal) {
   x.globalAlpha = 1;
   x.fillStyle = ink;
   x.textAlign = "center";
-  const fit = (t, size, w, y, wt = 500) => {
+  const fit2 = (t, size, w, y, wt = 500) => {
     do
       x.font = `${wt} ${size}px Outfit, sans-serif`;
     while (x.measureText(t).width > w && (size -= 1) > n * 0.035);
     while (x.measureText(t).width > w && t.length > 4) t = t.slice(0, -2).trimEnd() + "…";
     x.fillText(t, m, y);
   };
-  fit("33⅓ RPM", n * 0.04, n * 0.2, n * 0.47);
+  fit2("33⅓ RPM", n * 0.04, n * 0.2, n * 0.47);
   x.textAlign = "left";
   x.font = `500 ${n * 0.042}px Outfit, sans-serif`;
   x.fillText("Side A", n * 0.11, n * 0.52);
   x.textAlign = "right";
   x.fillText("Stereo", n * 0.89, n * 0.52);
   x.textAlign = "center";
-  fit(track.title, n * 0.082, n * 0.72, n * 0.69, 600);
-  fit(track.artist, n * 0.058, n * 0.62, n * 0.775);
-  if (track.album) fit(track.album, n * 0.042, n * 0.5, n * 0.85);
+  fit2(track.title, n * 0.082, n * 0.72, n * 0.69, 600);
+  fit2(track.artist, n * 0.058, n * 0.62, n * 0.775);
+  if (track.album) fit2(track.album, n * 0.042, n * 0.5, n * 0.85);
   const g = x.getImageData(0, 0, n, n);
   for (let i = 0; i < g.data.length; i += 4) {
     const v = (Math.random() - 0.5) * 13;
@@ -4463,6 +4483,10 @@ $("next").onclick = $("miniNext").onclick = () => step2(1);
 $("prev").onclick = $("miniPrev").onclick = () => step2(-1);
 $("miniToggle").onclick = toggle;
 $("miniOpen").onclick = openStage;
+if (window.ResizeObserver) new ResizeObserver(() => {
+  const h = $("bar").offsetHeight;
+  if (h) visuals.tell({ bar: h - 32 });
+}).observe($("bar"));
 $("rest").onclick = () => {
   unrest();
   nudge();

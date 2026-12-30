@@ -58,10 +58,23 @@ export function statueKit({ model, paint, noise, rng, norm, sub, cross }) {
   return { TEX, BUILD, shadow };
 }
 
+// Aim and zoom so the whole disc and the whole figure sit between the buttons at the top and the
+// controls at the bottom (head and foot, as shares of the height). For screens wider than a phone held upright.
+function fit(eye, tip, tall, asp, head, foot) {
+  const mid = lerp(.55, 0, tip), a = (1 - tip) * 1.5, r = 1.93 * lerp(.86, 1, tip), up = (y, z) => Math.atan2(y - eye[1], eye[2] - z);
+  const low = up(mid - r * Math.sin(a) - .08, r * Math.cos(a)), top = Math.max(up(mid + r * Math.sin(a), -r * Math.cos(a)), up((tall + .1) * tip, 0));
+  const over = 1 - 2 * clamp(head, 0, .3), under = 1 - 2 * clamp(foot, 0, .42);
+  let lo = low - .6, hi = top + .6; const off = p => Math.tan(top - p) * under - Math.tan(p - low) * over;
+  // off() falls as the view tips up, so halving finds the one tilt that puts both edges where they belong.
+  if (over + under > .1) for (let i = 0; i < 24; i++) { const p = (lo + hi) / 2; off(p) > 0 ? lo = p : hi = p; }
+  const p = (lo + hi) / 2, ty = Math.max(.15, (Math.tan(top - p) + Math.tan(p - low)) / (over + under), 1.05 * r / (eye[2] - .6) / asp);
+  return { y: eye[1] + Math.tan(p) * eye[2], tan: ty * Math.min(1, asp) };
+}
+
 // The scene itself, drawn with the engine in ps2.js.
 export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX, RY, RZ, hash, mixc, sc }) {
   const made = {}, G = n => made[n] ||= kit.BUILD[n]();
-  let seen = 0, solid = 0, shown = 0, leaving = null, was = null, wall = 0, told = 0, left = null, key, born = 0, spin = 0, speed = 0, last = 0, faced = null;
+  let seen = 0, solid = 0, shown = 0, leaving = null, was = null, wall = 0, told = 0, left = null, key, born = 0, spin = 0, speed = 0, last = 0, faced = null, high = 1.4;
   return function (t, cx, info = {}) {
     // A new song: whoever is on the disc dissolves before the next one arrives.
     const now = performance.now(), gap = now - wall; wall = now;
@@ -82,17 +95,20 @@ export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX
     sky(haze, sc(haze, .16), sc(haze, .22), .5, t * .001);
     // A longer lens than the game worlds, so the figure keeps its proportions on a tall phone.
     // The whole disc stays in view, with the figure small on it like a statue.
-    const wide = cx.asp > 1, eye = [.3 * Math.sin(t * .13), lerp(1.6, 4.3, tip), lerp(9.6, 8.9, tip)];
-    begin({ eye, to: [0, lerp(.75, wide ? .5 : .45, tip), 0], roll: 0, clip: [4, 40], tan: lerp(.2, wide ? .18 : .215, tip), fog: sc(haze, .7), near: 12, far: 40, light: [.35, .75, .85], lc: [.92, .88, .84], amb: mixc([.44, .44, .5], sc(beams[0], .5), .22) });
+    const eye = [.3 * Math.sin(t * .13), lerp(1.6, 4.3, tip), lerp(9.6, 8.9, tip)];
+    // How tall whatever stands on the disc is, followed gently so the view never jumps.
+    const tall = f && !body.failed ? body.data ? SIZE * (f.size || 1) * body.data.tall : high : 1.72; high = info.age != null ? tall : high + (tall - high) * (1 - Math.exp(-dt * 2.2));
+    const view = cx.asp > .65 ? fit(eye, tip, high, cx.asp, info.head || 0, info.foot || 0) : { y: lerp(.75, .45, tip), tan: lerp(.2, .215, tip) }, broad = cx.asp > .65 ? clamp(view.tan * Math.max(1, cx.asp) / .37, 1, 2.4) : 1;
+    begin({ eye, to: [0, view.y, 0], roll: 0, clip: [4, 40], tan: view.tan, fog: sc(haze, .7), near: 12, far: 40, light: [.35, .75, .85], lc: [.92, .88, .84], amb: mixc([.44, .44, .5], sc(beams[0], .5), .22) });
     // Room: soft party lights, turning beams, and a moon or mirrorball where it fits.
-    const back_ = []; for (let i = 0; i < 16; i++) { const c = beams[i % 3]; back_.push([(hash(i) - .5) * 15 + Math.sin(t * .17 + i) * .8, hash(i + 40) * 9 - 2.6 + Math.cos(t * .13 + i * 2) * .5, -7 - hash(i + 80) * 5, 1 + hash(i + 20) * 1.7, c, .13 + .08 * Math.sin(t * .6 + i * 1.7)]); }
+    const back_ = []; for (let i = 0; i < 16; i++) { const c = beams[i % 3]; back_.push([(hash(i) - .5) * 15 * broad + Math.sin(t * .17 + i) * .8, hash(i + 40) * 9 - 2.6 + Math.cos(t * .13 + i * 2) * .5, -7 - hash(i + 80) * 5, 1 + hash(i + 20) * 1.7, c, .13 + .08 * Math.sin(t * .6 + i * 1.7)]); }
     if (f?.moon) { put(bits.moon, chain(at(-2.7, 4.3, -9, 2.2), RY(t * .04)), { tex: 'cloth', tint: MOON }); back_.push([-2.7, 4.3, -8.8, 4.6, MOON, .3]); } glow(back_);
-    for (let i = 0; i < 6; i++) put(bits.beam, chain(at((i - 2.5) * 1.5, 6.4, -4.6 - (i % 2)), RZ(.42 * Math.sin(t * .32 + i * 1.3) + (i - 2.5) * -.07), RX(.12 * Math.sin(t * .27 + i))), { alpha: .85, add: 1, tint: beams[i % 3] });
+    for (let i = 0; i < 6; i++) put(bits.beam, chain(at((i - 2.5) * 1.5 * broad, 6.4, -4.6 - (i % 2)), RZ(.42 * Math.sin(t * .32 + i * 1.3) + (i - 2.5) * -.07), RX(.12 * Math.sin(t * .27 + i))), { alpha: .85, add: 1, tint: beams[i % 3] });
     if (f?.ball || info.mood === 'disco') { put(bits.ball, chain(at(1.55, 4.05, -3.4, .62), RY(t * .35)), { tex: 'mirror', shine: .7 }); put(bits.drop, at(1.55, 4.6, -3.4, 1, 5, 1), {}); const g = []; for (let i = 0; i < 9; i++) { const a = t * .35 + i * 2.4, e = Math.cos(a); if (e > 0) g.push([1.55 + Math.sin(a) * .6, 4.05 + (hash(i) - .5) * .9, -2.85, .24, [1, 1, 1], e * .55, .5]); } glow(g); }
 
     // Money, stars, petals and so on, drifting down slowly around the disc.
     const kinds = f?.rain || THEMES[info.mood] || THEMES.aurora, sprites = [], size = { bill: .2, gem: .09, star: .1, petal: .1, confetti: .085, bubble: .13 }, tex = { bill: 'bill' };
-    for (let i = 0; i < 46; i++) { const k = kinds[i % kinds.length], v = (k === 'drop' ? 3 : k === 'bubble' ? -.3 : .36) * (.7 + hash(i + 7) * .6), y = 5.6 - (((t * v + hash(i + 3) * 8.4) % 8.4) + 8.4) % 8.4; let x = (hash(i + 11) - .5) * 8.4 + .25 * Math.sin(t * .5 + i), z = 1.7 - hash(i + 23) * 6; const r = Math.hypot(x, z); if (r < 1.15) { x *= 1.15 / r; z *= 1.15 / r; } if (Math.hypot(x, z) < 2 && y < .1) continue;
+    for (let i = 0; i < 46 * Math.min(broad, 1.7); i++) { const k = kinds[i % kinds.length], v = (k === 'drop' ? 3 : k === 'bubble' ? -.3 : .36) * (.7 + hash(i + 7) * .6), y = 5.6 - (((t * v + hash(i + 3) * 8.4) % 8.4) + 8.4) % 8.4; let x = (hash(i + 11) - .5) * 8.4 * broad + .25 * Math.sin(t * .5 + i), z = 1.7 - hash(i + 23) * 6; const r = Math.hypot(x, z); if (r < 1.15) { x *= 1.15 / r; z *= 1.15 / r; } if (Math.hypot(x, z) < 2 && y < .1) continue;
       if (k === 'flake' || k === 'ember') { sprites.push([x, k === 'ember' ? -y + 3 : y, z, k === 'ember' ? .09 : .08, k === 'ember' ? [1, .5, .18] : [.9, .95, 1], .8 * (.6 + .4 * Math.sin(t * 1.3 + i))]); continue; }
       if (k === 'drop') { put(bits.drop, at(x, y, z, 1, .28, 1), { alpha: .45, add: 1 }); continue; }
       const M = chain(at(x, y, z, size[k] * (.8 + hash(i + 31) * .5)), RY(i + t * (.25 + hash(i) * .3)), RX(.5 * Math.sin(t * .5 + i) + (k === 'bill' ? .5 : i)), RZ(.4 * Math.sin(t * .4 + i * 2)));

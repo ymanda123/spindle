@@ -88,6 +88,7 @@ export function createVisuals(canvas) {
     busy = false;
     const k = Math.min(devicePixelRatio || 1, PS2.includes(cur) ? STEPS[step].dpr : 1.5) * (PS2.includes(cur) ? 1 : STEPS[step].scale), w = Math.max(2, canvas.clientWidth * k | 0), hh = Math.max(2, canvas.clientHeight * k | 0);
     if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; }
+    if (PS2.includes(cur)) info.head = 28 / (canvas.clientHeight || 1), info.foot = (info.bar || 0) / (canvas.clientHeight || 1);
     if (PS2.includes(cur)) return busy = !!(world ||= createPS2(gl)).draw(cur, t, cols, w, hh, still.matches ? { age: 9, spin: 0, step, lite, ...info } : { step, lite, ...info });
     const { p, u } = prog(cur);
     for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);

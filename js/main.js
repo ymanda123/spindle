@@ -419,6 +419,8 @@ $('go').onclick = () => { S.engine.clock?.(0, true); S.follow = true; clearTimeo
 $('next').onclick = $('miniNext').onclick = () => step(1); $('prev').onclick = $('miniPrev').onclick = () => step(-1);
 $('miniToggle').onclick = toggle; $('miniOpen').onclick = openStage;
 
+// The scene keeps the figure and the disc clear of the controls, however tall those are at this window size.
+if (window.ResizeObserver) new ResizeObserver(() => { const h = $('bar').offsetHeight; if (h) visuals.tell({ bar: h - 32 }); }).observe($('bar'));
 $('rest').onclick = () => { unrest(); nudge(); };
 let idleT;
 function nudge() { restSoon(); if ($('stage').classList.contains('idle')) { $('stage').classList.remove('idle'); paint(); } clearTimeout(idleT); idleT = setTimeout(() => { if (S.view === 'visuals' && !S.engine.state.paused && !$('dlg').open && !$('bar').contains(document.activeElement?.matches(':focus-visible') ? document.activeElement : null)) $('stage').classList.add('idle'); }, 3500); }
