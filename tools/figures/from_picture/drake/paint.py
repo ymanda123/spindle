@@ -50,7 +50,7 @@ for a_,b_ in [('hfront','bfront'),('bback','bfront'),('bleft','bfront'),('bright
     ia,ib=ix(a_),ix(b_); both=(W[ia]>.10)&(W[ib]>.10); sa,sb=skin(Q[ia]),skin(Q[ib]); m1=both&sa&sb
     lowb=X[:,1]>.12
     va=np.median(Q[ia][sa&lowb&(W[ia]>.15)],0); vb=np.median(Q[ix('bfront')][skin(Q[ix('bfront')])&lowb&(HW<.3)&(W[ix('bfront')]>.15)],0)
-    vb=TONE; g=np.clip(vb/np.maximum(va,.01),.6,2.1); print(a_,m1.sum(),'skin',va.round(2),'->',vb.round(2)); g=np.ones(3) if a_=='hback' or not np.isfinite(g).all() else g; t_=ss(1.1,1.4,Q[ia][:,0]/np.maximum(Q[ia][:,2],.01))*ss(*((.05,.12) if a_[0]=='b' else (.13,.25)),Q[ia].mean(1))*((X[:,1]>-.3) if a_[0]=='b' else 1); gs=g; f_=(1+(gs-1)*t_[:,None]); P[ia]*=f_; Q[ia]*=f_
+    vb=np.median(Q[ix('hfront')][skin(Q[ix('hfront')])&lowb&(W[ix('hfront')]>.15)&(Q[ix('hfront')].mean(1)>.35)],0) if a_=='hfront' else vb0; vb0=vb; va=va if a_[0]=='b' else np.median(Q[ia][sa&lowb&(W[ia]>.15)&(Q[ia].mean(1)>.35)],0); vb=vb*(.86 if a_[0]=='b' else 1); g=np.clip(vb/np.maximum(va,.01),.6,2.1); print(a_,m1.sum(),'skin',va.round(2),'->',vb.round(2)); g=np.ones(3) if a_=='hback' or not np.isfinite(g).all() else g; t_=ss(1.1,1.4,Q[ia][:,0]/np.maximum(Q[ia][:,2],.01))*ss(*((.05,.12) if a_[0]=='b' else (.13,.25)),Q[ia].mean(1))*((X[:,1]>-.3) if a_[0]=='b' else 1); gs=g; f_=(1+(gs-1)*t_[:,None]); P[ia]*=f_; Q[ia]*=f_
     if a_[0]=='b' and a_!='bfront':
         m2=(X[:,1]<0)&(X[:,1]>-.8)
         if m2.sum()>1500: g=np.clip(np.median(Q[ib][m2&~sb&(W[ib]>.15)],0)/np.maximum(np.median(Q[ia][m2&~sa&(W[ia]>.15)],0),.01),.6,1.7); t_=(X[:,1]<.12)*(1-ss(1.1,1.4,Q[ia][:,0]/np.maximum(Q[ia][:,2],.01)))*(1-ss(.35,.5,Q[ia].mean(1))); f_=1+(g-1)*t_[:,None]; P[ia]*=f_; Q[ia]*=f_; print('   denim',g.round(2))

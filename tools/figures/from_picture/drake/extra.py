@@ -1,15 +1,16 @@
 import labs; lab=labs.label(X,HW); nrm=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 # --- neck: slivers of collar, hair and shadow on the skin go
-nk=(X[:,1]>.60)&(Xh[:,1]<-.35)&(Xh[:,1]>-1.6)&(np.hypot(Xh[:,0],Xh[:,2]+.06)<.62)&(NN[:,1]>-.75); skn=(rat(res)>1.35)&(L(res)>.27)&(L(res)<.56); beard=(Xh[:,2]>.05)&(Xh[:,1]>-.98)&(L(res)<.16)
-src=np.nonzero(nk&skn)[0]; ni=np.nonzero(nk&~beard)[0]; 
-if len(src)>500:
-    wd=near(src,ni,res,160,.03,.02,True); d0=cKDTree(X[src[::3]]).query(X[ni],k=12,workers=4)[0][:,-1]; k=np.abs(np.log((L(res[ni])+.02)/(L(wd)+.02))); hue=np.abs(np.log(rat(res[ni])/rat(wd))); w=np.maximum(ss(.12,.28,k),ss(.14,.30,hue))*(1-ss(.012,.022,d0)); w*=~((rat(res[ni])<1.15)&(L(res[ni])<.30)&(d0>.006)); res[ni]=res[ni]*(1-w[:,None])+wd*w[:,None]*(1+.03*r.normal(size=len(ni)))[:,None]; print('neck',(w>.5).sum())
+nk=(X[:,1]>.60)&(Xh[:,1]<-.35)&(Xh[:,1]>-1.6)&(np.hypot(Xh[:,0],Xh[:,2]+.06)<.62)&(NN[:,1]>-.75); skn=(rat(res)>1.35)&(L(res)>.27)&(L(res)<.56); beard=(Xh[:,1]+.35*np.maximum(Xh[:,2]-.25,0)>-.86)&(Xh[:,2]>.34)&(L(res)<.16)|(Xh[:,1]>-.72)&(Xh[:,2]>.05)&(L(res)<.16)
+CLR=np.median(res[(HW>.9)&(rat(res)>1.35)&(L(res)>.40)&(Xh[:,2]>.2)],0); print('face',CLR.round(3)); src=np.nonzero(nk&skn)[0]; ni=np.nonzero(nk&~beard&~((rat(res)<1.12)&(HW<.55)))[0]
+wd=near(src,ni,res,400,.06,.02,True); lw=L(wd)[:,None]; wd=wd/lw*(.55*lw+.45*np.median(lw)); wd=.5*wd+.5*CLR*(L(wd)/L(CLR))[:,None]; w=.93*(1-ss(-.62,-.44,Xh[ni,1])*(Xh[ni,2]>-.1)*(L(res[ni])<.2)); res[ni]=res[ni]*(1-w[:,None])+wd*w[:,None]*(1+.02*r.normal(size=len(ni)))[:,None]; print('neck',len(ni),np.median(L(wd)).round(2))
+# --- beard: the sheet's is dark brown with single hairs showing, not black
+bd=(HW>.5)&(Xh[:,2]>-.05)&(Xh[:,1]<-.12)&(Xh[:,1]>-1.05); k_=1-ss(.10,.24,L(res)); res=res*(1+.55*(bd*k_)[:,None])+(bd*k_)[:,None]*np.array([.022,.014,.010])
 # --- forearm tattoos: lifted off the large arm pictures, rolled round the arms
 G=lambda a,s:cv2.GaussianBlur(a,(0,0),s)
 def flat(n,xs,top,bot,x0,x1,nt=1500,nu=520):
     im=np.asarray(Image.open(n+'_u.png').convert('RGB')).astype(np.float32)/255; t=np.linspace(x0,x1,nt); a,b=np.interp(t,xs,top),np.interp(t,xs,bot); u=np.linspace(.03,.97,nu); X_=np.repeat(t[None],nu,0); Y_=a[None]*(1-u[:,None])+b[None]*u[:,None]; q=cv2.remap(im,X_.astype(np.float32),Y_.astype(np.float32),cv2.INTER_CUBIC); q=q+.5*(q-G(q,4.)); lo=cv2.resize(q,(nt//4,nu//4),interpolation=cv2.INTER_AREA); base=np.stack([G(nd.percentile_filter(lo[...,c],85,size=(44,44)).astype(np.float32),9) for c in range(3)],2); rr=q/np.maximum(cv2.resize(base,(nt,nu)),.05); l=rr.mean(2); l=l.clip(.12,1.0); l=1-(1-l)*ss(.06,.22,1-l); return l.astype(np.float32)
 def strip(P,HW_,fr,nt=1500,nu=520,off=()):   # an arm in a photo, bent or not, laid out straight: P its middle line, HW_ half its width, fr where along our arm each point goes
-    P=np.array(P,float); im=np.asarray(Image.open('ref/ta.jpg').convert('RGB')).astype(np.float32)/255; from scipy.interpolate import PchipInterpolator as PC
+    P=np.array(P,float); im=np.asarray(Image.open('/tmp/dr2/ta.jpg').convert('RGB')).astype(np.float32)/255; from scipy.interpolate import PchipInterpolator as PC
     t=np.linspace(0,1,nt); c=PC(fr,P)(t); w=PC(fr,HW_)(t); T=np.gradient(c,axis=0); T=np.stack([G(T[:,i:i+1].astype(np.float32),40)[:,0] for i in(0,1)],1); T/=np.linalg.norm(T,axis=1,keepdims=True); S_=np.c_[T[:,1],-T[:,0]]; u=np.linspace(-1,1,nu)*-.95
     X_=c[None,:,0]+u[:,None]*w[None]*S_[None,:,0]; Y_=c[None,:,1]+u[:,None]*w[None]*S_[None,:,1]; q=cv2.remap(im,X_.astype(np.float32),Y_.astype(np.float32),cv2.INTER_LANCZOS4); q=G(q,2.); q=(q+1.1*(q-G(q,9.))).clip(0,1)
     lo=cv2.resize(q,(nt//4,nu//4),interpolation=cv2.INTER_AREA); base=np.stack([G(nd.percentile_filter(lo[...,c_],80,size=(60,70)).astype(np.float32),10) for c_ in range(3)],2); r_=(q/np.maximum(cv2.resize(base,(nt,nu)),.05))[...,:2].mean(2); d=1-r_.clip(.12,1.); d=(1.45*d*ss(.05,.17,d)).clip(0,.80); e=np.abs(u/.95)[:,None]; d=d*(1-ss(.74,.92,e)); y_,x_=np.mgrid[:nu,:nt]
@@ -37,7 +38,7 @@ def roll(sel,P,C,ink,half,st):
     f=s_/Lc[-1]; u=.5-th/(2*half); wv=(1-ss(.44,.5,np.abs(u-.5)))*ss(0,.015,f)*(1-ss(.97,1.,f)); h,w_=ink.shape; v=np.concatenate([cv2.remap(ink,a[None,:,0],a[None,:,1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)[0] for a in np.array_split(np.c_[f*(w_-1),u.clip(0,1)*(h-1)].astype(np.float32),len(f)//30000+1)])
     b=near(sel,sel,res,300,.05,.03,True); own=res[sel]; k=np.clip(L(own)/np.maximum(L(b),.02),.8,1.12)[:,None]; sk=b*k; dark=(1-v)*wv; ink_=(1-dark)**st; g=L(sk)[:,None]; m=sk*ink_[:,None]; m=m*(1-.5*dark[:,None])+.5*dark[:,None]*(g*ink_[:,None])*np.array([1.0,.98,1.0]); res[sel]=m; print('ink',(dark>.3).mean().round(3))
 for q_ in((lab==1)&(rat(res)>1.25),(X[:,0]<-.262)&(X[:,1]<.36)&(X[:,1]>-.2)&(rat(res)>1.25)&(HW<.3)):
-    lt=q_&(L(res)>.22); g_=np.clip(np.array([.515,.392,.318])/np.median(res[lt],0),.75,1.45); print('arm tone',np.median(res[lt],0).round(2)); w_=ss(1.25,1.4,rat(res[q_]))[:,None]; res[q_]*=1+(g_-1)*w_
+    lt=q_&(L(res)>.22); g_=np.clip(CLR*.86/np.median(res[lt],0),.75,1.45); print('arm tone',np.median(res[lt],0).round(2)); w_=ss(1.25,1.4,rat(res[q_]))[:,None]; res[q_]*=1+(g_-1)*w_
 aR=(X[:,0]<-.262)&(X[:,1]<.36)&(X[:,1]>.012)&(X[:,1]>-.45-X[:,0]-.2)&(rat(res)>1.22)&(L(res)>.03); roll(np.nonzero(aR)[0],[(-.335,.345,-.175),(-.345,.23,-.150),(-.338,.12,-.115),(-.328,.02,-.085)],(-1,0,.45),INKR,88,.85)
 aL=(lab==1)&(X[:,2]<.185)&(rat(res)>1.22); roll(np.nonzero(aL)[0],[(.315,.40,-.07),(.325,.325,-.02),(.312,.385,.08),(.292,.455,.175)],(.75,-.35,.55),INKL,88,.95)
 
@@ -61,3 +62,6 @@ for it in range(2):   # islands smaller than about 2 cm join the cloth round the
     for q,val in((rg_[(c[rg_]<.5)&(m>.60)],1),(rg_[(c[rg_]>.5)&(m<.40)],0)):
         sr=s_[(c[s_]==val)]; 
         if len(q)>20: res[q]=near(sr,q,res,60,.03,.02,True); print('island',val,len(q))
+
+# --- the app's light warms skin, so skin goes a little less orange than the sheet to land on the sheet's colour in the app
+k_=(ss(1.25,1.5,rat(res))*ss(.16,.30,L(res)))[:,None]; res=res*(1+k_*(np.array([.95,1.035,1.10])-1))

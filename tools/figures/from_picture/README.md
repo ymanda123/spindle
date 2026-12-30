@@ -120,3 +120,5 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
     - Second round, from a head shape sheet and a close-up sheet (`up2.py`, `prep2.py`, then `shape.py`, `dec.py`, `head/pins.py`, `skull.py`, `head/flow.py`, `join.py`, `all2.sh`): the head is rebuilt from four level views;
       `closeup.py` puts the fine detail of eye and mouth close-ups on the front view and keeps that view's light; `TONE` in `paint.py` is the one skin tone every picture is brought to;
       `strip` and `walkers` in `extra.py` lay a photo's arm tattoos out straight, and draw the ones too small to lift
+
+Third round for Drake: the likeness was lost in the last step, not in the shape. `ship.py` tipped and shrank the head along a ramp that ran through the beard, which stretched it. The whole head, beard included, now moves as one piece and only the neck bends (tip 11, scale .90). The skin uses the plain picture light like Lil Wayne, `eyes.py` lightens the glasses' shadow over the eyes, and the sheet's own skin colours stay. Always compare the finished file in the app with the sheet, not only the model before `ship.py`.
