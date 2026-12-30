@@ -39,6 +39,10 @@ Paste a link to a song, playlist or profile and it plays through SoundCloud's ow
 
 Base body, garments and textures: [MakeHuman](http://www.makehumancommunity.org/) (CC0), as packaged by [VRM Avatar Maker](https://github.com/ffunch/vrm-avatar-maker) (MIT). The face shapes in `tools/figures/targets/` are MakeHuman's own (CC0).
 
+## Customize the figures
+
+[The figure editor](https://ymanda123.github.io/spindle/editor.html) reshapes any figure with sliders and touch, shows a reference picture beside it, and adds objects from lines of code. [CUSTOMIZE.md](CUSTOMIZE.md) has the steps and every word the lines understand. `my-figures.txt` holds the changes for every device; the editor can also save them on one device only (localStorage, which wins over the file). `js/shape.js` does the work in both the app and the editor, `js/glb.js` reads 3D files, and `js/rigs.js` says where the face and joints are (made by `tools/figures/rigs/`; a new or changed figure needs new marks there). `editor.html` is built from `editor-page.html` and `js/editor.js` by `build.mjs`.
+
 ## Queue and background play
 
 `js/main.js` owns the queue (`S.queue`, `S.idx`); players only play what they're handed and call `onEnded` when a song finishes. Closing the full-screen view leaves the song on, with a small player under the collection. Spotify gets up to 10 songs before and 40 from the current one, so its own lock screen buttons work, and is handed the new order after a change. On iPhones the Free songs player loops the song and treats the jump back to the start as its end, because iOS won't start another song once one has fully ended with the phone locked.
