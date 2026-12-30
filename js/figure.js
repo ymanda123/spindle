@@ -123,9 +123,9 @@ float s1=pow(max(0.,1.-a1*a1),90.),s2=pow(max(0.,1.-a2*a2),26.);vec3 q=pow(t.rgb
 c+=(CA*pow(max(0.,1.-pow(dot(h,normalize(la+v)),2.)),30.)*max(0.,dot(-v,la)+.6)+CB*pow(max(0.,1.-pow(dot(h,normalize(lb+v)),2.)),30.)*max(0.,dot(-v,lb)+.6))*.10*A.x;}
 // A glass of juice: the drink glows and swirls, the ice is pale, the glass (-.88) shows only its edges and glints (A.x is how solid it is).
 float ga=1.;
-// Lenses of glasses (-.89): clear, with soft bars of light that slide across as the disc turns, stronger towards the edges.
+// Lenses of glasses (-.89): clear, with a polished edge (A.x), with soft bars of light that slide across as the disc turns, stronger towards the edges.
 if(A.y<-.886&&A.y>-.895){vec3 r=reflect(-v,n);float s=r.x+r.y*.55,f=pow(1.-nv,3.),q=smoothstep(.30,.34,s)*smoothstep(.50,.46,s)+.6*smoothstep(.54,.57,s)*smoothstep(.63,.60,s)+.8*smoothstep(-.40,-.36,s)*smoothstep(-.22,-.26,s);vec3 g=min(K*.2*ggx(n,v,L,.12)*sh+CA*.3*ggx(n,v,la,.12)+CB*.3*ggx(n,v,lb,.12),vec3(1.));
-float w=q*.36;ga=clamp(.05+w+f*.45+dot(g,vec3(.09)),0.,.6);c=mix(vec3(.62,.70,.80),vec3(1.,.99,.97),clamp(w*3.+dot(g,vec3(.5)),0.,1.))+(CA+CB)*.10*f;}
+float w=q*.36;ga=clamp(.05+w+f*.45+dot(g,vec3(.09)),0.,.6);float e=smoothstep(.1,1.,A.x);ga=max(ga,e*.75);c=mix(vec3(.62,.70,.80),vec3(1.,.99,.97),clamp(w*3.+dot(g,vec3(.5)),0.,1.))+(CA+CB)*.10*f;c=mix(c,vec3(.80,.89,.95)*(.72+.28*n.y),e*.8);}
 else if(A.y<-.8&&A.y>-.895){vec3 gl=K*.5*ggx(n,v,L,.16)*sh+CA*.6*ggx(n,v,la,.2)+CB*.6*ggx(n,v,lb,.2)+K*.12*ggx(n,v,lf,.2);float f=pow(1.-nv,2.);
 if(A.y>-.835){float s=vn(n.xz*2.4+vec2(T*.35,P.y*34.-T*.5)),b=vn(n.xz*5.+vec2(-T*.5,P.y*70.+T*.8));c=mix(vec3(.80,.66,.10),vec3(1.,.93,.42),.25+.55*s+.25*b)*(.72+.30*max(nl,0.)*sh+.10*smoothstep(.6,.9,n.y))+(CA+CB)*.10*f+gl*.35;}
 else if(A.y>-.865)c=mix(vec3(.90,.88,.74),vec3(1.),smoothstep(.2,.9,n.y))*(.66+.34*max(nl,0.)*sh)+gl*.6+f*.12;
