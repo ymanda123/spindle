@@ -16,11 +16,13 @@ V=V+w[:,None]*(look.move(q,Lk,np.isin(kq,(0,1,3)))@Mh); up=Mh/np.linalg.norm(Mh,
 sh_=np.asarray(Image.open('sheet.png').convert('RGB')).astype(np.float32)/255; hm_=np.zeros(sh_.shape[:2],np.uint8); body_=kq[F[:,0]]<0; tr_=np.round(np.c_[uv[:,0],uv[:,1]]*len(sh_)).astype(np.int32)[F]
 for t_ in tr_[body_&(w[F].min(1)>.9)]: cv2.fillConvexPoly(hm_,t_,1)
 hm_=cv2.dilate(hm_,np.ones((5,5),np.uint8)); art=look.skin(sh_,hm_>0,Lk); art[-102:]=sh_[-102:]
-kd=D['kind'][v]; im0=np.asarray(Image.open('sheet.png')).astype(float)/255; Zs=len(im0); co=im0[(uv[:,1]*Zs).astype(int).clip(0,Zs-1),(uv[:,0]*Zs).astype(int).clip(0,Zs-1)]; mt=np.full(len(V),-.6); mt[(kd==-1)&(co[:,0]>1.3*co[:,2])&(co.mean(1)>.09)]=-.6; mt[np.isin(kd,(0,1,3))]=.96; mt[np.isin(kd,(2,4,6,7))]=-.6; mt[(kd>=8)&(kd<12)]=.70; mt[kd==12]=-.82; mt[kd==13]=-.85; mt[kd==14]=-.88; ao=np.ones(len(V))
+kd=D['kind'][v].astype(int); n_b=len(V)
+import jewels; V,F,N,uv,kd,art=jewels.put(V,F,N,uv,kd,art); Vh=np.r_[Vh,np.full((len(V)-n_b,3),9.)]
+im0=art.astype(float); Zs=len(im0); co=im0[(uv[:,1]*Zs).astype(int).clip(0,Zs-1),(uv[:,0]*Zs).astype(int).clip(0,Zs-1)]; mt=np.full(len(V),-.6); mt[(kd==-1)&(co[:,0]>1.3*co[:,2])&(co.mean(1)>.09)]=-.6; mt[np.isin(kd,(0,1,3))]=.96; mt[np.isin(kd,(2,4,6,7))]=-.6; mt[(kd>=8)&(kd<12)]=.70; mt[kd==12]=-.82; mt[kd==13]=-.85; mt[kd==14]=-.88; mt[(kd>=20)&(kd<24)]=.97; mt[(kd==22)|(kd==25)]=.80; mt[kd==24]=.75; ao=np.ones(len(V))
 import trimesh; from trimesh.ray.ray_pyembree import RayMeshIntersector as RI
-ry=RI(trimesh.Trimesh(V,F,process=False)); g_=np.random.default_rng(1).normal(size=(56,3)); g_/=np.linalg.norm(g_,axis=1,keepdims=True); m_=np.nonzero((kd>=0)&(kd<12))[0]; oc=np.zeros(len(m_)); o_=V[m_]+N[m_]*.0006
+ry=RI(trimesh.Trimesh(V,F,process=False)); g_=np.random.default_rng(1).normal(size=(56,3)); g_/=np.linalg.norm(g_,axis=1,keepdims=True); m_=np.nonzero((kd>=0)&(kd<12)|(kd>=20))[0]; oc=np.zeros(len(m_)); o_=V[m_]+N[m_]*.0006
 for q in g_: d_=q+N[m_]*1.02; d_/=np.linalg.norm(d_,axis=1,keepdims=True); lc,rr,_=ry.intersects_location(o_,d_,multiple_hits=False); L_=np.full(len(m_),9.); L_[rr]=np.linalg.norm(lc-o_[rr],axis=1); oc+=np.exp(-L_/.03)*(L_<9)
-ao[m_]=np.clip(1-1.05*oc/56,.45,1); eb=ss(.30,.18,0) if 0 else ((np.abs(Vh[:,1]-.10)<.17)&(np.abs(Vh[:,0])<.50)&(Vh[:,2]>.3)); ao[eb]=np.maximum(ao[eb],.92); ao=np.where(kd>=12,D['light'][v],ao); im=Image.fromarray((art*255).round().astype(np.uint8)); b=io.BytesIO(); im.save(b,'WEBP',quality=88,method=6)
+ao[m_]=np.clip(1-1.05*oc/56,.45,1); eb=ss(.30,.18,0) if 0 else ((np.abs(Vh[:,1]-.10)<.17)&(np.abs(Vh[:,0])<.50)&(Vh[:,2]>.3)); ao[eb]=np.maximum(ao[eb],.92); rw_=np.zeros(len(V),bool); rw_[:n_b]=(kd[:n_b]>=12); ao[rw_]=D['light'][v][rw_[:n_b]]; im=Image.fromarray((art*255).round().astype(np.uint8)); b=io.BytesIO(); im.save(b,'WEBP',quality=88,method=6)
 big=int(len(V)>65535); a_=lambda x,t:np.asarray(x).astype(t).tobytes(); pad=lambda x:x+b'\0'*(-len(x)%4)
 d=[a_(np.round(V*1e4),'<i2'),a_(np.c_[np.round(N*127),np.round(mt*127)],'i1'),a_(np.round(uv*65535),'<u2'),a_(np.round(ao*255),'u1'),a_(F,'<u4' if big else '<u2')]
 open(sys.argv[1],'wb').write(struct.pack('<4sIII',b'FIG1',len(V),len(F)*3,big)+b''.join(map(pad,d))+b.getvalue()); print(len(V),len(F),V.min(0).round(2),V.max(0).round(2),os.path.getsize(sys.argv[1])//1024,'KB')
