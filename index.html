@@ -64,12 +64,12 @@ main{padding:10px var(--r) calc(40px + env(safe-area-inset-bottom,0px)) var(--l)
 #stage.v-disc #deck{opacity:1;visibility:visible}
 .plinth{position:relative;width:min(94vw,76vh,720px);aspect-ratio:1.25;border-radius:10px;background:var(--deck,#5a3520) center/100% 100%;box-shadow:0 2px 3px #0008,0 18px 22px #0000006b,0 40px 70px #00000073}
 .plinth svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-#bigdisc{position:absolute;left:7.4%;top:50%;width:65.2%;margin-top:-32.6%;cursor:pointer;filter:drop-shadow(2px 4px 3px #000a)}
+#bigdisc{position:absolute;left:7.4%;top:50%;width:65.2%;margin-top:-32.6%;cursor:pointer;border-radius:50%;box-shadow:2px 4px 6px #000a}
 .rot,#bigdisc::after{position:absolute;inset:0;border-radius:50%}
 .rot{background:var(--vb,var(--vs)) center/100%,var(--label,none) center/34.2% no-repeat}
 #bigdisc::after{content:'';background:var(--lb,var(--ls)) center/100%}
 .post{position:absolute;left:40%;top:50%;width:1.5%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff,#a9a5a2 45%,#4b4745);box-shadow:3px 4px 4px #000a}
-.spin .rot{animation:spin 1.8s linear infinite}@keyframes spin{to{rotate:360deg}}.halt .rot{animation-play-state:paused}
+.spin .rot{animation:spin 1.8s linear infinite}@keyframes spin{to{rotate:360deg}}.halt .rot,#stage:not(.v-disc) .rot,#stage.rest .rot{animation-play-state:paused}
 .arm{position:absolute;inset:0;pointer-events:none;transform-origin:86% 18.75%;transform:rotate(3deg);transition:transform 1.1s .4s cubic-bezier(.45,0,.25,1)}
 .arm.sh{translate:1.3% 2.2%}.on .arm{transform:rotate(27.6deg);rotate:calc(var(--at,0)*20.5deg)}
 .led{transition:fill .3s}.on .led{fill:#ff5a3c}
@@ -123,6 +123,8 @@ body.on main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}body.o
 .q img,.q i{width:44px;height:44px;border-radius:4px;object-fit:contain;flex:none;background:#0001}.q b,.q span span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.q b{font-weight:600;line-height:1.25}.q span span{font-size:14px;color:#7a3a3f}.q svg{width:20px;height:20px}
 .q[aria-current]{background:var(--pop)}.q[aria-current] span span{color:#5a1622}.q.past{opacity:.62}
 @media(max-width:560px){#bar{grid-template-columns:auto minmax(0,1fr);row-gap:8px}#stage:not(.comp) #keys{grid-column:1/-1;grid-row:3;justify-content:center;gap:14px;position:relative}#stage:not(.comp) #queueBtn{position:absolute;right:0}#deck{padding-bottom:270px}.card .t .add{width:40px}}
+#rest{position:absolute;inset:0;z-index:5;width:100%;background:#000;color:#8d7a76;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;text-align:center}#rest b{color:#c9b5b0;font-weight:500}#stage.rest #rest{display:flex}#stage.rest>:not(#rest){visibility:hidden}
+.saver{display:flex;gap:12px;align-items:flex-start;margin:16px 0}.saver input{width:22px;height:22px;flex:none;accent-color:#5a1622}
 </style>
 </head><body>
 <svg hidden><symbol id="sp" viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></symbol>
@@ -152,6 +154,7 @@ body.on main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}body.o
     <canvas id="scene" aria-hidden="true"></canvas>
     <div id="deck"><div class="plinth"><div id="base"></div><button id="bigdisc" class="disc" aria-label="Play or pause"><i class="rot"></i></button><i class="post"></i><div class="arm sh"></div><div class="arm"></div></div></div>
   </div>
+  <button id="rest"><b id="restTitle"></b><span>Resting to save battery. Tap to bring the picture back.</span></button>
   <div id="top"><button id="close" class="round" aria-label="Back to collection"><svg><use href="#shut"/></svg></button><button id="fs" class="round" aria-label="Full screen"><svg><use href="#full"/></svg></button></div>
   <div id="bar">
     <img id="art" alt=""><div id="meta"><b id="title"></b><span id="artist"></span></div>
@@ -453,8 +456,8 @@ function createSpotifyEngine({ onState, onProblem: onProblem2, onEnded: onEnded2
     },
     // The queue was changed: hand Spotify the new order, at the same spot in the song.
     async requeue(list, i) {
-      const rest = list.slice(i + 1, i + 40).map((t) => t.uri), had = sent.slice(sent.lastIndexOf(list[i].uri) + 1);
-      if (rest.join() === had.slice(0, rest.length).join() && (had.length === rest.length || rest.length === 39)) return;
+      const rest2 = list.slice(i + 1, i + 40).map((t) => t.uri), had = sent.slice(sent.lastIndexOf(list[i].uri) + 1);
+      if (rest2.join() === had.slice(0, rest2.length).join() && (had.length === rest2.length || rest2.length === 39)) return;
       if (last.paused) stale = [list, i];
       else await this.play(list, i, this.position());
     },
@@ -1068,10 +1071,10 @@ function rgbToHsl([r, g, b]) {
   return [h * 60, d / (1 - Math.abs(2 * l - 1)), l];
 }
 var cache = /* @__PURE__ */ new Map();
-var cover2 = ([src, ...rest]) => src ? new Promise((done) => {
+var cover2 = ([src, ...rest2]) => src ? new Promise((done) => {
   const img = new Image();
   if (!src.startsWith("data:")) img.crossOrigin = "anonymous";
-  img.onerror = () => done(cover2(rest));
+  img.onerror = () => done(cover2(rest2));
   img.onload = () => {
     const cv = document.createElement("canvas"), k = 512 / Math.max(img.width, img.height), w = img.width * k, h = img.height * k;
     cv.width = cv.height = 512;
@@ -1518,6 +1521,24 @@ var figureFor = (artist, title, album) => {
   const f = whose(artist, title);
   return f && ALBUMS.find(([o, a, s]) => o.of === f.id && (a.test(album || "") || a.test(title || "") || s.test((title || "").trim())))?.[0] || f;
 };
+function plain(d) {
+  if (d.m < 18e4) return d.idx;
+  const seen2 = /* @__PURE__ */ new Map(), to = new Uint32Array(d.n), out = [], cell = 110;
+  for (let i = 0; i < d.n; i++) {
+    const way = (d.nor[i * 4] > 0 ? 4 : 0) + (d.nor[i * 4 + 1] > 0 ? 2 : 0) + (d.nor[i * 4 + 2] > 0 ? 1 : 0);
+    const k = (d.p[i * 3] / cell | 0) + 512 + ((d.p[i * 3 + 1] / cell | 0) + 512) * 1024 + ((d.p[i * 3 + 2] / cell | 0) + 512) * 1048576 + ((d.uv[i * 2] >> 12) * 16 + (d.uv[i * 2 + 1] >> 12) + way * 256) * 1073741824;
+    const v = seen2.get(k);
+    if (v === void 0) {
+      seen2.set(k, i);
+      to[i] = i;
+    } else to[i] = v;
+  }
+  for (let i = 0; i < d.m; i += 3) {
+    const a = to[d.idx[i]], b = to[d.idx[i + 1]], c = to[d.idx[i + 2]];
+    if (a !== b && b !== c && a !== c) out.push(a, b, c);
+  }
+  return new d.idx.constructor(out);
+}
 var loaded = /* @__PURE__ */ new Map();
 function unpack(d) {
   const run = (a, k, out = new a.constructor(a.length)) => {
@@ -1657,7 +1678,8 @@ ${SHADE}
 void main(){float r=length(P.xz);if(r>1.855)discard;O=vec4(0.,0.,.01,(1.-lit(P,.012))*.62*H*smoothstep(1.855,1.7,r));}`
 ];
 function figureRenderer(gl, scene) {
-  const two = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext, e = two ? 0 : 1, SZ = 1536;
+  const two = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext, e = two ? 0 : 1;
+  let SZ = 1536;
   let pr, gr, map, quad;
   const kept = /* @__PURE__ */ new Map();
   if (!two) {
@@ -1724,6 +1746,7 @@ function figureRenderer(gl, scene) {
     kept.forEach((o) => {
       o.b.forEach((q) => gl.deleteBuffer(q));
       gl.deleteBuffer(o.i);
+      if (o.low) gl.deleteBuffer(o.low.i);
       gl.deleteTexture(o.t);
     });
     kept.clear();
@@ -1748,7 +1771,13 @@ function figureRenderer(gl, scene) {
       drop();
       kept.set(d, g = upload(d));
     }
-    const taps = [16, 9, 6, 4][o.step || 0], u = pr.u, SV = lightView(o.light, o.y), mesh = () => {
+    const few = o.lite && (g.low ||= (() => {
+      const a = plain(d), i = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a, gl.STATIC_DRAW);
+      return { i, m: a.length };
+    })());
+    const taps = (o.lite ? [9, 6, 4, 4] : [16, 9, 6, 4])[o.step || 0], u = pr.u, SV = lightView(o.light, o.y), mesh = () => {
       [[3, gl.SHORT, false], [4, gl.BYTE, true], [2, gl.UNSIGNED_SHORT, true], [1, gl.UNSIGNED_BYTE, true]].forEach(([n, t, z], i) => {
         gl.enableVertexAttribArray(i);
         gl.bindBuffer(gl.ARRAY_BUFFER, g.b[i]);
@@ -1757,7 +1786,11 @@ function figureRenderer(gl, scene) {
       gl.disableVertexAttribArray(4);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i);
     };
-    const go2 = () => gl.drawElements(gl.TRIANGLES, d.m, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0), hide = (f) => {
+    const go2 = () => gl.drawElements(gl.TRIANGLES, d.m, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0), rough = () => {
+      if (!few) return go2();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, few.i);
+      gl.drawElements(gl.TRIANGLES, few.m, d.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+    }, hide = (f) => {
       gl.colorMask(false, false, false, false);
       f();
       gl.colorMask(true, true, true, true);
@@ -1788,6 +1821,13 @@ function figureRenderer(gl, scene) {
       mesh();
     };
     if (two && o.solid > 0) {
+      const sz = o.lite ? 1024 : 1536;
+      if (map && sz !== SZ) {
+        gl.deleteTexture(map.t);
+        gl.deleteFramebuffer(map.f);
+        map = null;
+      }
+      SZ = sz;
       map ||= mapTarget();
       gl.bindFramebuffer(gl.FRAMEBUFFER, map.f);
       gl.viewport(0, 0, SZ, SZ);
@@ -1795,7 +1835,7 @@ function figureRenderer(gl, scene) {
       set(M, SV, -1);
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1.5, 3);
-      go2();
+      rough();
       gl.disable(gl.POLYGON_OFFSET_FILL);
       scene();
     }
@@ -1810,9 +1850,9 @@ function figureRenderer(gl, scene) {
     I[13] = 2 * o.y - M[13];
     if (!(o.step > 1)) {
       set(I, V, 1 + o.y);
-      hide(go2);
+      hide(rough);
       blend();
-      go2();
+      rough();
     }
     blend();
     if (two && o.solid > 0) {
@@ -1834,7 +1874,7 @@ function figureRenderer(gl, scene) {
       gl.uniform1i(gr.u.Z, 1);
       gl.uniform1f(gr.u.Y, o.y + 0.012);
       gl.uniform1f(gr.u.H, o.solid);
-      gl.uniform1f(gr.u.Q, taps);
+      gl.uniform1f(gr.u.Q, o.step ? taps : 16);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enable(gl.DEPTH_TEST);
     }
@@ -2189,7 +2229,7 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
       left = info.left;
       told = t;
     }
-    const rest = left == null ? 99 : left - (going ? t - told : 0), since = Math.min(age - 1.55, t - seen2), ending = leaving != null || rest < 3.6;
+    const rest2 = left == null ? 99 : left - (going ? t - told : 0), since = Math.min(age - 1.55, t - seen2), ending = leaving != null || rest2 < 3.6;
     if (info.age != null) {
       solid = info.solid ?? 1;
       shown = info.shown ?? (since > 0 ? 1 : 0);
@@ -2263,7 +2303,7 @@ function createStatue(kit, { put, glow, begin, sky, person, at: at2, chain: chai
       if (f && body.data) {
         const F = chain2(at2(0, y, 0), RY2(faced - spin), at2(0, 0, 0, SIZE * (f.size || 1))), holo = mixc([0.22, 0.8, 1], beams[0], 0.22);
         if (H < 1) glow([[0, y + 0.1, 0, 1.4, holo, 0.5 * (1 - H) * shown], [0, y + 0.65, 0, 1.7, holo, 0.16 * (1 - H) * shown]]);
-        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, tall: SIZE * (f.size || 1) * body.data.tall, mirror: f.marble && !dvd2 ? 0.52 : 0.3, matte: f.marble && !dvd2 ? 0.63 * lerp(0.86, 1, tip) : 0, t, step: info.step, under });
+        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, tall: SIZE * (f.size || 1) * body.data.tall, mirror: f.marble && !dvd2 ? 0.52 : 0.3, matte: f.marble && !dvd2 ? 0.63 * lerp(0.86, 1, tip) : 0, t, step: info.step, lite: info.lite, under });
         if (H < 1) put(bits.beam, chain2(at2(0, y, 0, 0.9, 0.13, 0.9), RX2(Math.PI)), { alpha: 0.6 * (1 - H) * shown, add: 1, tint: holo });
       } else {
         const C = chain2(S3, RY2(faced || 0), at2(0, 0.012, 0, up));
@@ -2438,9 +2478,9 @@ var TEX = {
     const r = rng(77);
     grain(x, 256, 256, [22, 24, 34], 12);
     for (let j = 0; j < 16; j++) {
-      const lit = r() < 0.8;
+      const lit2 = r() < 0.8;
       for (let i = 0; i < 16; i++) {
-        const on = lit && r() < 0.42, v = 0.55 + r() * 0.45;
+        const on = lit2 && r() < 0.42, v = 0.55 + r() * 0.45;
         x.fillStyle = on ? r() < 0.7 ? `rgb(${255 * v},${214 * v},${150 * v})` : `rgb(${150 * v},${205 * v},${255 * v})` : "#0b0e18";
         x.fillRect(i * 16 + 3, j * 16 + 4, 10, 8);
         if (on) {
@@ -3168,8 +3208,13 @@ function createVisuals(canvas) {
   const how = { antialias: false, alpha: false }, gl = canvas.getContext("webgl2", how) || canvas.getContext("webgl", how);
   const progs = {}, still2 = matchMedia("(prefers-reduced-motion: reduce)");
   let cur2, cols = [[1, 0.4, 0.3], [1, 0.8, 0.4], [0.2, 0.1, 0.3]], raf = 0, t = 30, prev = 0;
-  const STEPS = [{ dpr: 3, scale: 1 }, { dpr: 2.5, scale: 0.8 }, { dpr: 2, scale: 0.65 }, { dpr: 2, scale: 0.5 }];
-  const touch = matchMedia("(pointer: coarse)").matches, GAP = touch ? 30 : 0, SLOW = touch ? 42 : 36, FAST = touch ? 35.5 : 21;
+  const FULL = [{ dpr: 3, scale: 1 }, { dpr: 2.5, scale: 0.8 }, { dpr: 2, scale: 0.65 }, { dpr: 2, scale: 0.5 }], LITE = [{ dpr: 2, scale: 0.7 }, { dpr: 1.75, scale: 0.6 }, { dpr: 1.5, scale: 0.5 }, { dpr: 1.5, scale: 0.45 }];
+  const touch = matchMedia("(pointer: coarse)").matches;
+  let lite = touch, STEPS = lite ? LITE : FULL, touched = 0, tick = 16, last = 0;
+  const gap = (now) => !touch ? 0 : lite && tick < 25 && now - touched > 2e4 ? 46 : 30;
+  for (const ev of ["pointerdown", "pointermove"]) addEventListener(ev, () => {
+    touched = performance.now();
+  }, { passive: true });
   let pausedAt = 0, rate = 1, frozen = false, busy = false, freeT = 0;
   let step3 = 0, sum = 0, count = 0, calm = 0, wait = 6e3, settle = 0;
   if (!gl) return { ok: false, show() {
@@ -3206,7 +3251,7 @@ function createVisuals(canvas) {
       canvas.width = w;
       canvas.height = hh;
     }
-    if (PS2.includes(cur2)) return busy = !!(world ||= createPS2(gl)).draw(cur2, t, cols, w, hh, still2.matches ? { age: 9, spin: 0, step: step3, ...info } : { step: step3, ...info });
+    if (PS2.includes(cur2)) return busy = !!(world ||= createPS2(gl)).draw(cur2, t, cols, w, hh, still2.matches ? { age: 9, spin: 0, step: step3, lite, ...info } : { step: step3, lite, ...info });
     const { p: p2, u } = prog(cur2);
     for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
     gl.disable(gl.DEPTH_TEST);
@@ -3220,7 +3265,8 @@ function createVisuals(canvas) {
     ["A", "B", "C"].forEach((c, i) => gl.uniform3fv(u[c], cols[i]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  function pace(now, dt) {
+  function pace(now, dt, g) {
+    const SLOW = touch ? g + 12 : 36, FAST = touch ? g + 5.5 : 21;
     if (now < settle || dt > 500) {
       sum = count = calm = 0;
       return;
@@ -3245,19 +3291,21 @@ function createVisuals(canvas) {
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);
-    const dt = now - prev;
-    if (dt < GAP) return;
+    if (now - last < 200) tick += (now - last - tick) * 0.05;
+    last = now;
+    const g = gap(now), dt = now - prev;
+    if (dt < g) return;
     prev = now;
-    const rest = pausedAt && now - pausedAt > (busy ? 2e4 : 3e3);
-    rate = Math.max(0, Math.min(1, rate + (rest ? -dt : dt) / 1500));
-    if (rest && !rate) {
+    const rest2 = pausedAt && now - pausedAt > (busy ? 2e4 : 3e3);
+    rate = Math.max(0, Math.min(1, rate + (rest2 ? -dt : dt) / 1500));
+    if (rest2 && !rate) {
       cancelAnimationFrame(raf);
       raf = 0;
       frozen = true;
       return;
     }
     if (dt < 500) t += dt / 1e3 * rate;
-    pace(now, dt);
+    pace(now, dt, g);
     draw();
     delete info.thaw;
   }
@@ -3325,7 +3373,16 @@ function createVisuals(canvas) {
         canvas.width = canvas.height = 2;
       }, 5e3);
     },
-    state: () => ({ drawing: !!raf, frozen, step: step3 }),
+    // The battery saver, on for phones unless it's switched off in Settings.
+    saver(on) {
+      if (on === lite) return;
+      lite = on;
+      STEPS = on ? LITE : FULL;
+      step3 = 0;
+      world?.free();
+      if (frozen) draw();
+    },
+    state: () => ({ drawing: !!raf, frozen, step: step3, lite, size: [canvas.width, canvas.height] }),
     frame(name, rgb, time) {
       this.stop();
       clearTimeout(freeT);
@@ -3546,19 +3603,19 @@ function deck(w) {
 }
 var url = (c) => new Promise((r) => c.toBlob((b) => r(`url(${URL.createObjectURL(b)})`)));
 async function paintDiscs() {
-  const set = async (k, c) => document.documentElement.style.setProperty(k, await url(c)), rest = () => new Promise((r) => setTimeout(r, 30));
+  const set = async (k, c) => document.documentElement.style.setProperty(k, await url(c)), rest2 = () => new Promise((r) => setTimeout(r, 30));
   await set("--vs", vinylBase(420));
   await set("--ls", vinylLight(420));
-  await rest();
+  await rest2();
   await set("--ds", dvd(420));
-  await rest();
+  await rest2();
   const n = Math.min(1100, Math.round(Math.min(innerWidth * 0.62, 460) * Math.min(devicePixelRatio || 1, 2.5) / 100) * 100 + 100);
   await set("--vb", vinylBase(n));
-  await rest();
+  await rest2();
   await set("--lb", vinylLight(n));
-  await rest();
+  await rest2();
   await set("--db", dvd(n));
-  await rest();
+  await rest2();
   await set("--deck", deck(Math.min(1300, Math.round(n * 1.5))));
 }
 var ARM = `<svg viewBox="0 0 1000 800" aria-hidden="true"><defs>
@@ -3878,8 +3935,47 @@ function dialog(title, ...body) {
 }
 var p = (...k) => el("p", {}, ...k);
 var link = (href, t) => el("a", { href, target: "_blank", rel: "noopener", textContent: t });
+var phone = matchMedia("(pointer: coarse)").matches;
+var REST = 18e4;
+var saving = phone && store2.get("spindle.saver") !== false;
+var resting = false;
+var restT;
+var saverBox = () => {
+  if (!phone) return [];
+  const c = el("input", { type: "checkbox", checked: saving, onchange: () => {
+    saving = c.checked;
+    store2.set("spindle.saver", saving);
+    visuals.saver?.(saving);
+    restSoon();
+  } });
+  return [el("label", { className: "saver" }, c, el("span", { textContent: "Save battery: lighter pictures, and a black screen after 3 minutes without a touch. The music keeps playing." }))];
+};
+function restSoon() {
+  clearTimeout(restT);
+  if (saving && !$("stage").hidden) restT = setTimeout(rest, REST);
+}
+var lockable = () => !!cur()?.web || !!S2.engine?.deviceId;
+function rest() {
+  if (resting || !saving || $("stage").hidden || document.hidden || $("dlg").open || !cur() || cur().comp || cur().sc || S2.engine.state.paused) return restSoon();
+  resting = true;
+  $("restTitle").textContent = cur().title;
+  $("stage").classList.add("rest");
+  visuals.stop();
+  if (lockable()) sleepy();
+}
+function unrest() {
+  if (!resting) return;
+  resting = false;
+  $("stage").classList.remove("rest");
+  if ($("stage").hidden) return;
+  wake();
+  setView(S2.want === "disc" ? "disc" : "visuals");
+  $("deck").firstChild.classList.add("on");
+  $("bigdisc").classList.add("spin");
+  paint2();
+}
 function setup() {
-  if (shared) return dialog("Settings", p("Free songs can be searched by name. For SoundCloud, copy a link from the SoundCloud app (Share, then Copy link) and paste it in the search box."), p("Signing in to Spotify is off at this address, because other people’s pages share it and could read your sign-in. It works once the app has its own address."));
+  if (shared) return dialog("Settings", ...saverBox(), p("Free songs can be searched by name. For SoundCloud, copy a link from the SoundCloud app (Share, then Copy link) and paste it in the search box."), p("Signing in to Spotify is off at this address, because other people’s pages share it and could read your sign-in. It works once the app has its own address."));
   if (framed) return dialog("Spotify", p(S2.comp ? "Spotify is reached through your Claude connection. Search works here, and songs play in your Spotify app while the disc and visuals run here." : "Your Claude account isn’t linked to Spotify in this view. In Claude, open Settings, then Connectors, and connect Spotify. Then open this again."), p("Full songs playing inside the app need your own hosted copy."));
   const uri = redirectUri(), ok = location.protocol === "https:" || location.hostname === "127.0.0.1";
   const id = el("input", { id: "cid", className: "field", value: clientId(), autocomplete: "off", spellcheck: false });
@@ -3888,6 +3984,7 @@ function setup() {
   }, () => toast("Press and hold the address to copy it.")) });
   dialog(
     "Settings",
+    ...saverBox(),
     el("h3", { textContent: "Spotify" }),
     ...ok ? [] : [p(`Spotify only allows secure addresses. Open this at http://127.0.0.1:${location.port || 5173}/ or on an https site.`)],
     el(
@@ -3957,8 +4054,8 @@ async function start(pos = 0) {
 }
 function playAt(list, i, from) {
   if (!list[i]) return;
-  const kept = list[i].comp ? [] : S2.queue.slice(S2.idx + 1, S2.idx + 1 + S2.added), rest = list.length > 1 ? list.slice(i + 1) : S2.list.includes(list[i]) || list[i].comp ? [] : S2.list;
-  S2.queue = [...list.slice(0, i + 1), ...kept, ...rest];
+  const kept = list[i].comp ? [] : S2.queue.slice(S2.idx + 1, S2.idx + 1 + S2.added), rest2 = list.length > 1 ? list.slice(i + 1) : S2.list.includes(list[i]) || list[i].comp ? [] : S2.list;
+  S2.queue = [...list.slice(0, i + 1), ...kept, ...rest2];
   S2.idx = i;
   S2.added = kept.length;
   S2.only = false;
@@ -3977,7 +4074,8 @@ async function go(i, from, open2) {
     wake();
   }
   dress();
-  const seen2 = !$("stage").hidden;
+  const seen2 = !$("stage").hidden && !resting;
+  if (resting) $("restTitle").textContent = cur().title;
   if (seen2) {
     setView("disc");
     $("deck").firstChild.classList.remove("on");
@@ -4256,7 +4354,7 @@ function setScene(s) {
   if (S2.view === "visuals") look();
 }
 function look() {
-  if (!document.hidden && !$("stage").hidden) visuals.show(S2.scene, S2.pal?.c);
+  if (!document.hidden && !$("stage").hidden && !resting) visuals.show(S2.scene, S2.pal?.c);
 }
 function setView(v) {
   if (v === "visuals" && !visuals.ok) v = "disc";
@@ -4319,6 +4417,7 @@ function paint2() {
   $("toggle").ariaLabel = paused ? "Play" : "Pause";
   $("bigdisc").classList.toggle("halt", paused);
   visuals.tell({ playing: !paused, left: dur2 && S2.engine.state.dur ? (dur2 - pos) / 1e3 : null });
+  if ($("stage").classList.contains("idle") || resting) return;
   if (!dragging) {
     $("seek").value = dur2 ? pos / dur2 * 1e3 : 0;
     $("t0").textContent = mmss(pos);
@@ -4327,7 +4426,7 @@ function paint2() {
   $("t1").textContent = mmss(dur2);
   $("deck").style.setProperty("--at", dur2 ? Math.min(1, pos / dur2).toFixed(3) : 0);
 }
-setInterval(paint2, 300);
+setInterval(paint2, phone ? 500 : 300);
 var dur = () => S2.engine.state.dur || cur()?.dur || 0;
 $("seek").oninput = () => {
   dragging = true;
@@ -4358,9 +4457,17 @@ $("next").onclick = $("miniNext").onclick = () => step2(1);
 $("prev").onclick = $("miniPrev").onclick = () => step2(-1);
 $("miniToggle").onclick = toggle;
 $("miniOpen").onclick = openStage;
+$("rest").onclick = () => {
+  unrest();
+  nudge();
+};
 var idleT;
 function nudge() {
-  $("stage").classList.remove("idle");
+  restSoon();
+  if ($("stage").classList.contains("idle")) {
+    $("stage").classList.remove("idle");
+    paint2();
+  }
   clearTimeout(idleT);
   idleT = setTimeout(() => {
     if (S2.view === "visuals" && !S2.engine.state.paused && !$("dlg").open && !$("bar").contains(document.activeElement?.matches(":focus-visible") ? document.activeElement : null)) $("stage").classList.add("idle");
@@ -4368,13 +4475,17 @@ function nudge() {
 }
 for (const ev of ["pointermove", "pointerdown", "keydown"]) $("stage").addEventListener(ev, nudge);
 var lock;
+var lit = () => !$("stage").hidden && !(S2.started && S2.engine?.state.paused) && !(resting && lockable());
+var asking = false;
 async function wake() {
-  if (S2.started && S2.engine?.state.paused) return;
+  if (!lit() || asking || lock && !lock.released) return;
+  asking = true;
   try {
     lock = await navigator.wakeLock?.request("screen");
-    if ($("stage").hidden) sleepy();
   } catch {
   }
+  asking = false;
+  if (!lit()) sleepy();
 }
 function sleepy() {
   lock?.release().catch(() => {
@@ -4388,6 +4499,8 @@ document.addEventListener("visibilitychange", () => {
   if ($("stage").hidden) return;
   if (document.hidden) visuals.stop();
   else {
+    unrest();
+    restSoon();
     wake();
     if (S2.follow) {
       clearTimeout(followT);
@@ -4406,7 +4519,9 @@ function closeStage() {
   visuals.stop();
   sleepy();
   clearTimeout(idleT);
+  clearTimeout(restT);
   $("stage").hidden = true;
+  unrest();
   showMini();
   paint2();
   if (document.fullscreenElement) document.exitFullscreen();
@@ -4469,10 +4584,11 @@ armShadow.innerHTML = ARM_SHADOW;
 arm.innerHTML = ARM;
 for (const k of ["youtubeKey", "videos", "ytlist", "want", "scenes"]) store2.set("spindle." + k, null);
 setMedium(S2.medium);
+visuals.saver?.(saving);
 setTimeout(paintDiscs, 60);
 if (!framed && !shared) await finishSignIn().catch((e) => toast(e.message, 8e3));
 sync();
 if (framed) goComp();
-window.spindle = { visuals, S: S2 };
+window.spindle = { visuals, S: S2, rest };
 </script>
 </body></html>

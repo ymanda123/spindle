@@ -166,13 +166,30 @@ function onProblem(msg, kind) {
 
 function dialog(title, ...body) { queueUp = false; $('dlgT').textContent = title; $('dlgB').replaceChildren(...body); if (!$('dlg').open) $('dlg').showModal(); }
 const p = (...k) => el('p', {}, ...k), link = (href, t) => el('a', { href, target: '_blank', rel: 'noopener', textContent: t });
+// ---------- battery ----------
+// On a phone the pictures are lighter, and after three minutes without a touch the screen goes black while the song plays on.
+const phone = matchMedia('(pointer: coarse)').matches, REST = 180000;
+let saving = phone && store.get('spindle.saver') !== false, resting = false, restT;
+const saverBox = () => {
+  if (!phone) return [];
+  const c = el('input', { type: 'checkbox', checked: saving, onchange: () => { saving = c.checked; store.set('spindle.saver', saving); visuals.saver?.(saving); restSoon(); } });
+  return [el('label', { className: 'saver' }, c, el('span', { textContent: 'Save battery: lighter pictures, and a black screen after 3 minutes without a touch. The music keeps playing.' }))];
+};
+function restSoon() { clearTimeout(restT); if (saving && !$('stage').hidden) restT = setTimeout(rest, REST); }
+// These keep playing with the phone locked, so then the phone may switch its screen off by itself.
+const lockable = () => !!cur()?.web || !!S.engine?.deviceId;
+function rest() {
+  if (resting || !saving || $('stage').hidden || document.hidden || $('dlg').open || !cur() || cur().comp || cur().sc || S.engine.state.paused) return restSoon();
+  resting = true; $('restTitle').textContent = cur().title; $('stage').classList.add('rest'); visuals.stop(); if (lockable()) sleepy();
+}
+function unrest() { if (!resting) return; resting = false; $('stage').classList.remove('rest'); if ($('stage').hidden) return; wake(); setView(S.want === 'disc' ? 'disc' : 'visuals'); $('deck').firstChild.classList.add('on'); $('bigdisc').classList.add('spin'); paint(); }
 function setup() {
-  if (shared) return dialog('Settings', p('Free songs can be searched by name. For SoundCloud, copy a link from the SoundCloud app (Share, then Copy link) and paste it in the search box.'), p('Signing in to Spotify is off at this address, because other people’s pages share it and could read your sign-in. It works once the app has its own address.'));
+  if (shared) return dialog('Settings', ...saverBox(), p('Free songs can be searched by name. For SoundCloud, copy a link from the SoundCloud app (Share, then Copy link) and paste it in the search box.'), p('Signing in to Spotify is off at this address, because other people’s pages share it and could read your sign-in. It works once the app has its own address.'));
   if (framed) return dialog('Spotify', p(S.comp ? 'Spotify is reached through your Claude connection. Search works here, and songs play in your Spotify app while the disc and visuals run here.' : 'Your Claude account isn’t linked to Spotify in this view. In Claude, open Settings, then Connectors, and connect Spotify. Then open this again.'), p('Full songs playing inside the app need your own hosted copy.'));
   const uri = sp.redirectUri(), ok = location.protocol === 'https:' || location.hostname === '127.0.0.1';
   const id = el('input', { id: 'cid', className: 'field', value: sp.clientId(), autocomplete: 'off', spellcheck: false });
   const copy = el('button', { className: 'line', textContent: 'Copy address', onclick: () => navigator.clipboard.writeText(uri).then(() => { copy.textContent = 'Copied'; }, () => toast('Press and hold the address to copy it.')) });
-  dialog('Settings',
+  dialog('Settings', ...saverBox(),
     el('h3', { textContent: 'Spotify' }),
     ...(ok ? [] : [p(`Spotify only allows secure addresses. Open this at http://127.0.0.1:${location.port || 5173}/ or on an https site.`)]),
     el('ol', {}, el('li', {}, 'In the ', link('https://developer.spotify.com/dashboard', 'Spotify developer dashboard'), ', create an app and tick Web API and Web Playback SDK. The account needs Premium.'),
@@ -219,7 +236,7 @@ async function go(i, from, open) {
   S.idx = i; if (S.added && by) S.added = Math.max(0, S.added - by);
   if (open && $('stage').hidden) { $('stage').hidden = false; $('stage').focus(); wake(); }
   dress();
-  const seen = !$('stage').hidden;
+  const seen = !$('stage').hidden && !resting; if (resting) $('restTitle').textContent = cur().title;
   if (seen) {
     // The disc drops on the deck first, then the picture takes over.
     setView('disc'); $('deck').firstChild.classList.remove('on'); $('bigdisc').classList.remove('spin');
@@ -353,7 +370,7 @@ async function dress() {
 }
 function setScene(s) { S.scene = s; $('scenes').textContent = SCENES[s]; if (S.view === 'visuals') look(); }
 // Pictures only run while someone can see them; the sound goes on without.
-function look() { if (!document.hidden && !$('stage').hidden) visuals.show(S.scene, S.pal?.c); }
+function look() { if (!document.hidden && !$('stage').hidden && !resting) visuals.show(S.scene, S.pal?.c); }
 function setView(v) {
   if (v === 'visuals' && !visuals.ok) v = 'disc';
   S.view = v; for (const x of ['visuals', 'disc']) $('stage').classList.toggle('v-' + x, x === v);
@@ -387,11 +404,12 @@ function paint() {
   const pos = S.started ? S.engine.position() : S.at, dur = S.started && S.engine.state.dur || cur().dur || 0;
   $('toggle').firstChild.firstChild.setAttribute('href', paused ? '#play' : '#pause'); $('toggle').ariaLabel = paused ? 'Play' : 'Pause';
   $('bigdisc').classList.toggle('halt', paused); visuals.tell({ playing: !paused, left: dur && S.engine.state.dur ? (dur - pos) / 1000 : null });
+  if ($('stage').classList.contains('idle') || resting) return; // Nobody can see the time.
   if (!dragging) { $('seek').value = dur ? pos / dur * 1000 : 0; $('t0').textContent = mmss(pos); $('seek').style.setProperty('--p', $('seek').value / 10 + '%'); }
   $('t1').textContent = mmss(dur);
   $('deck').style.setProperty('--at', dur ? Math.min(1, pos / dur).toFixed(3) : 0);
 }
-setInterval(paint, 300);
+setInterval(paint, phone ? 500 : 300);
 const dur = () => S.engine.state.dur || cur()?.dur || 0;
 $('seek').oninput = () => { dragging = true; $('t0').textContent = mmss($('seek').value / 1000 * dur()); $('seek').style.setProperty('--p', $('seek').value / 10 + '%'); nudge(); };
 $('seek').onchange = () => { dragging = false; seekTo($('seek').value / 1000 * dur()); };
@@ -401,22 +419,26 @@ $('go').onclick = () => { S.engine.clock?.(0, true); S.follow = true; clearTimeo
 $('next').onclick = $('miniNext').onclick = () => step(1); $('prev').onclick = $('miniPrev').onclick = () => step(-1);
 $('miniToggle').onclick = toggle; $('miniOpen').onclick = openStage;
 
+$('rest').onclick = () => { unrest(); nudge(); };
 let idleT;
-function nudge() { $('stage').classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (S.view === 'visuals' && !S.engine.state.paused && !$('dlg').open && !$('bar').contains(document.activeElement?.matches(':focus-visible') ? document.activeElement : null)) $('stage').classList.add('idle'); }, 3500); }
+function nudge() { restSoon(); if ($('stage').classList.contains('idle')) { $('stage').classList.remove('idle'); paint(); } clearTimeout(idleT); idleT = setTimeout(() => { if (S.view === 'visuals' && !S.engine.state.paused && !$('dlg').open && !$('bar').contains(document.activeElement?.matches(':focus-visible') ? document.activeElement : null)) $('stage').classList.add('idle'); }, 3500); }
 for (const ev of ['pointermove', 'pointerdown', 'keydown']) $('stage').addEventListener(ev, nudge);
 let lock;
-async function wake() { if (S.started && S.engine?.state.paused) return; try { lock = await navigator.wakeLock?.request('screen'); if ($('stage').hidden) sleepy(); } catch {} }
+// Only ever one hold on the screen: a second would never be let go, and the screen would stay lit through a pause.
+const lit = () => !$('stage').hidden && !(S.started && S.engine?.state.paused) && !(resting && lockable());
+let asking = false;
+async function wake() { if (!lit() || asking || lock && !lock.released) return; asking = true; try { lock = await navigator.wakeLock?.request('screen'); } catch {} asking = false; if (!lit()) sleepy(); }
 function sleepy() { lock?.release().catch(() => {}); lock = null; }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) save(); else S.started && S.engine.catchUp?.()?.catch?.(() => {});
   if ($('stage').hidden) return;
-  if (document.hidden) visuals.stop(); else { wake(); if (S.follow) { clearTimeout(followT); followT = setTimeout(() => followSpotify(true), 1200); } if (S.view === 'visuals') look(); }
+  if (document.hidden) visuals.stop(); else { unrest(); restSoon(); wake(); if (S.follow) { clearTimeout(followT); followT = setTimeout(() => followSpotify(true), 1200); } if (S.view === 'visuals') look(); }
 });
 addEventListener('pagehide', save);
 function closeStage() {
   if ($('stage').hidden) return;
   S.follow = false; clearTimeout(followT); if (cur()?.comp) Promise.resolve(S.engine.pause()).catch(() => {});
-  visuals.stop(); sleepy(); clearTimeout(idleT); $('stage').hidden = true; showMini(); paint();
+  visuals.stop(); sleepy(); clearTimeout(idleT); clearTimeout(restT); $('stage').hidden = true; unrest(); showMini(); paint();
   if (document.fullscreenElement) document.exitFullscreen();
 }
 function openStage() {
@@ -448,9 +470,9 @@ if ('mediaSession' in navigator) for (const [a, f] of [['nexttrack', () => step(
 
 $('base').innerHTML = BASE; const [armShadow, arm] = document.querySelectorAll('.arm'); armShadow.innerHTML = ARM_SHADOW; arm.innerHTML = ARM;
 for (const k of ['youtubeKey', 'videos', 'ytlist', 'want', 'scenes']) store.set('spindle.' + k, null);
-setMedium(S.medium);
+setMedium(S.medium); visuals.saver?.(saving);
 setTimeout(paintDiscs, 60);
 if (!framed && !shared) await sp.finishSignIn().catch(e => toast(e.message, 8000));
 sync();
 if (framed) goComp();
-window.spindle = { visuals, S };
+window.spindle = { visuals, S, rest };

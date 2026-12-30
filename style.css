@@ -52,12 +52,12 @@ main{padding:10px var(--r) calc(40px + env(safe-area-inset-bottom,0px)) var(--l)
 #stage.v-disc #deck{opacity:1;visibility:visible}
 .plinth{position:relative;width:min(94vw,76vh,720px);aspect-ratio:1.25;border-radius:10px;background:var(--deck,#5a3520) center/100% 100%;box-shadow:0 2px 3px #0008,0 18px 22px #0000006b,0 40px 70px #00000073}
 .plinth svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-#bigdisc{position:absolute;left:7.4%;top:50%;width:65.2%;margin-top:-32.6%;cursor:pointer;filter:drop-shadow(2px 4px 3px #000a)}
+#bigdisc{position:absolute;left:7.4%;top:50%;width:65.2%;margin-top:-32.6%;cursor:pointer;border-radius:50%;box-shadow:2px 4px 6px #000a}
 .rot,#bigdisc::after{position:absolute;inset:0;border-radius:50%}
 .rot{background:var(--vb,var(--vs)) center/100%,var(--label,none) center/34.2% no-repeat}
 #bigdisc::after{content:'';background:var(--lb,var(--ls)) center/100%}
 .post{position:absolute;left:40%;top:50%;width:1.5%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff,#a9a5a2 45%,#4b4745);box-shadow:3px 4px 4px #000a}
-.spin .rot{animation:spin 1.8s linear infinite}@keyframes spin{to{rotate:360deg}}.halt .rot{animation-play-state:paused}
+.spin .rot{animation:spin 1.8s linear infinite}@keyframes spin{to{rotate:360deg}}.halt .rot,#stage:not(.v-disc) .rot,#stage.rest .rot{animation-play-state:paused}
 .arm{position:absolute;inset:0;pointer-events:none;transform-origin:86% 18.75%;transform:rotate(3deg);transition:transform 1.1s .4s cubic-bezier(.45,0,.25,1)}
 .arm.sh{translate:1.3% 2.2%}.on .arm{transform:rotate(27.6deg);rotate:calc(var(--at,0)*20.5deg)}
 .led{transition:fill .3s}.on .led{fill:#ff5a3c}
@@ -111,3 +111,5 @@ body.on main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}body.o
 .q img,.q i{width:44px;height:44px;border-radius:4px;object-fit:contain;flex:none;background:#0001}.q b,.q span span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.q b{font-weight:600;line-height:1.25}.q span span{font-size:14px;color:#7a3a3f}.q svg{width:20px;height:20px}
 .q[aria-current]{background:var(--pop)}.q[aria-current] span span{color:#5a1622}.q.past{opacity:.62}
 @media(max-width:560px){#bar{grid-template-columns:auto minmax(0,1fr);row-gap:8px}#stage:not(.comp) #keys{grid-column:1/-1;grid-row:3;justify-content:center;gap:14px;position:relative}#stage:not(.comp) #queueBtn{position:absolute;right:0}#deck{padding-bottom:270px}.card .t .add{width:40px}}
+#rest{position:absolute;inset:0;z-index:5;width:100%;background:#000;color:#8d7a76;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;text-align:center}#rest b{color:#c9b5b0;font-weight:500}#stage.rest #rest{display:flex}#stage.rest>:not(#rest){visibility:hidden}
+.saver{display:flex;gap:12px;align-items:flex-start;margin:16px 0}.saver input{width:22px;height:22px;flex:none;accent-color:#5a1622}

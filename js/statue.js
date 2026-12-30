@@ -111,7 +111,7 @@ export function createStatue(kit, { put, glow, begin, sky, person, at, chain, RX
       if (f && body.data) {
         const F = chain(at(0, y, 0), RY(faced - spin), at(0, 0, 0, SIZE * (f.size || 1))), holo = mixc([.22, .80, 1], beams[0], .22);
         if (H < 1) glow([[0, y + .1, 0, 1.4, holo, .5 * (1 - H) * shown], [0, y + .65, 0, 1.7, holo, .16 * (1 - H) * shown]]);
-        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, tall: SIZE * (f.size || 1) * body.data.tall, mirror: f.marble && !dvd ? .52 : .30, matte: f.marble && !dvd ? .63 * lerp(.86, 1, tip) : 0, t, step: info.step, under });
+        person(body.data, F, { eye, light: LIGHT, a: beams[0], b: beams[1], floor: beams[2], y, holo, solid: H, fade: shown, tall: SIZE * (f.size || 1) * body.data.tall, mirror: f.marble && !dvd ? .52 : .30, matte: f.marble && !dvd ? .63 * lerp(.86, 1, tip) : 0, t, step: info.step, lite: info.lite, under });
         if (H < 1) put(bits.beam, chain(at(0, y, 0, .9, .13, .9), RX(Math.PI)), { alpha: .6 * (1 - H) * shown, add: 1, tint: holo });
       } else {
         const C = chain(S, RY(faced || 0), at(0, .012, 0, up));

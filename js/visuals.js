@@ -59,9 +59,14 @@ export function createVisuals(canvas) {
   const progs = {}, still = matchMedia('(prefers-reduced-motion: reduce)');
   let cur, cols = [[1, .4, .3], [1, .8, .4], [.2, .1, .3]], raf = 0, t = 30, prev = 0;
   // How much a slow phone gives up, step by step. The disc scene stays sharp and gives up shadows and mirroring first.
-  const STEPS = [{ dpr: 3, scale: 1 }, { dpr: 2.5, scale: .8 }, { dpr: 2, scale: .65 }, { dpr: 2, scale: .5 }];
+  const FULL = [{ dpr: 3, scale: 1 }, { dpr: 2.5, scale: .8 }, { dpr: 2, scale: .65 }, { dpr: 2, scale: .5 }],
+    LITE = [{ dpr: 2, scale: .7 }, { dpr: 1.75, scale: .6 }, { dpr: 1.5, scale: .5 }, { dpr: 1.5, scale: .45 }];
   // Phones draw 30 pictures a second: these scenes move slowly, and it halves the work.
-  const touch = matchMedia('(pointer: coarse)').matches, GAP = touch ? 30 : 0, SLOW = touch ? 42 : 36, FAST = touch ? 35.5 : 21;
+  const touch = matchMedia('(pointer: coarse)').matches;
+  // The battery saver draws fewer dots, and 20 pictures a second once nobody has touched the screen for a while.
+  let lite = touch, STEPS = lite ? LITE : FULL, touched = 0, tick = 16, last = 0;
+  const gap = now => !touch ? 0 : lite && tick < 25 && now - touched > 20000 ? 46 : 30;
+  for (const ev of ['pointerdown', 'pointermove']) addEventListener(ev, () => { touched = performance.now(); }, { passive: true });
   let pausedAt = 0, rate = 1, frozen = false, busy = false, freeT = 0;
   let step = 0, sum = 0, count = 0, calm = 0, wait = 6000, settle = 0;
   if (!gl) return { ok: false, show() {}, tell() {}, stop() {}, frame() {} };
@@ -83,7 +88,7 @@ export function createVisuals(canvas) {
     busy = false;
     const k = Math.min(devicePixelRatio || 1, PS2.includes(cur) ? STEPS[step].dpr : 1.5) * (PS2.includes(cur) ? 1 : STEPS[step].scale), w = Math.max(2, canvas.clientWidth * k | 0), hh = Math.max(2, canvas.clientHeight * k | 0);
     if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; }
-    if (PS2.includes(cur)) return busy = !!(world ||= createPS2(gl)).draw(cur, t, cols, w, hh, still.matches ? { age: 9, spin: 0, step, ...info } : { step, ...info });
+    if (PS2.includes(cur)) return busy = !!(world ||= createPS2(gl)).draw(cur, t, cols, w, hh, still.matches ? { age: 9, spin: 0, step, lite, ...info } : { step, lite, ...info });
     const { p, u } = prog(cur);
     for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
     gl.disable(gl.DEPTH_TEST); gl.bindBuffer(gl.ARRAY_BUFFER, tri); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -93,7 +98,8 @@ export function createVisuals(canvas) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   // Judge the speed over a second or so, never while a song is still loading, and step back up when there is room.
-  function pace(now, dt) {
+  function pace(now, dt, g) {
+    const SLOW = touch ? g + 12 : 36, FAST = touch ? g + 5.5 : 21;
     if (now < settle || dt > 500) { sum = count = calm = 0; return; }
     sum += dt; if (++count < 45) return;
     const mean = sum / count; sum = count = 0;
@@ -102,12 +108,13 @@ export function createVisuals(canvas) {
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);
-    const dt = now - prev; if (dt < GAP) return; prev = now;
+    if (now - last < 200) tick += (now - last - tick) * .05; last = now;
+    const g = gap(now), dt = now - prev; if (dt < g) return; prev = now;
     // A few seconds after a pause the scene glides to a stop and nothing is drawn until something changes.
     const rest = pausedAt && now - pausedAt > (busy ? 20000 : 3000); rate = Math.max(0, Math.min(1, rate + (rest ? -dt : dt) / 1500));
     if (rest && !rate) { cancelAnimationFrame(raf); raf = 0; frozen = true; return; }
     if (dt < 500) t += dt / 1000 * rate;
-    pace(now, dt);
+    pace(now, dt, g);
     draw(); delete info.thaw;
   }
   function thaw() { if (!frozen) return; frozen = false; rate = 0; prev = performance.now(); if (pausedAt) pausedAt = prev; info.thaw = true; raf = requestAnimationFrame(loop); }
@@ -131,7 +138,9 @@ export function createVisuals(canvas) {
       info = { ...info, ...o }; if ('playing' in o) { if (o.playing) pausedAt = 0; else pausedAt ||= performance.now(); } if (news) thaw(); },
     // Out of sight: stop at once, and soon after hand the memory back to the phone.
     stop() { cancelAnimationFrame(raf); raf = 0; frozen = false; clearTimeout(freeT); freeT = setTimeout(() => { if (raf || gl.isContextLost()) return; world?.free(); canvas.width = canvas.height = 2; }, 5000); },
-    state: () => ({ drawing: !!raf, frozen, step }),
+    // The battery saver, on for phones unless it's switched off in Settings.
+    saver(on) { if (on === lite) return; lite = on; STEPS = on ? LITE : FULL; step = 0; world?.free(); if (frozen) draw(); },
+    state: () => ({ drawing: !!raf, frozen, step, lite, size: [canvas.width, canvas.height] }),
     frame(name, rgb, time) { this.stop(); clearTimeout(freeT); cur = name; cols = rgb.map(c => c.map(v => v / 255)); t = time; draw(); },
   };
   return api;
