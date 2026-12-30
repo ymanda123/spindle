@@ -106,3 +106,6 @@ Michael Jackson, Lana Del Rey, Charli xcx and Kanye West are made this way inste
     - `join.py` melts the head into the body as two distance fields, so the neck has no seam
     - `post.sh`: `chains.py` (soft ropes off, real links, pendant and studs on), `plaits.py` (woven braids over the soft hair), `thin.py`, `unwrap.py`, `paint.py`
     - `go.sh`: `finish.py` (even skin, `INK` is the tattoo strength, glasses, neck lettering), `ship.py` (tips the head and sets its size: `HS` .85, because the app looks down and a head at the sheet's own size looks too big), then slim, index and build
+    - `tats.py` (called by `finish.py`): the sheet's tattoos are only a few pixels wide, so clear drawings are lifted off two larger pictures (`ref/body.jpg`, `ref/jump.jpg`,
+      not in the repo), freed of light and shadow, rolled round the arms and laid over chest, ribs and belly; the back's swirls are redrawn as strokes along their own direction.
+      `strength` and `back` set how dark they are. `unwrap.py` gives the skin more of the picture sheet and the jeans less

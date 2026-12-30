@@ -1,7 +1,7 @@
 """Last touches: even skin light, plain skin under the chains, black glasses where the shape has them, dark hair, chain tiles."""
 import sys,numpy as np,cv2; from PIL import Image; from scipy.spatial import cKDTree; from scipy import ndimage as nd
 D=np.load('texels.npz'); X,Xh,res,HW,NN,x,y=[D[k] for k in('X','Xh','res','HW','N','x','y')]; Z=int(D['Z']); res=res.astype(float); r=np.random.default_rng(0); T=np.load('thin.npz'); J=np.load('join.npz')
-INK=1.5; DU=(0.,.632,.052); ss=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1)); L=lambda q:q.mean(-1); rat=lambda q:q[:,0]/np.maximum(q[:,2],.01)
+INK=1.25; DU=(0.,.632,.052); ss=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1)); L=lambda q:q.mean(-1); rat=lambda q:q[:,0]/np.maximum(q[:,2],.01)
 def near(src,dst,val,k=40,sg=.02,nw=.04,med=False):
     s=r.choice(src,min(60000,len(src)),False); t=cKDTree(np.c_[X[s],nw*NN[s]]); q=r.choice(dst,min(25000,len(dst)),False); d,j=t.query(np.c_[X[q],nw*NN[q]],k=k,workers=4); 
     v=np.median(val[s][j],1) if med else (val[s][j]*(lambda w:w/w.sum(1,keepdims=True))(np.exp(-((d-d[:,:1])/sg)**2)+1e-9)[...,None]).sum(1)
@@ -18,6 +18,7 @@ i=bs; wide=near(bs,bs,res,120,.03,.03,True); l=L(res[i]); lim=1.12*L(wide); n=np
 # --- black slivers in the folds and marks on the shoulder tops go; the ink gets its strength back; the neck lettering is written again
 l=L(res); W_=np.full(len(l),9.); W_[bs]=L(wide); bad=(HW<.6)&(X[:,1]>.2)&(np.abs(X[:,0])<.4)&(((l<.085)&(X[:,1]>.24))|((X[:,1]>.60)&(np.abs(X[:,0])>.12)&(l<.72*W_)&(W_<9)))&~((X[:,2]<-.04)&(X[:,1]>.7)); core=bad&(l<.075)&(X[:,1]<.60)&(np.abs(X[:,0])>.13); bad|=(cKDTree(np.c_[X[core]]).query(X,workers=4)[0]<.007)&(HW<.6)&(X[:,1]>.2)&(l<.75*W_) if core.any() else bad; bi=np.nonzero(bad)[0]; gd=np.nonzero(~bad&(HW<.6)&(X[:,1]>.2)&(rat(res)>1.4)&(l>.13))[0]; print('slivers',len(bi)); res[bi]=near(gd,bi,res,40,.02,.03,True)
 l=L(res[bs]); k=(np.maximum(l,.02)/np.maximum(L(wide),.02)); up=np.where(k<1,k**INK,1)/np.where(k<1,k,1); up=1+(up-1)*(X[bs,1]>.16)*(HW[bs]<.4); q=res[bs]*up[:,None]; g_=L(q)[:,None]; ink=(1-k).clip(0,.5)[:,None]*.9*(up<1)[:,None]; res[bs]=q*(1-ink)+g_*np.array([1.10,.99,.92])*ink
+import tats; WD=np.zeros_like(res); WD[bs]=wide; res=tats.lay(res,X,NN,HW,WD)
 bx=(np.abs(X[:,0]-DU[0])<DU[2]*.75)&(np.abs(X[:,1]-DU[1])<.017)&(X[:,2]>-.02); bi=np.nonzero(bx)[0]; gd=np.nonzero(~bx&(np.abs(X[:,0]-DU[0])<.06)&(np.abs(X[:,1]-DU[1])<.05)&(X[:,2]>-.02)&(L(res)>.1))[0]; res[bi]=near(gd,bi,res,60,.02,.02,True)
 tx=np.zeros((200,640),np.uint8); ox=30
 for ch in 'DUKE': cv2.putText(tx,ch,(ox,160),cv2.FONT_HERSHEY_TRIPLEX,5,255,13); ox+=145
