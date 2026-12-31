@@ -15,7 +15,7 @@ export const FIGURES = [
   {"id": "lonely", "name": "Destroy Lonely", "names": ["destroy lonely"], "v": "0f1981", "rain": ["star", "gem"], "beams": [[0.88, 0.88, 0.96], [0.42, 0.35, 1.0], [0.63, 0.16, 0.29]]},
   {"id": "djo", "name": "Djo", "names": ["djo"], "v": "ca708b", "rain": ["star", "bubble"], "beams": [[1.0, 0.6, 0.35], [0.54, 0.42, 1.0], [0.94, 0.88, 0.69]]},
   {"id": "doechii", "name": "Doechii", "names": ["doechii"], "v": "df776e", "rain": ["petal", "star"], "beams": [[0.42, 0.69, 0.29], [0.96, 0.82, 0.29], [0.94, 0.94, 0.88]]},
-  {"id": "doja", "name": "Doja Cat", "names": ["doja cat"], "v": "91f074", "rain": ["ember", "petal"], "beams": [[1.0, 0.16, 0.29], [1.0, 0.54, 0.82], [0.63, 0.06, 0.19]]},
+  {"id": "doja", "name": "Doja Cat", "names": ["doja cat"], "v": "bc72c6", "rain": ["petal", "confetti"], "beams": [[0.69, 0.48, 1.0], [1.0, 0.54, 0.85], [0.42, 0.48, 1.0]], "marble": 1, "size": 2.5},
   {"id": "drake", "name": "Drake", "names": ["drake"], "v": "53583a", "rain": ["gem", "star"], "beams": [[0.9, 0.82, 0.68], [0.54, 0.36, 1.0], [0.91, 0.88, 0.82]], "marble": 1, "size": 2.5},
   {"id": "dua", "name": "Dua Lipa", "names": ["dua lipa"], "v": "d760a5", "rain": ["star", "confetti"], "beams": [[1.0, 0.4, 0.75], [0.45, 0.5, 1.0], [1.0, 0.75, 0.4]], "moon": true, "ball": true},
   {"id": "sheeran", "name": "Ed Sheeran", "names": ["ed sheeran"], "v": "6d58e6", "rain": ["petal", "flake"], "beams": [[1.0, 0.63, 0.29], [0.29, 0.6, 1.0], [0.96, 0.88, 0.63]]},
