@@ -1,7 +1,7 @@
 // Made by tools/figures/index.py.
 export const FIGURES = [
   {"id": "savage", "name": "21 Savage", "names": ["21 savage"], "v": "0cf814", "rain": ["bill", "ember"], "beams": [[1.0, 0.13, 0.19], [0.94, 0.94, 0.94], [0.44, 0.06, 0.09]]},
-  {"id": "rocky", "name": "A$AP Rocky", "names": ["a$ap rocky", "asap rocky"], "v": "e46b0d", "rain": ["petal", "gem"], "beams": [[1.0, 0.69, 0.23], [0.82, 0.2, 0.16], [0.35, 0.54, 0.35]]},
+  {"id": "rocky", "name": "A$AP Rocky", "names": ["a$ap rocky", "asap rocky"], "v": "155c75", "rain": ["petal", "gem"], "beams": [[1.0, 0.69, 0.23], [0.82, 0.2, 0.16], [0.35, 0.54, 0.35]], "marble": 1, "size": 2.5},
   {"id": "addison", "name": "Addison Rae", "names": ["addison rae"], "v": "e6e177", "rain": ["bubble", "star"], "beams": [[0.35, 0.85, 1.0], [1.0, 0.54, 0.82], [1.0, 0.91, 0.63]]},
   {"id": "ariana", "name": "Ariana Grande", "names": ["ariana grande"], "v": "e7c102", "rain": ["star", "bubble"], "beams": [[1.0, 0.69, 0.85], [0.75, 0.63, 1.0], [1.0, 0.89, 0.94]], "moon": true},
   {"id": "badbunny", "name": "Bad Bunny", "names": ["bad bunny"], "v": "2ead5b", "rain": ["petal", "confetti"], "beams": [[1.0, 0.6, 0.23], [0.23, 0.82, 0.63], [1.0, 0.29, 0.42]]},
