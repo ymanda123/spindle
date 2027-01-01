@@ -159,3 +159,12 @@ for k, t in FACES.items():
     if a.get('eyes', 'brown') == 'brown': a['eyedark'] = EYES.get(k, .5)
     if lady: a['paintskin'] = a.get('paintskin', []) + [liner(.75)]; a['expr'] = dict(mouthSmileLeft=.28, mouthSmileRight=.24, browInnerUp=.5); a.update(brow='eyebrow002', bh=.65)
     if a.get('arms', 'mic') == 'mic': a['arms'] = 'low'
+
+# --- our own desert characters, for desert chant songs. Plain faces on purpose: the owner molds them in the editor.
+def robe(c, hem, trim, line=None): return lambda C: layer(C, c, (smooth(.55, .8, C['n']) * .35, hem), ((C['t'] > 1.72), trim), ((C['front'] & (np.abs(C['x'] + .25 * (C['y'] - .1)) < .012) & (C['t'] < 0)), line or trim), ((C['y'] < -.55), hem))
+def windsuit(c, c2, c3): return lambda C: layer(C, c, ((C['t'] < 0) & (np.abs((C['y'] + C['ax'] * .7) % .16 - .08) < .022), c2), ((C['t'] > 1.55), c3), ((C['t'] > .95) & (C['t'] < 1.08), c2))
+LOOKS.update({
+ 'pilgrim': dict(names='', title='Orrin, the Glass Pilgrim', **man(MID, .40, .5), hc='#4b3a30', nod=-.14, outfit='donitz_monk_robe', tc=robe('#2f7f7a', '#1c4f55', '#c98552'), bc_=robe('#2f7f7a', '#1c4f55', '#c98552'), sc='#7a5236', sole='#4a3020', arms='rest', hair=[('item', dict(id='short04'))], extra=[('cowl', dict(c='#e5d6b4')), ('shards', {})], rain=['gem', 'star'], beams=['#46d6c4', '#f0a25e', '#e8fff6']),
+ 'windrider': dict(names='', title='Imara, the Wind Rider', **woman(BROWN, .40, .55), hc='#221712', nod=-.14, outfit=LS, tc=windsuit('#e2603a', '#f2b33d', '#5b2a4e'), bc_='#5b2a4e', sc='#f2b33d', sole='#5b2a4e', arms='rest', hair=[('braids', dict(n=2, L=.20, r=.013, x=.7, z=-.5, y=-.35))] + short, extra=[('cowl', dict(c='#f2b33d')), ('sash', dict(col='#f6e3b8', c2='#5b2a4e')), ('sails', {}), ('hoops', dict(r=.018, c='#d9a441'))], rain=['petal', 'star'], beams=['#ff7a3a', '#ffc94a', '#b04a9a']),
+ 'lantern': dict(names='', title='Tobin, the Lantern Keeper', **man(TAN, .72, .6, .6), hc='#8a8078', nod=-.14, outfit='donitz_monk_robe', tc=robe('#5a3474', '#34204e', '#d9a441'), bc_=robe('#5a3474', '#34204e', '#d9a441'), sc='#3a2a20', sole='#2a1c14', arms='rest', hair=[('item', dict(id='short04'))], extra=[('wrap', dict(c='#a8482e', band='#d9a441', seed=6)), ('lanterns', {})], rain=['ember', 'star'], beams=['#ffb648', '#9a5ae0', '#ff7a4a']),
+})

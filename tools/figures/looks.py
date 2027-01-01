@@ -56,6 +56,7 @@ class Look:
         full = img(im); s.skinrgb = im
         hide = np.zeros(B.N, bool)
         for it in [Item(i) for i in s.items()]: hide[it.hides] = 1
+        if a.get('outfit') in ('donitz_monk_robe', 'ours_sorcerer_robe'): hide |= s.W[:, [s.ps['n'][b + q] for b in ('thigh_', 'calf_') for q in 'lr']].sum(1) > .5  # no knees through the cloth
         ok = ~hide[ids[F]].any(1) & ~(onhead[F].any(1) & ((B.uv[F, 0] > .27) & (B.uv[F, 0] < .45) & (B.uv[F, 1] > .6) & (B.uv[F, 1] < .86)).all(1)); head = onhead[F].any(1) & ok & (B.uv[F, 0].min(1) > .6); Nn = normals(s.Q, ids[F]); s.Nq = Nn
         for sel, sz in ((head, 1050), (ok & ~head, 560)):
             f = F[sel]
@@ -63,12 +64,31 @@ class Look:
             u, inv = np.unique(f, return_inverse=True); uv = B.uv[u]; lo, hi = uv.min(0), uv.max(0); q = max((hi - lo)); box = tuple((np.array([lo[0], lo[1], hi[0], hi[1]]) * S).astype(int)); cr = full.crop(box); cr = cr.resize((max(4, int(cr.width * sz / max(cr.size))), max(4, int(cr.height * sz / max(cr.size)))), Image.LANCZOS)
             s.f.add(s.Q[ids[u]], inv.reshape(-1, 3), (uv - lo) / (hi - lo), cr, Nn[ids[u]], -.3)  # below zero: skin
     def items(s): a = s.a; return [i for i in ([a.get('outfit')] if a.get('outfit') else [a.get('top'), a.get('bottom')]) + [a.get('shoes', 'shoes02'), a.get('hairitem'), a.get('hatitem')] if i]
+    def skirt(s, W, v):  # long robes: cloth between the legs follows both, and the hem follows the shins instead of the feet
+        n = s.ps['n']; W = W.copy()
+        for q in 'lr': W[:, n['calf_' + q]] += W[:, n['foot_' + q]] + W[:, n['ball_' + q]]; W[:, [n['foot_' + q], n['ball_' + q]]] = 0
+        k = smooth(-.13, .13, v[:, 0])
+        for b in ('thigh_', 'calf_'): t = W[:, n[b + 'l']] + W[:, n[b + 'r']]; W[:, n[b + 'l']] = t * k; W[:, n[b + 'r']] = t * (1 - k)
+        return W
+    def settle(s, Q, F, W):  # smooths the part of a robe that lies over the legs
+        n = s.ps['n']; k = np.clip(W[:, [n[b + q] for b in ('thigh_', 'calf_') for q in 'lr']].sum(1), 0, 1)[:, None] * .5; Q = Q.copy()
+        e = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); k[np.unique(u[c == 1])] = 0  # the hem stays where it is
+        for _ in range(5):
+            A_ = np.zeros_like(Q); c = np.zeros(len(Q))
+            for x, y in ((0, 1), (1, 2), (2, 0)):
+                for p, q in ((x, y), (y, x)): np.add.at(A_, F[:, p], Q[F[:, q]]); np.add.at(c, F[:, p], 1)
+            Q = Q * (1 - k) + A_ / np.maximum(c, 1)[:, None] * k
+        return Q
     def wear(s, id, im, spec=.08, size=256, inflate=0, drop=None, move=None):
         it = Item(id); V = it.fit(s.P); 
         if inflate: V = V + normals(V, it.src[it.idx]) * inflate * 10
         if move is not None: V = move(V)
-        Q = apply(s.ps, V, it.skin(BASE)); F = it.idx; f = F if drop is None else F[~drop(V[it.src] / 10 - s.o)[F].any(1)]
+        W = it.skin(BASE); W = s.skirt(W, V / 10 - s.o) if id in ('donitz_monk_robe', 'ours_sorcerer_robe') else W; Q = apply(s.ps, V, W); F = it.idx; long = id in ('donitz_monk_robe', 'ours_sorcerer_robe'); Q = s.settle(Q, it.src[F], W) if long else Q; f = F if drop is None else F[~drop(V[it.src] / 10 - s.o)[F].any(1)]
         lo, hi = it.uv[f].reshape(-1, 2).min(0), it.uv[f].reshape(-1, 2).max(0); lo, hi = np.clip(lo, 0, 1), np.clip(hi, 0, 1); im = im.crop((int(lo[0] * im.width), int(lo[1] * im.height), int(np.ceil(hi[0] * im.width)), int(np.ceil(hi[1] * im.height)))); im = im.resize((size, max(8, int(size * im.height / im.width))) if im.width >= im.height else (max(8, int(size * im.width / im.height)), size), Image.LANCZOS)
+        if long:  # the cloth folds over itself, so each side gets its own layer and its own light
+            N = normals(Q, it.src[f])[it.src]
+            for d, g in ((.0015, f), (-.0015, f[:, ::-1])): s.f.add(Q[it.src] + N * d, g, (it.uv - lo) / (hi - lo), im, N * np.sign(d), spec, two=True)
+            return it, V
         s.f.add(Q[it.src], f, (it.uv - lo) / (hi - lo), im, normals(Q, it.src[f])[it.src], spec(V[it.src] / 10 - s.o) if callable(spec) else spec, two=True); return it, V
 
     # --- clothes: the garment's own folds and stitching, repainted by position

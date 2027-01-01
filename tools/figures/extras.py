@@ -251,6 +251,46 @@ class Dressed(Look):
     def x_glove(s, q='r', c='#c9ccd6', th=.0028, cuff=.05):  # a sparkling glove over the hand and wrist
         B = BASE; hb = [i for i, b in enumerate(B.rig['bones']) if b['name'].endswith('_' + q) and b['name'].split('_')[0] in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb')]; w = s.W[:, hb].sum(1); x, a = s.bone('hand_' + q)[0], s.bone('lowerarm_' + q)[0]; d = (s.Q - x) @ unit(a - x); on = (w > .4) | ((d > -.03) & (d < cuff) & (np.linalg.norm(s.Q - x, axis=1) < .09)); f = B.src[B.idx]; f = f[on[f].all(1)]; u, inv = np.unique(f, return_inverse=True); f = inv.reshape(-1, 3)
         S = 96; g = np.random.default_rng(2); im = hexc(c) * (.55 + .75 * g.random((S, S, 1)) ** 1.6); im = np.where(g.random((S, S, 1)) > .93, 1, im); P = s.Q[u]; e = unit(np.cross(unit(a - x), [0, 0, 1])); UV = np.stack([(P @ e * 9) % 1, (P @ unit(a - x) * 9) % 1], 1); s.f.add(P + s.Nq[u] * th, f, UV, img(im), s.Nq[u], .8)
+    # --- the three desert characters, our own designs
+    def drape(s, top, r, c, h=.10, seed=0, band=None, n=72, rows=7, spec=.06):  # a folded cloth ring: shoulder wrap or cowl. top: height above the neck joint, r: (upper, lower) radius
+        x, R = s.bone('neck_01'); S = 192; yy, xx = np.mgrid[0:S, 0:S] / S; g = np.random.default_rng(seed); im = hexc(c) * (.84 + .16 * noise(S, 90, g))[..., None] * (.80 + .28 * np.abs(np.sin(xx * np.pi * 22 + 2 * np.sin(yy * 5))) ** .6)[..., None]
+        if band: im = np.where(((yy > .80) & (yy < .93))[..., None], hexc(band), im)
+        V, F, UV = [], [], []
+        for i in range(rows):
+            q = i / (rows - 1)
+            for j in range(n + 1):
+                t = j / n * 2 * np.pi; w = .006 * np.sin(t * 9 + q * 3 + seed) + .004 * np.sin(t * 17 + q * 5); rr = r[0] + (r[1] - r[0]) * q ** .8 + w * (.3 + q); V.append(x + [np.sin(t) * rr * 1.45 if r[1] > .12 else np.sin(t) * rr, top - h * q ** 1.25 - .03 * np.cos(t) * q * (r[1] > .12), np.cos(t) * rr * 1.05 + .012]); UV.append([j / n, q])
+        for i in range(rows - 1):
+            for j in range(n): b = i * (n + 1) + j; F += [[b, b + n + 1, b + 1], [b + 1, b + n + 1, b + n + 2]]
+        s.f.add(V, F, UV, img(im), None, spec, two=True)
+    def x_wrap(s, c, band=None, h=.13, r=(.072, .155), top=.035, seed=1): s.drape(top, r, c, h, seed, band)
+    def x_cowl(s, c, h=.06, seed=2): s.drape(.055, (.066, .088), c, h, seed); s.drape(.030, (.074, .098), c, h, seed + 3)
+    def x_shards(s, c=('#8fe0d2', '#e9fff8', '#3fa79c'), metal='#c98552', n=15):  # a copper collar with long pieces of sea glass standing off it
+        x, R = s.bone('neck_01'); M = s.f.tile(metal, 16, vary=.15); s.f.tube([x + [np.sin(t) * .118, .012 - .030 * np.cos(t), np.cos(t) * .108 + .014] for t in np.linspace(0, 2 * np.pi, 41)], .0062, M, 8, 1, .9, caps=False); T = [s.f.tile(k, 24, vary=.2) for k in c]
+        for i in range(n):
+            t = (i / (n - 1) - .5) * 4.6; L = .055 + .045 * np.cos(t / 2) ** 2 + .012 * (i % 3); o = x + [np.sin(t) * .118, .012 - .030 * np.cos(t), np.cos(t) * .108 + .014]; d = unit([np.sin(t) * .75, -.75, np.cos(t) * .62]); s.f.tube([o, o + d * L * .3, o + d * L], [.006, .0125, .001], T[i % 3], 5, .45, .95)
+    def x_sash(s, col, c2):  # a striped cloth belt round the waist
+        A, R = s.bone('spine_01'); q = s.Q; l = (q - A) @ R; torso = s.W[:, [s.ps['n'][k] for k in ('pelvis', 'spine_01', 'spine_02', 'spine_03')]].sum(1) > .6; l = l[torso & (np.abs(l[:, 1] - .03) < .03)]; c = (l.max(0) + l.min(0)) / 2; h = (l.max(0) - l.min(0)) / 2 + .020; S = 32
+        im = img(np.where((np.arange(S) % 8 < 3)[:, None, None], hexc(c2), hexc(col)) * np.ones((1, S, 1))); n = 48; V, F, UV = [], [], []
+        for i, (y, b) in enumerate(((-.034, 0), (-.030, .009), (0, .013), (.030, .009), (.034, 0))):
+            for j in range(n + 1): t = j / n * 2 * np.pi; V.append(A + R @ np.array([c[0] + np.sin(t) * (h[0] + b), .03 + y + .004 * np.sin(3 * t), c[2] + np.cos(t) * (h[2] + b)])); UV.append([j / n, i / 4])
+        for i in range(4):
+            for j in range(n): b = i * (n + 1) + j; F += [[b, b + 1, b + n + 1], [b + 1, b + n + 2, b + n + 1]]
+        s.f.add(V, F, UV, im, None, .08, two=True)
+    def x_sails(s, c='#f2b33d', c2='#e4572e', wood='#6b4a2f'):  # two folded kite sails on a back frame
+        x, R = s.bone('spine_03'); o = x + [0, .02, -.135]; W_ = s.f.tile(wood, 24, streak=.12); S = 128; yy, xx = np.mgrid[0:S, 0:S] / S; im = img(np.where(((yy * 5 + xx * .8) % 1 < .32)[..., None], hexc(c2), hexc(c)) * (.90 + .12 * np.sin(xx * 30))[..., None]); s.f.box(o, (.15, .17, .035), W_, spec=.2)
+        for q in (-1, 1):
+            a = o + [q * .05, -.08, -.02]; tip = o + [q * .36, .50, -.10]; low = o + [q * .33, .03, -.15]; n = 10; V, F, UV = [], [], []
+            for i in range(n + 1):
+                for j in range(n + 1): u, v = i / n, j / n; p = a * (1 - u) + (low * (1 - v) + tip * v) * u; V.append(p + np.array([0, -.02 * np.sin(np.pi * v) * u, -.05 * np.sin(np.pi * v) * u])); UV.append([u, v])
+            for i in range(n):
+                for j in range(n): b = i * (n + 1) + j; F += [[b, b + 1, b + n + 1], [b + 1, b + n + 2, b + n + 1]]
+            s.f.add(V, F, UV, im, None, .1, two=True); s.f.tube([a, tip], [.008, .004], W_, 7); s.f.tube([a, low], [.007, .004], W_, 7); s.f.ball(tip, .010, s.f.tile('#d9a441'), 6, .9)
+    def x_lanterns(s, metal='#c9973f', glow='#ffd27a', n=5):  # a yoke behind the shoulders with small lamps hanging from it
+        x, R = s.bone('spine_03'); o = x + [0, .10, -.15]; M = s.f.tile(metal, 24, vary=.12); G = s.f.tile(glow); P = np.array([o + [np.sin(t) * .36, np.cos(t) * .36 + .02, 0] for t in np.linspace(-1.9, 1.9, 41)]); s.f.tube(P, .0085, M, 8, 1, .9)
+        for i, t in enumerate(np.linspace(-1.75, 1.75, n)):
+            p = o + [np.sin(t) * .36, np.cos(t) * .36 + .02, 0]; L = .035 + .02 * (i % 2); s.f.tube([p, p - [0, L, 0]], .0018, M, 4, 1, .8); c = p - [0, L + .034, 0]; s.f.ball(c, (.020, .027, .020), G, 8, .9)
+            for dy, r in ((.026, .016), (-.026, .016), (0, .0215)): s.f.torus(c + [0, dy, 0], r, .0028, M, rot((1, 0, 0), np.pi / 2), 16, 5, .9)
     def x_guitar(s, c='#b8763a'):
         o = s.neckp + [-.02, -.36, .24]; M = rot((0, 0, 1), .32) @ rot((0, 1, 0), -.10); T = s.f.tile(c, 48, streak=.12); D = s.f.tile('#2a1a12'); n = 40; out = [(np.cos(t) * (.165 if np.cos(t) < 0 else .15), np.sin(t) * (.125 - .028 * np.exp(-((np.cos(t) - .12) / .3) ** 2) - .022 * (np.cos(t) > .1))) for t in np.linspace(0, 2 * np.pi, n + 1)]
         V, F, UV = [], [], []
